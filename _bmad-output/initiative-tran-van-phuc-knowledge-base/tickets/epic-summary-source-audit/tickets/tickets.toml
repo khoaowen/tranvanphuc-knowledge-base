@@ -89,3 +89,29 @@ hitl = true
 risk = "high"
 refine = true
 references = ["../../../audit/V-Qfwjo28Zg/regenerated-2.6/final-record.md", "../../../audit/V-Qfwjo28Zg/regenerated-2.6/summary.md", "../../../audit/V-Qfwjo28Zg/human-decisions.md", "../../../audit/V-Qfwjo28Zg/proposed-corrections.md", "../../../summary-contract.md"]
+
+[[entry]]
+id = 8
+type = "story"
+title = "Each failing claim and repeated concern in the four V-Qfwjo28Zg review runs of the applied 2.7 summary is decided, and fixes are made only in a candidate summary"
+description = "The owner decides each of the 16 failing claims and 7 repeated concerns or omissions from the four review runs (codex1, codex2, opus1, opus2) of the applied 2.7 summary as fix, keep, or accept with a reason, using regenerated-2.8/decision-brief.md. Fixes go only into the candidate summary in regenerated-2.8/. No gate runs in this ticket. The c275/c279 audio check stays deferred."
+verify = "Every failing claim and repeated concern has a recorded owner decision; the applied videos/ summary SHA-256 is still 8c910a25a0edc763e885db855c5d930fe4955ed061129dffcd46112366660979; the candidate summary has its own SHA-256; scripts/, the audit JSON, regenerated-2.5/ and regenerated-2.6/ are byte-identical; acceptance is not counted as a pass; V-Qfwjo28Zg stays blocked, publishable false; no review written; nothing committed except ticket records."
+covers = ["E2-R3", "E2-R4"]
+after = [7]
+hitl = true
+risk = "high"
+refine = true
+references = ["../../../audit/V-Qfwjo28Zg/regenerated-2.8/decision-brief.md", "../../../audit/V-Qfwjo28Zg/regenerated-2.6/final-record.md", "../../../audit/V-Qfwjo28Zg/human-decisions.md"]
+
+[[entry]]
+id = 9
+type = "story"
+title = "The owner decides whether V-Qfwjo28Zg is unblocked, and the review gate runs on the chosen summary"
+description = "Run the review gate on the summary chosen after 2.8 (the 2.8 candidate or the applied file) and record the owner's decision to unblock or keep V-Qfwjo28Zg blocked. No change to videos/ without the owner's explicit yes. Nothing is published."
+verify = "The gate verdict names the chosen summary's SHA-256; queue_state.publishable is true only if the gate passes and the owner says yes, otherwise V-Qfwjo28Zg stays blocked; any videos/ change is exactly the owner-approved one; nothing is published."
+covers = ["E2-R3", "E2-R4"]
+after = [8]
+hitl = true
+risk = "high"
+refine = true
+references = ["../../../audit/V-Qfwjo28Zg/regenerated-2.8/decision-brief.md", "../../../audit/V-Qfwjo28Zg/human-decisions.md", "../../../summary-contract.md"]
