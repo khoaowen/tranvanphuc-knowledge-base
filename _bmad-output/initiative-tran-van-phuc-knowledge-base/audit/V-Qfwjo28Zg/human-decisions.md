@@ -52,3 +52,46 @@
 | 28 phát hiện mới | Sửa lỗi thực chất (c318, c156, c275, c544, c552, c286, c158, c242, c260, c402, c213, c538...). Nhóm sắc thái nhẹ (c014, c219, c241, c243, c273, c274, c271, c385...) giữ câu cũ. c125, c135, c166 giữ câu cũ. c013 vẫn sửa. |
 
 Nguồn thời gian: c278 t=8052s, c279 t=8220s, c156 t=9071s, vitamin D t=9956s, thư khủng hoảng t=17149s, c509 t=18082s, c553 t=19345s.
+
+## Ticket 2.8: quyết định của người duyệt về bản tóm tắt 2.7 đã áp dụng (2026-11-21)
+
+- **Phạm vi:** 16 nhận định thất bại và 7 mục lặp lại trong `regenerated-2.8/decision-brief.md` (bốn lượt rà soát codex1, codex2, opus1, opus2 trên bản đã áp dụng, SHA-256 `8c910a25a0edc763e885db855c5d930fe4955ed061129dffcd46112366660979`). ID là ID của bản đã áp dụng.
+- **Bản chất:** mọi quyết định dưới đây do người duyệt xác nhận ngày 2026-11-21. Bản nháp trong brief (ghi 2026-11-16) chỉ là đề xuất cho đến khi được xác nhận ở đây. Keep/accept không phải là pass: kết quả vẫn là fail cho đến khi ticket 2.9 chạy cổng rà soát. V-Qfwjo28Zg vẫn `blocked`, `publishable` false.
+- **Sửa:** chỉ trong `regenerated-2.8/summary.md`. `videos/` không đổi.
+- **Bản ứng viên (candidate):** SHA-256 `ad19f9b030b14b148b0f502ba0eedaa9ff46661d19ee4b5d72ad13c33e104149` (khác `8c910a25…0979`; không còn "Theo transcript"; chưa qua cổng rà soát).
+
+### 16 nhận định thất bại
+
+| Mục | Quyết định | Lý do (người duyệt, 2026-11-21) |
+|---|---|---|
+| c101 | keep | Người duyệt đồng ý với bằng chứng đã bàn trong phiên làm việc (lý do trong bản nháp của brief). |
+| c113 | keep | Phán quyết c111: "xương cổ, xương đùi" mới đúng; phiên âm ghi "xương cổ đùi". Giữ câu. |
+| c152 | fix | Khôi phục "đôi lúc" cho nhịp tim; bản ứng viên: "Họ kể đôi lúc nhịp tim vẫn bị nhanh và thỉnh thoảng bị bóng đè khi ngủ." |
+| c313 | keep | Người duyệt nghe lại âm thanh: người nói nói "năm sáu trăm" (500–600). Giữ "500 đến 600 UI". Quyết định này thay cho c201 ở con số này (c201 ghi "5.600"). Chú thích "xác nhận của người duyệt" giữ nguyên. |
+| c382 | keep | Người duyệt đã xác nhận Nhật Bản (c377); văn bản có nêu rõ. |
+| c406, c417, c419 | keep (một quyết định chung) | Giữ "Bác sĩ nói" cho cả ba: bác sĩ nói ở 03:43:52–03:44:00 rằng chính ông viết bản nhận xét do Khánh Lành đọc. Không đổi cách viết. |
+| c434 | accept | Người duyệt chấp nhận câu của bản ứng viên: "Bác sĩ nói gốc tự do phá vỡ ba thành phần chính là màng tế bào, protein và ADN." (đã thay "Theo transcript"). |
+| c469 | keep | Hai người nói khác nhau (bác sĩ: Hải Dương; hồ sơ đọc: Hưng Yên) và câu đã nêu cả hai kèm người nói. Phần Hưng Yên nằm ngoài chunk được rà soát. |
+| c488 | accept | Người duyệt đã nghe lại (04:31:52): chấp nhận GSSG theo phán quyết c471; c489 nêu rõ phiên âm ghi "GSGS". |
+| c489 | keep | Ghi chú biên tập cho phán quyết GSSG (c471); không có trích dẫn phiên âm theo thiết kế. |
+| c492 | keep | Ghi chú biên tập cho phán quyết NADPH (c473); phần phiên âm đã được xác nhận. |
+| c529 | keep | Câu nêu việc không có chi tiết (đã duyệt, c277); trích dẫn không chứng minh được điều vắng mặt. |
+| c541 | keep | Người duyệt đồng ý với bằng chứng đã bàn trong phiên làm việc (lý do trong bản nháp của brief). |
+| c568 | fix | Người duyệt nghe lại (05:15:52): từ đúng là "cystein", không phải "Fittain". Bản ứng viên: "Bác sĩ nói cystein (xác nhận của người duyệt; phiên âm ghi “Fittain”) khá hiếm …"; bỏ ghi chú của người tóm tắt (ID cũ c541 trong các ghi nhận trước), vì ghi chú chỉ có do từ chưa rõ. Mệnh đề xác nhận mới sẽ là nhận định mới cho 2.9. |
+
+### 7 mục lặp lại (concern/omission)
+
+| # | Mục | Quyết định | Lý do / thay đổi |
+|---|---|---|---|
+| 1 | concern [codex1, codex2]: c406/c417/c419 là lời bác sĩ hay lời Khánh Lành đọc | keep | Như quyết định chung ở trên. |
+| 2 | omission [codex1, codex2]: glutathion giúp thoát khỏi bệnh hiểm nghèo, bệnh mạn tính và ung thư | fix | Thêm vào mục 00:07:11, quy cho bác sĩ, trích nguyên văn [00:07:45–00:07:57]: Bác sĩ nói glutathion là “ông vua để chúng ta thoát khỏi những các cái bệnh hiểm nghèo, thoát khỏi những các cái bệnh mãn tính nguy hiểm” và “không rơi vào … bệnh lý ung thư”. |
+| 3 | omission [codex1, codex2]: biểu hiện chóng mặt, lạnh tay chân, da nhợt, hụt hơi | fix | Thêm vào mục 03:13:53, trích nguyên văn [03:15:55–03:16:16], không nêu quan hệ nhân quả riêng. |
+| 4 | concern [opus1, opus2]: c113 tách "xương cổ đùi" | keep | Như c113 (phán quyết c111). |
+| 5 | concern [opus1, opus2]: "Bác sĩ nói" ở c406/c417/c419 so với "Phần nhận xét…" ở nhận định lân cận | keep | Như quyết định chung (bác sĩ là tác giả bản nhận xét). Các nhận định lân cận giữ cách viết riêng của chúng. |
+| 6 | concern [opus1, opus2]: c554 "thuốc hạ sốt cho trẻ em" cụ thể hơn lời nói | fix | Bản ứng viên: "Bác sĩ nói người ta vẫn cho trẻ em bị sốt hoặc một số thuốc ngậm dưới lưỡi, nhưng với các sản phẩm glutathione thì lượng ngấm vào không nhiều." (nguồn [05:12:05–05:12:09]). |
+| 7 | omission [opus1, opus2]: cùng biểu hiện như mục 3 | fix | Cùng một sửa với mục 3. |
+
+### Ghi chú
+
+- Ngoài phạm vi: phần bỏ sót chỉ một lượt nêu, và việc nghe lại c275/c279 (vẫn hoãn).
+- Các sửa mới (c152, c568, mục 2, 3, 6) chưa qua cổng rà soát; 2.9 sẽ chạy cổng.
