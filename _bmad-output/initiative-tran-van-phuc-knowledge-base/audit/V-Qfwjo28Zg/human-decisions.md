@@ -58,7 +58,7 @@ Nguồn thời gian: c278 t=8052s, c279 t=8220s, c156 t=9071s, vitamin D t=9956s
 - **Phạm vi:** 16 nhận định thất bại và 7 mục lặp lại trong `regenerated-2.8/decision-brief.md` (bốn lượt rà soát codex1, codex2, opus1, opus2 trên bản đã áp dụng, SHA-256 `8c910a25a0edc763e885db855c5d930fe4955ed061129dffcd46112366660979`). ID là ID của bản đã áp dụng.
 - **Bản chất:** mọi quyết định dưới đây do người duyệt xác nhận ngày 2026-11-21. Bản nháp trong brief (ghi 2026-11-16) chỉ là đề xuất cho đến khi được xác nhận ở đây. Keep/accept không phải là pass: kết quả vẫn là fail cho đến khi ticket 2.9 chạy cổng rà soát. V-Qfwjo28Zg vẫn `blocked`, `publishable` false.
 - **Sửa:** chỉ trong `regenerated-2.8/summary.md`. `videos/` không đổi.
-- **Bản ứng viên (candidate):** SHA-256 `ad19f9b030b14b148b0f502ba0eedaa9ff46661d19ee4b5d72ad13c33e104149` (khác `8c910a25…0979`; không còn "Theo transcript"; chưa qua cổng rà soát).
+- **Bản ứng viên (candidate):** SHA-256 `e5db3498c1fa5329d98c4845cc07eff2aeb88df3fba9daf602450980487f4944` (khác `8c910a25…0979`; không còn "Theo transcript"; chưa qua cổng rà soát).
 
 ### 16 nhận định thất bại
 
@@ -66,11 +66,11 @@ Nguồn thời gian: c278 t=8052s, c279 t=8220s, c156 t=9071s, vitamin D t=9956s
 |---|---|---|
 | c101 | keep | Người duyệt đồng ý với bằng chứng đã bàn trong phiên làm việc (lý do trong bản nháp của brief). |
 | c113 | keep | Phán quyết c111: "xương cổ, xương đùi" mới đúng; phiên âm ghi "xương cổ đùi". Giữ câu. |
-| c152 | fix | Khôi phục "đôi lúc" cho nhịp tim; bản ứng viên: "Họ kể đôi lúc nhịp tim vẫn bị nhanh và thỉnh thoảng bị bóng đè khi ngủ." |
+| c152 | fix | Khôi phục "đôi lúc" cho nhịp tim; bản ứng viên: "Họ kể đôi lúc nhịp tim vẫn bị nhanh và thỉnh thoảng bị bóng đè khi ngủ." Người duyệt chọn giữ cách diễn đạt đã đối chiếu nguồn này thay vì trích nguyên văn [01:31:24–01:31:30] và chấp thuận ngoại lệ riêng tại AC3 ngày 2026-11-21. |
 | c313 | keep | Người duyệt nghe lại âm thanh: người nói nói "năm sáu trăm" (500–600). Giữ "500 đến 600 UI". Quyết định này thay cho c201 ở con số này (c201 ghi "5.600"). Chú thích "xác nhận của người duyệt" giữ nguyên. |
 | c382 | keep | Người duyệt đã xác nhận Nhật Bản (c377); văn bản có nêu rõ. |
-| c406, c417, c419 | keep (một quyết định chung) | Giữ "Bác sĩ nói" cho cả ba: bác sĩ nói ở 03:43:52–03:44:00 rằng chính ông viết bản nhận xét do Khánh Lành đọc. Không đổi cách viết. |
-| c434 | accept | Người duyệt chấp nhận câu của bản ứng viên: "Bác sĩ nói gốc tự do phá vỡ ba thành phần chính là màng tế bào, protein và ADN." (đã thay "Theo transcript"). |
+| c406, c417, c419 | keep (một quyết định chung) | Dùng "Bác sĩ nói" cho cả ba: bác sĩ nói ở 03:43:52–03:44:00 rằng chính ông viết bản nhận xét do Khánh Lành đọc. Theo xác nhận của người duyệt, c419 đổi "Bác sĩ nhấn mạnh" thành "Bác sĩ nói" cho thống nhất; c406 và c417 không đổi. |
+| c434 | accept | Người duyệt đồng ý với bằng chứng đã bàn trong phiên làm việc (lý do trong bản nháp của brief); không sửa nội dung. Bản ứng viên đổi "Theo transcript" thành "Bác sĩ nói". |
 | c469 | keep | Hai người nói khác nhau (bác sĩ: Hải Dương; hồ sơ đọc: Hưng Yên) và câu đã nêu cả hai kèm người nói. Phần Hưng Yên nằm ngoài chunk được rà soát. |
 | c488 | accept | Người duyệt đã nghe lại (04:31:52): chấp nhận GSSG theo phán quyết c471; c489 nêu rõ phiên âm ghi "GSGS". |
 | c489 | keep | Ghi chú biên tập cho phán quyết GSSG (c471); không có trích dẫn phiên âm theo thiết kế. |
@@ -88,7 +88,7 @@ Nguồn thời gian: c278 t=8052s, c279 t=8220s, c156 t=9071s, vitamin D t=9956s
 | 3 | omission [codex1, codex2]: biểu hiện chóng mặt, lạnh tay chân, da nhợt, hụt hơi | fix | Thêm vào mục 03:13:53, trích nguyên văn [03:15:55–03:16:16], không nêu quan hệ nhân quả riêng. |
 | 4 | concern [opus1, opus2]: c113 tách "xương cổ đùi" | keep | Như c113 (phán quyết c111). |
 | 5 | concern [opus1, opus2]: "Bác sĩ nói" ở c406/c417/c419 so với "Phần nhận xét…" ở nhận định lân cận | keep | Như quyết định chung (bác sĩ là tác giả bản nhận xét). Các nhận định lân cận giữ cách viết riêng của chúng. |
-| 6 | concern [opus1, opus2]: c554 "thuốc hạ sốt cho trẻ em" cụ thể hơn lời nói | fix | Bản ứng viên: "Bác sĩ nói người ta vẫn cho trẻ em bị sốt hoặc một số thuốc ngậm dưới lưỡi, nhưng với các sản phẩm glutathione thì lượng ngấm vào không nhiều." (nguồn [05:12:05–05:12:09]). |
+| 6 | concern [opus1, opus2]: c554 "thuốc hạ sốt cho trẻ em" cụ thể hơn lời nói | fix | Bản ứng viên: "Bác sĩ nói người ta vẫn cho trẻ em bị sốt hoặc một số thuốc ngậm dưới lưỡi, nhưng với các sản phẩm glutathione thì lượng ngấm vào không nhiều." (nguồn [05:12:05–05:12:09]). Người duyệt chọn giữ cách diễn đạt đã đối chiếu nguồn này dù có thể mơ hồ và không phải trích dẫn nguyên văn: cách này rõ hơn lời phiên âm khó diễn đạt. Ngày 2026-11-21, người duyệt chấp thuận ngoại lệ riêng cho mục này tại AC3 của ticket 2.8. |
 | 7 | omission [opus1, opus2]: cùng biểu hiện như mục 3 | fix | Cùng một sửa với mục 3. |
 
 ### Ghi chú

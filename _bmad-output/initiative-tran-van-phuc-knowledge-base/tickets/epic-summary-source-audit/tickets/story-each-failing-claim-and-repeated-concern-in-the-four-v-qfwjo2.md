@@ -29,7 +29,7 @@ The four review runs (codex1, codex2, opus1, opus2) of the applied 2.7 summary a
 3. **Fixes only in the candidate**
    **Given** a decision of fix
    **When** it is applied
-   **Then** the change is in `regenerated-2.8/summary.md` only, is a verbatim-checked quote at its cited timestamp where it adds text, and adds nothing medical beyond the transcript.
+   **Then** the change is in `regenerated-2.8/summary.md` only, is a verbatim-checked quote at its cited timestamp where it adds text, and adds nothing medical beyond the transcript. Exceptions: for c152, the owner-approved paraphrase may remain after checking it against the transcript at 01:31:24–01:31:30; for repeated concern 6 (c554), the owner-approved paraphrase may remain instead of a verbatim quote; it must be checked against the transcript at 05:12:05–05:12:09, with its potential ambiguity disclosed in `human-decisions.md`. For c568, the owner's audio-confirmed correction “cystein” may replace transcript “Fittain” at 05:15:52, with both the owner confirmation and transcript wording disclosed.
 4. **Candidate bound to its SHA**
    **Given** the candidate after the fixes
    **When** it is hashed
@@ -59,7 +59,12 @@ The four review runs (codex1, codex2, opus1, opus2) of the applied 2.7 summary a
 
 ## Notes
 
+- Decision (2026-11-21): For repeated concern 6 (c554) only, keep the source-checked paraphrase rather than require a verbatim quote. The owner prefers it to the awkward transcript wording despite its disclosed ambiguity.
+- Decision (2026-11-21): For c152 only, retain the owner-approved paraphrase, checked against 01:31:24–01:31:30, instead of requiring a verbatim quote.
+- Decision (2026-11-21): For c568 only, allow the owner's audio-confirmed “cystein” in place of transcript “Fittain”, retaining the disclosure of the confirmation and transcript wording.
+- Other fixes remain subject to AC3's verbatim-quote requirement.
 - Assumption: the draft decisions in the brief (dated 2026-11-16 where marked) are proposals until the owner confirms them in this ticket.
-- Assumption: the candidate `summary.md` already holds the "Theo transcript" replacements and the c152 fix. This is not yet checked against the brief.
+- Verified (2026-11-21): the candidate contains the "Theo transcript" replacements and the c152 fix described in the brief; subsequent owner-approved changes are recorded in `human-decisions.md`.
 - Open question: whether the 2.9 gate runs on the candidate or on the applied file. This does not block 2.8.
 - Check outside the criteria (risk high): the owner reads the diff between the candidate and the applied summary.
+- Completion evidence (2026-11-21): All 16 claims and seven repeated items are decided in `human-decisions.md`; the owner-approved changes and AC3 exceptions are recorded there and above. Candidate SHA-256: `e5db3498c1fa5329d98c4845cc07eff2aeb88df3fba9daf602450980487f4944`; the candidate contains no "Theo transcript". The applied summary remains `8c910a25a0edc763e885db855c5d930fe4955ed061129dffcd46112366660979`; `queue_state.publishable` is false for V-Qfwjo28Zg and no `review.md` or `.review-progress.json` exists there. The four runs still fail; no gate was run. The candidate diff remains for owner inspection before final acceptance.
