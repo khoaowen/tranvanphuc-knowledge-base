@@ -95,3 +95,23 @@ Nguồn thời gian: c278 t=8052s, c279 t=8220s, c156 t=9071s, vitamin D t=9956s
 
 - Ngoài phạm vi: phần bỏ sót chỉ một lượt nêu, và việc nghe lại c275/c279 (vẫn hoãn).
 - Các sửa mới (c152, c568, mục 2, 3, 6) chưa qua cổng rà soát; 2.9 sẽ chạy cổng.
+
+## 2.9 — decisions on gate run 1 (candidate e5db3498…4944, verdict fail), 2026-11-22
+
+Owner approved the proposals as offered. Fixes go into `regenerated-2.9/summary.md`; `regenerated-2.8/` is not edited.
+
+| Run-1 ID | Decision | Reason |
+|---|---|---|
+| c114 | fix | quote "xương cổ đùi" as spoken |
+| c579 | fix | restore "có những sản phẩm" |
+| c234 | fix | drop the bố-chồng correction; quote the slice (“chồng chị Ngân thì đường huyết giảm được trở lại bình thường”, “sẽ giải quyết được cái vấn đề vàng da vàng mắt”), no "Bác sĩ nói" |
+| c471 | fix | drop the Hưng Yên/record parenthesis; "bác Nghiên (quê Hải Dương, theo lời ông)" |
+| c531 | fix | remove the summariser's absence sentence |
+| c384 | keep | owner-confirmed annotation stays; the gate may fail it again; keep is not a pass |
+| c457 | keep | same |
+| c491 | keep | same |
+| c494 | keep | same |
+| omission: viewer Nhung | keep | raised by one run only; out of scope |
+| omission: COPD air-trapping | keep | raised by one run only; out of scope |
+
+New wording in `regenerated-2.9/summary.md` (5 edits, quotes checked verbatim against the transcript): c114 line 167, c234 line 343, c471 line 651, c531 line 732 (sentence removed), c579 line 786. No public-facing wording.

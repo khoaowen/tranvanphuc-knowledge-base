@@ -1,0 +1,48 @@
+---
+title: '2.9 Owner-gated review of the V-Qfwjo28Zg 2.8 candidate'
+type: chore
+ticket: 'story-the-owner-decides-whether-v-qfwjo28zg-is-unblocked-and-the-r'
+created: '2026-11-22'
+status: ready-for-dev
+baseline_revision: 'a6ca012d91ba53b5b72eee9ed9e3fef77219fe81'
+route: oneshot
+route_source: auto
+risk: high
+review: ''
+review_source: ''
+lenses_ran: []
+review_loop_iteration: 0
+context: []
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** V-Qfwjo28Zg is blocked: the applied 2.7 summary (SHA-256 `8c910a25…0979`) failed four gate runs. The 2.8 candidate `regenerated-2.8/summary.md` (SHA-256 `e5db3498…4944`, committed in `eb2cd89`) has never been gated.
+
+**Approach:** Run the review gate on the candidate in a temporary folder outside `videos/`, one owner-permitted paid run at a time, at most two. The gate's own verdict is the only pass. Applying to `videos/` and unblocking are two further separate owner yeses. All acceptance criteria are in the ticket story file and are not restated here.
+
+## Boundaries & Constraints
+
+**Always:** every step that spends quota, changes `videos/`, or unblocks waits for the owner's explicit yes, recorded with the date. Every gate record names the SHA-256 of the summary and of the transcript it reviewed. A fix goes into a new `regenerated-2.9/summary.md`, committed (owner yes) before the second run.
+
+**Never:** edit `regenerated-2.8/`, `scripts/`, transcripts, existing reviews, other tickets, or q7uDJG8YQ5c. Never call a keep, accept or owner confirmation a pass. Never publish. No public-facing wording.
+
+</frozen-after-approval>
+
+## Implementation Notes
+
+Oneshot: the work is an operator-run procedure plus records, with no code change.
+
+- Gate run 1 (owner yes given): candidate SHA `e5db3498…4944`, verdict **fail** (9 failing claims, 2 concerns, 2 omissions, `coverage_complete` false). Record and output: `audit/V-Qfwjo28Zg/regenerated-2.9/gate-run1/`. New wording passed. Next: owner decides fix/keep/accept per failure (criterion 4); one more run allowed. `videos/` untouched, still blocked.
+
+## Verification
+
+**Commands:**
+- `sha256sum _bmad-output/initiative-tran-van-phuc-knowledge-base/audit/V-Qfwjo28Zg/regenerated-2.8/summary.md` -- expected: `e5db3498c1fa5329d98c4845cc07eff2aeb88df3fba9daf602450980487f4944`
+- `git status --short videos scripts` -- expected: no change unless the owner approved applying
+
+**Manual checks:**
+- Each gate run record names both SHA-256 values, and the new-wording table from the ticket Notes has a verdict per item.
+- `videos/…/summary.md` is either still `8c910a25…0979` or byte-identical to the gated file; `review.md` is there only after the unblock yes.
