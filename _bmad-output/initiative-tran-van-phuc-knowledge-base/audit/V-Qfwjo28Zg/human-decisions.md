@@ -115,3 +115,17 @@ Owner approved the proposals as offered. Fixes go into `regenerated-2.9/summary.
 | omission: COPD air-trapping | keep | raised by one run only; out of scope |
 
 New wording in `regenerated-2.9/summary.md` (5 edits, quotes checked verbatim against the transcript): c114 line 167, c234 line 343, c471 line 651, c531 line 732 (sentence removed), c579 line 786. No public-facing wording.
+
+## 2.9 — amendment and decisions after gate run 2 (candidate 0a027bba…d8e8, fail), 2026-11-24
+
+Owner amended 2.9 to allow a third paid run (was: at most two). The story file's criteria 3 and 4 still say two; the Product Owner must amend it. The owner kept the same decisions on c384, c491 and c494 (keep; not a pass).
+
+| Run-2 ID | Decision | Reason |
+|---|---|---|
+| c314 | fix | write "5 600" and "6 7000" as the transcript has them; no reviewer interpretation |
+| c490 | fix | "phức hợp (phiên âm gọi là “GSGS”; xem ghi chú)"; no GSSG in the claim |
+| c530 | fix | drop the "bố chồng" parenthesis |
+| c384, c491, c494 | keep | as in the run-1 decisions |
+| omissions (catalase, Ngọc Thơ carotene, carbon alpha/beta) | keep | raised by one run only; out of scope |
+
+Third candidate: `regenerated-2.9b/summary.md` (3 edits; folder named 2.9b because `regenerated-2.9/` holds the second candidate). Run 3 needs its own owner yes.
