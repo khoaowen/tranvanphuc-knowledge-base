@@ -49,3 +49,4 @@ Oneshot: the work is an operator-run procedure plus records, with no code change
 **Manual checks:**
 - Each gate run record names both SHA-256 values, and the new-wording table from the ticket Notes has a verdict per item.
 - `videos/…/summary.md` is either still `8c910a25…0979` or byte-identical to the gated file; `review.md` is there only after the unblock yes.
+- Owner amendment (2026-11-24): run-3 failures c384, c386, c491, c494 count as pass; raw gate verdict stays fail; omissions (9) and `coverage_complete` false remain open. Not applied, not unblocked.

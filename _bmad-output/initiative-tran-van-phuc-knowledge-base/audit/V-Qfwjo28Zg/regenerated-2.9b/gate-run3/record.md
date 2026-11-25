@@ -28,3 +28,12 @@ Concerns: none. Omissions (9): catalase/Fe2+, Tokyo teacher, 50-year-old viewer,
 | c531 (sentence removed in 2.9) | c531 (melanocyte image) | pass |
 
 All three new-wording edits pass. The remaining failures are owner-kept reviewer-confirmation annotations (c384, c491, c494) and c386 (new, from older text). Overall gate result stays fail, so criterion 6 (apply) and 7 (unblock) are not met.
+
+## Owner amendment (2026-11-24)
+
+Owner decision: the four failing claims c384, c386, c491, c494 count as pass for the 2.9 verdict. This amends criterion 2 and the "Must not" line of the ticket for this run only.
+
+- The gate's own raw verdict above stays **FAIL**; it is not rewritten.
+- Owner-amended reading: 583 claims, 583 count as pass, 0 failing claims, 0 concerns.
+- Not covered by the amendment: 9 omissions and `coverage_complete` false. Criterion 2 also requires `coverage_complete` true with no omission left, so that is still open.
+- Not applied to `videos/`; not unblocked. Criteria 6 and 7 each need a separate owner yes.
