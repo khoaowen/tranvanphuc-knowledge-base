@@ -37,3 +37,7 @@ Owner decision: the four failing claims c384, c386, c491, c494 count as pass for
 - Owner-amended reading: 583 claims, 583 count as pass, 0 failing claims, 0 concerns.
 - Not covered by the amendment: 9 omissions and `coverage_complete` false. Criterion 2 also requires `coverage_complete` true with no omission left, so that is still open.
 - Not applied to `videos/`; not unblocked. Criteria 6 and 7 each need a separate owner yes.
+
+## Omission decision (2026-11-24)
+
+Owner: omissions 2–7 (testimonials) accepted as intentional. Omissions 1, 8, 9 are to be added to the summary: done as new candidate `regenerated-2.9c/summary.md`, which voids run 3 for any apply. A fourth gate run on 2.9c needs a separate paid owner yes.
