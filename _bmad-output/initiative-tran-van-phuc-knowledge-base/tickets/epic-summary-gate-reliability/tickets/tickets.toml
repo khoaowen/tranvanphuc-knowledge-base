@@ -1,0 +1,10 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Gate honours owner-asserted annotations and decided omissions"
+description = "Keep owner assertions distinct from transcript support and make gap decisions reproducible across delta reviews."
+verify = "Fixtures check dual-hash stale errors, contradiction-only owner assertions, deterministic coverage and omission dispositions, delta/full agreement, and blocked publication."
+covers = ["E3-R1", "E3-R2"]
+after = []
+hitl = true
+refine = true

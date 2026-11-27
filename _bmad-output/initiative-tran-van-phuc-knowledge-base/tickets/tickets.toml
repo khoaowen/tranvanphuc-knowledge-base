@@ -11,3 +11,9 @@ id = 2
 slug = "epic-summary-source-audit"
 title = "Summary source-grounded audit"
 covers = ["R3"]
+
+[[epic]]
+id = 3
+slug = "epic-summary-gate-reliability"
+title = "Summary gate reliability"
+covers = []
