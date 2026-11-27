@@ -34,3 +34,7 @@ Concerns (minor): c190 hedge; c408/c419/c421 attribute to "Bác sĩ nói" conten
 ## Reading
 
 The c393 fix passes. The failure set changed again: six failures are new this run and none of them was failing in run 5. The gate is not stable between runs: c419 and c421 passed in run 2 and fail here on the same text. Raw verdict stays fail.
+
+## Owner decision (2026-11-24)
+
+Owner chose to stop gate runs after run 6. The run-6 failures (c190, c223, c384, c408, c419, c421, c459, c495, c498), the 3 omissions and `coverage_complete` false are accepted by the owner. The gate's raw verdict stays **FAIL**; this is not a gate pass. c190 is fixed in the ungated candidate `regenerated-2.9f/summary.md`. Applying (criterion 6) and unblocking (criterion 7) each need a separate owner yes.
