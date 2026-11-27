@@ -50,3 +50,11 @@ The owner can approve exact annotations and decide transcript gaps once. The gat
 ## Notes
 
 - High risk: a qualified result could obscure unsupported public medical content. Beyond the acceptance checks, have a second reader inspect a redacted fixture result and say which assertions lack transcript support and which gaps were accepted, using only the report and its cited decisions.
+- Decision (2026-11-27, owner): build choices for 3.1, within the existing criteria:
+  - Every annotation's rationale records its basis, `audio-confirmed` or `approved-paraphrase` (criterion 1).
+  - Build in three checkpoints, in order: criteria 1, 2 and 6; then 3 and 4; then 5. Split only if checkpoint 3 overruns, with a dated note.
+  - New logic lives in its own module beside `fidelity.py`; `review_summaries.py` only calls it. `queue_state.py` is unchanged, and a test shows it rejects the qualified verdict.
+  - The contradiction check sits behind an interface with canned fixture responses in tests, and must receive the whole transcript (criterion 2).
+  - Fixtures are synthetic, with no V-Qfwjo28Zg text. They include NFD-encoded Vietnamese, a repeated sentence, ranges that touch at an edge (start-inclusive, end-exclusive), and a moved claim and a removed claim.
+  - The gate report records the annotation ledger's SHA-256 and git commit.
+  - Commits stage only 3.1's files; unrelated working-tree changes stay out.

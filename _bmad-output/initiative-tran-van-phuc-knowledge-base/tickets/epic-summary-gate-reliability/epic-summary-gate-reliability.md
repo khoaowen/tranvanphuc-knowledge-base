@@ -37,3 +37,9 @@ The owner can tell what the transcript supports, what the owner asserted, and wh
 - parent — `_bmad-output/initiative-tran-van-phuc-knowledge-base/initiative-tran-van-phuc-knowledge-base.md`, Boundaries
 - source — `_bmad-output/initiative-tran-van-phuc-knowledge-base/tickets/epic-summary-source-audit/epic-summary-source-audit.md`, Boundaries
 - source — `_bmad-output/initiative-tran-van-phuc-knowledge-base/tickets/epic-summary-source-audit/tickets/story-the-owner-decides-whether-v-qfwjo28zg-is-unblocked-and-the-r.md`, Requirements and Notes
+
+## Notes
+
+- Decision (2026-11-27, owner): any release decision on a qualified result is for V-Qfwjo28Zg only, for now, recorded on 2.9 when it is made. No standing rule for releasing qualified results and no release ticket is written; revisit only after 3.1 passes on test fixtures.
+- Decision (2026-11-27, owner): the choice between one 2.9 rerun with the new gate and an owner-accepted release of 2.9i is deferred until 3.1 passes on test fixtures. The owner leans toward one rerun; this neither authorizes a run nor amends 2.9 criterion 2, which still needs its own dated owner amendment before a qualified result can count.
+- Decision (2026-11-27, owner): if a standing release rule is ever proposed, an owner-approved paraphrase with no transcript support never qualifies; an audio-confirmed claim may qualify only through a separate, explicit eligibility check that leaves the plain-`pass` rule in `queue_state.current_review` unchanged. That work needs its own ticket and scope exception.
