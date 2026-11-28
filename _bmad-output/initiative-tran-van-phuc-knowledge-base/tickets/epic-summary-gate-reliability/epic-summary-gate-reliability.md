@@ -18,7 +18,7 @@ The owner can tell what the transcript supports, what the owner asserted, and wh
 
 ## Requirements
 
-- E3-R1 (source: 2.9 criterion 2 and follow-up brief): The gate keeps owner assertions distinct from transcript-supported claims and rejects stale approvals or contradictions.
+- E3-R1 (source: 2.9 criterion 2 and follow-up brief): The gate keeps owner assertions distinct from transcript-supported claims and rejects stale approvals, and contradictions the owner has not reviewed (amended 2026-11-28, owner; see story 3.1 Notes).
 - E3-R2 (source: follow-up brief): The gate calculates coverage from stable transcript segments and recorded omission dispositions. Delta results are confirmed by one full run before they count as final.
 
 ## Done when

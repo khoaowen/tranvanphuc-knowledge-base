@@ -44,7 +44,7 @@ context: []
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
 | Valid annotation, no contradiction | Ledger bound to both hashes, other checks pass | Claim `owner_asserted`; verdict `pass with N owner-asserted claims` | None |
-| Contradiction | Valid annotation, transcript contradicts | Claim fails with cited transcript evidence | Fail |
+| Contradiction | Valid annotation, transcript contradicts | Claim fails with cited transcript evidence, unless the ledger entry records the owner's review of that exact contradiction; then `owner_asserted`, and the override is listed with its evidence | Fail until reviewed |
 | Bad ledger | Missing provenance, repeated sentence without location, unmatched anchor, or changed hash | Blocking error naming the entry or ledger | Never dropped or rebound |
 | Partial overlap | Decision covers part of a computed gap | Only the overlap is accounted for; the rest and conflicting dispositions are reported | Unmatched gaps block |
 | Delta run | Changed, moved or removed claim | Old and new locations re-checked; reuse only if hashes and rules are unchanged; result provisional | Stale hash blocks reuse |
@@ -85,9 +85,22 @@ context: []
 
 ## Plan Change Log
 
+- 2026-11-28: the owner renegotiated the frozen I/O row "Contradiction" to follow the story's requirement 2 amendment of the same date (override only after review of the cited evidence).
+
 ## Review Triage Log
 
 - Self-review by inspection (no review subagents were authorised); no lens ran. Verified: queue rejects qualified verdicts (test), existing path unchanged without ledger/decisions (existing tests pass), delta without reuse still marked provisional (fixed during review).
+- 2026-11-28 independent review of a1bcb49 (inspection plus synthetic fixtures; no files changed). 21 findings plus a second-reader check. Owner decisions, 2026-11-28:
+  - F2 (anchor shorter than its claim): **allowed but flagged**. The report shows the anchor, the full claim and a `partial` approval marker. The contradiction check still runs on the full claim.
+  - F4 (ordinary-review contradiction silently replaced by `owner_asserted`): **the owner overrides only after seeing the evidence**. A contradiction blocks and cites the transcript. The claim qualifies only when its ledger entry records the reviewed contradiction (quote and timestamp), and the report lists every overridden contradiction. **This changes story requirement 2** ("a contradiction fails with cited transcript evidence"). Amendment recorded in the story Notes, 2026-11-28.
+  - F7 (every claim owner-asserted, which today gives `fail`): **`pass with N owner-asserted claims`** when every gap is decided and nothing contradicts.
+  - F8 (verdict hides accepted omissions): **name both**, e.g. `pass with 2 owner-asserted claims and 1 accepted omission`. Count distinct omitted ranges, not decision-gap pairs.
+  - F9 (one quote covers a whole 60 s segment): **keep 60 s segments and also require the model coverage audit to pass**. Both must agree before any pass.
+  - F10 (an empty decisions file replaces the model coverage audit): **the model coverage audit always applies**. Segment coverage is added on top and never replaces it.
+  - F18 (no full run in production; qualified reviews re-run each batch): **delta runs on each iteration, then one final full run** with no reuse, compared with the last delta through `confirm_full`. The batch runner must skip an up-to-date gate review without editing `queue_state.py`.
+  - Fix, no decision needed: F1 (anchor rebinding via skipped regions), F3 (approval not bound to the summary it approved), F6 (NFD transcript matching), F11 (closed fidelity ranges read as half-open), F13 (decision evidence not tied to its range), F14 (decided gaps show no content; stale and unused decisions do not block), F15 (rules hash too narrow), F16 (cached outcomes trusted unchecked), F17 (`confirm_full` compares the `provisional ` prefix), F19 (delta reuse reported but not performed), F20 (amendment `coverage_evidence` not checked against the result).
+  - Tests only: F5 (`ModelContradictionChecker` untested), F12 (chunk independence never varied), F21 (verify that the `RealVideos` failure also occurs at 2866b57; add tests for an anchor spanning claims, a time-less `approved_at`, a removed annotated claim, and byte-identity without a ledger), plus the unused setup in `test_stale_transcript_blocks_reuse`.
+  - Second-reader check: not passed. Repeat it after the fixes. The report must show anchor and rationale text, the content of accepted gaps, and every uncovered caveat.
 
 ## Design Notes
 
