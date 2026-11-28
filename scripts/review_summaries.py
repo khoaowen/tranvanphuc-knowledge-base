@@ -299,6 +299,44 @@ def determine_verdict(claims, concerns, coverage_complete):
     return "pass"
 
 
+def gate_review_rules(client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS):
+    """Everything on the review side that decides a gate result: prompts, chunking, retry policy, model."""
+    digest = lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest()  # noqa: E731
+    return json.dumps({"progress": PROGRESS_VERSION, "chunk": chunk_chars, "overlap": overlap_chars,
+                       "attempts": INVALID_RESPONSE_ATTEMPTS,
+                       "model": repr(getattr(client, "_model", None) or getattr(client, "_argv", None)),
+                       "review_prompt": digest(prompt_for_review([], "", "claim review", 1, 1)),
+                       "coverage_prompt": digest(prompt_for_coverage_audit([], []))}, sort_keys=True)
+
+
+def gate_review_current(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, final=False):
+    """Return the stored review when it is an owner-gate review bound to the current summary, transcript,
+    ledger, decisions and review rules, else None. queue_state does not count a qualified verdict as a
+    completed review, so the batch runner uses this to skip work that is already up to date.
+    A final run is current only when a final full run already produced it."""
+    video_dir = Path(video_dir)
+    try:
+        data = json.loads((video_dir / "review.md").read_text(encoding="utf-8"))
+        gate = data.get("owner_gate")
+        summary, transcript = (video_dir / "summary.md").read_bytes(), (video_dir / "transcript.md").read_text(encoding="utf-8")
+        if not isinstance(gate, dict) or data.get("verdict") != gate.get("verdict"):
+            return None
+        if data.get("summary_sha256") != summary_hash(summary) or not owner_gate.engaged(video_dir):
+            return None
+        binding = gate.get("binding") or {}
+        now = owner_gate.input_hashes(video_dir, summary, transcript.encode("utf-8"))
+        if any(binding.get(k) != v for k, v in now.items()):
+            return None
+        if (gate.get("record") or {}).get("rules_hash") != owner_gate.rules_hash(
+                gate_review_rules(client, chunk_chars, overlap_chars)):
+            return None
+        if final and (gate.get("provisional") or gate.get("final") is not True):
+            return None
+        return data
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+
+
 def _ask(client, prompt, parse, label, log, max_retries, sleep):
     """parse(raw, salvage) must raise ReviewError on invalid output; the final attempt is parsed
     with salvage=True (conservative handling of bad entries) before giving up."""
@@ -315,7 +353,7 @@ def _ask(client, prompt, parse, label, log, max_retries, sleep):
             feedback = f"\n\nYour previous answer was rejected: {exc}. Re-do it; every quote must be copied exactly from the transcript above."
 
 
-def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, sleep=None, log=lambda m: None, max_retries=5, contradiction_checker=None):
+def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, sleep=None, log=lambda m: None, max_retries=5, contradiction_checker=None, final=False):
     video_dir = Path(video_dir)
     try:
         summary_bytes = (video_dir / "summary.md").read_bytes()
@@ -327,6 +365,10 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
     if existing and existing.get("summary_sha256") == digest:
         log(f"{video_dir.name}: current hash-bound review; skipping")
         return existing
+    up_to_date = gate_review_current(video_dir, client, chunk_chars, overlap_chars, final)
+    if up_to_date:
+        log(f"{video_dir.name}: current gate review; skipping")
+        return up_to_date
     entries = summarize.parse_transcript(transcript)
     if not entries:
         raise ReviewError("transcript has no timestamped lines")
@@ -407,16 +449,30 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
         checker = contradiction_checker or owner_gate.ModelContradictionChecker(
             lambda prompt: summarize.call_with_retry(client, prompt, max_retries=max_retries, sleep=sleep, log=log)[0])
         try:
-            previous = json.loads((video_dir / "review.md").read_text(encoding="utf-8")).get("owner_gate", {}).get("record")
+            previous_gate = json.loads((video_dir / "review.md").read_text(encoding="utf-8")).get("owner_gate")
+            previous_gate = previous_gate if isinstance(previous_gate, dict) else None
         except (OSError, ValueError, AttributeError):
-            previous = None
-        gate = owner_gate.apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns, determine_verdict,
-                                checker, previous, f"progress-v{PROGRESS_VERSION}", Path(__file__).resolve().parent.parent)
+            previous_gate = None
+        # Iterations are deltas against the last result; the final run has no reuse and is compared to it.
+        baseline = None if final or not previous_gate else previous_gate.get("record")
+        gate = owner_gate.apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
+                                {"coverage_complete": audit["coverage_complete"], "omissions": audit["omissions"]},
+                                determine_verdict, checker, baseline,
+                                gate_review_rules(client, chunk_chars, overlap_chars),
+                                Path(__file__).resolve().parent.parent, by_claim)
+        if gate and final:
+            gate["final"] = True
+            if previous_gate and previous_gate.get("provisional"):
+                gate["confirmation"] = owner_gate.confirm_full(previous_gate, gate)
+            else:
+                gate["confirmation"] = None
+                gate["confirmation_note"] = "no provisional delta result to compare with"
     except owner_gate.OwnerGateError as exc:
         raise ReviewError(f"owner gate blocked: {exc}") from exc
     if gate:
         result.update({"verdict": gate["verdict"], "claims": gate["claims"],
-                       "coverage_complete": gate["coverage_complete"], "omissions": [], "owner_gate": gate})
+                       "coverage_complete": gate["coverage_complete"], "omissions": audit["omissions"],
+                       "owner_gate": gate})
     # Re-check before writing to avoid binding a review to a concurrent summary edit.
     if summary_hash((video_dir / "summary.md").read_bytes()) != digest:
         raise ReviewError("summary changed during review; result not recorded")
@@ -435,7 +491,8 @@ def commit_review(video_dir, video_id, repo_root):
         raise ReviewError(f"git commit failed: {(done.stderr or done.stdout).strip()}")
 
 
-def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=True, log=summarize.log_stderr):
+def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=True, log=summarize.log_stderr,
+              final=False):
     result = {"done": [], "skipped": [], "failed": [], "stopped_reset": None}
     newly_completed = 0
     entries = [e for e in queue_state.list_videos(videos_dir) if e["state"] == queue_state.SUMMARIZED]
@@ -449,7 +506,11 @@ def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=T
                 log(f"{entry['dir'].name}: current hash-bound review; skipping")
                 result["skipped"].append(entry["video_id"])
                 continue
-            review_video(entry["dir"], client, log=log, max_retries=max_retries)
+            if gate_review_current(entry["dir"], client, final=final):
+                log(f"{entry['dir'].name}: current gate review; skipping")
+                result["skipped"].append(entry["video_id"])
+                continue
+            review_video(entry["dir"], client, log=log, max_retries=max_retries, final=final)
             if commit:
                 commit_review(entry["dir"], entry["video_id"], repo_root)
             result["done"].append(entry["video_id"])
@@ -474,6 +535,8 @@ def main(argv=None, client=None):
     parser.add_argument("--limit", type=int)
     parser.add_argument("--max-retries", type=int, default=5)
     parser.add_argument("--no-commit", action="store_true")
+    parser.add_argument("--final", action="store_true",
+                        help="final full gate run with no delta reuse, compared with the last delta result")
     args = parser.parse_args(argv)
     if client is None:
         command = args.command or args.claude_cmd
@@ -484,7 +547,7 @@ def main(argv=None, client=None):
             client = review_batch.ClaudeClient(command or os.environ.get("REVIEW_SUMMARIES_CLAUDE", "claude"),
                                                args.model)
     result = run_batch(args.videos_dir, client, Path(__file__).resolve().parent.parent,
-                       args.limit, args.max_retries, not args.no_commit)
+                       args.limit, args.max_retries, not args.no_commit, final=args.final)
     print(f"reviewed {len(result['done'])}, failed {len(result['failed'])}")
     if result["stopped_reset"]:
         print(f"stopped at usage limit; resets: {result['stopped_reset']}")

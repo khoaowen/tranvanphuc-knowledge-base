@@ -11,6 +11,7 @@ review_summaries.py only calls apply(); everything else lives here. Behaviour fo
 All ranges are half-open: start inclusive, end exclusive, in whole seconds.
 """
 
+import copy
 import hashlib
 import json
 import re
@@ -20,17 +21,19 @@ from datetime import datetime
 from pathlib import Path
 
 from fidelity import (RANGE, TIMESTAMP_LINE, evidence_timestamp_matches, in_section_window,
-                      squash, stamp, to_seconds)
+                      resolve_quote, squash, stamp, to_seconds)
 
 LEDGER_NAME = "annotations.json"
 DECISIONS_NAME = "omissions-decided.json"
 AMENDMENT_NAME = "criterion2-amendment.json"
 SEGMENT_SECONDS = 60
-RULES_VERSION = "owner-gate-1"
+RULES_VERSION = "owner-gate-2"
 BASES = {"audio-confirmed", "approved-paraphrase"}
 DISPOSITIONS = {"covered", "accepted-omitted", "to-add"}
 QUALIFIED = "pass with {n} owner-asserted claims"
 OMISSIONS_QUALIFIED = "pass with {n} accepted omissions"
+PROVISIONAL = "provisional "
+KNOWN_COVERAGE_EVIDENCE = {"omissions-decided.json", "segment-mapping", "model-coverage-audit"}
 
 
 class OwnerGateError(Exception):
@@ -113,7 +116,26 @@ def parse_range(value):
 
 
 def _evidence_interval(timestamp):
-    return parse_range(timestamp)
+    """Fidelity evidence ranges are CLOSED ("HH:MM:SS-HH:MM:SS" ends at the last caption's own second), unlike
+    the half-open ranges of decisions; convert so a quote ending exactly on a segment edge touches that segment."""
+    match = RANGE.fullmatch(timestamp.strip()) if isinstance(timestamp, str) else None
+    if not match:
+        return None
+    lo = to_seconds(match.group(1))
+    hi = to_seconds(match.group(2)) if match.group(2) else lo
+    return (lo, hi + 1) if hi >= lo else None
+
+
+def captions_in(transcript, lo, hi):
+    """Caption lines (NFC) whose second lies in [lo, hi); lets a reader see what a gap contains."""
+    out = []
+    for line in norm(transcript).splitlines():
+        parsed = TIMESTAMP_LINE.match(line.strip())
+        if parsed:
+            at = int(parsed.group(1)) * 3600 + int(parsed.group(2)) * 60 + int(parsed.group(3))
+            if lo <= at < hi:
+                out.append(f"[{stamp(at)}] {parsed.group(4).strip()}")
+    return out
 
 
 # ---------------------------------------------------------------- transcript segments
@@ -140,25 +162,59 @@ def claim_hash(claim):
     return sha256_bytes(norm(claim["claim"]).encode("utf-8"))
 
 
-def claim_mapping(claims, aggregated, transcript, segments, asserted_ids=()):
+def claim_rows(claims):
+    """Stable identity of each claim: content hash plus (section, ordinal within the section)."""
+    ordinal, rows = {}, []
+    for c in claims:
+        ordinal[c["section"]] = ordinal.get(c["section"], 0) + 1
+        rows.append({"hash": claim_hash(c), "section": c["section"], "ordinal": ordinal[c["section"]]})
+    return rows
+
+
+def _evidence_row(claim, ev, tn, segments):
+    quote, interval = ev.get("quote"), _evidence_interval(ev.get("timestamp"))
+    counted = bool(interval and isinstance(quote, str)
+                   and evidence_timestamp_matches(norm(quote), ev.get("timestamp"), tn)
+                   and in_section_window(claim, ev.get("timestamp")))
+    hit = [s["id"] for s in segments.values() if counted and s["start"] < interval[1] and interval[0] < s["end"]]
+    return {"timestamp": ev.get("timestamp"), "quote": quote, "counted": counted, "segments": hit}
+
+
+def _reusable_row(base, claim, tn, segments, asserted):
+    """A baseline mapping row is reused only when it re-verifies against the current transcript."""
+    if not isinstance(base, dict) or base.get("claim_hash") != claim_hash(claim) or bool(base.get("note")) != asserted:
+        return False
+    evidence = base.get("evidence")
+    if not isinstance(evidence, list):
+        return False
+    try:
+        again = [_evidence_row(claim, ev, tn, segments) for ev in evidence]
+    except AttributeError:
+        return False
+    return again == evidence and sorted({sid for ev in again for sid in ev["segments"]}) == base.get("segments")
+
+
+def claim_mapping(claims, aggregated, transcript, segments, asserted_ids=(), reusable=None):
     """Auditable claim-to-segment mapping from summary section timestamps and verified quote ranges.
-    Only verbatim, in-window evidence counts; a section timestamp alone and an owner annotation never do."""
+    Only verbatim, in-window evidence counts; a section timestamp alone and an owner annotation never do.
+    `reusable` maps claim id -> baseline row; a row is reused only when it re-verifies (delta runs)."""
+    tn = norm(transcript)
     by_id = {c["id"]: c for c in aggregated}
     rows = []
     for claim in claims:
+        base = (reusable or {}).get(claim["id"])
+        if base is not None and _reusable_row(base, claim, tn, segments, claim["id"] in asserted_ids):
+            rows.append({**copy.deepcopy(base), "claim_id": claim["id"], "reused": True})
+            continue
         row = {"claim_id": claim["id"], "claim_hash": claim_hash(claim), "section": claim["section"],
                "section_start": claim.get("section_start"), "evidence": [], "segments": []}
         if claim["id"] in asserted_ids:
             row["note"] = "owner-asserted: annotation is not transcript evidence"
         else:
             for ev in (by_id.get(claim["id"]) or {}).get("evidence", []):
-                interval = _evidence_interval(ev.get("timestamp"))
-                counted = bool(interval and evidence_timestamp_matches(ev.get("quote"), ev.get("timestamp"), transcript)
-                               and in_section_window(claim, ev.get("timestamp")))
-                hit = [s["id"] for s in segments.values()
-                       if interval and counted and s["start"] < interval[1] and interval[0] < s["end"]]
-                row["evidence"].append({"timestamp": ev.get("timestamp"), "counted": counted, "segments": hit})
-                row["segments"] += hit
+                one = _evidence_row(claim, ev, tn, segments)
+                row["evidence"].append(one)
+                row["segments"] += one["segments"]
         row["segments"] = sorted(set(row["segments"]))
         rows.append(row)
     return rows
@@ -172,14 +228,6 @@ def computed_gaps(segments, mapping):
 
 # ---------------------------------------------------------------- 1. annotation ledger
 
-def _occurrences(text, needle):
-    out, pos = [], text.find(needle)
-    while pos != -1:
-        out.append(pos)
-        pos = text.find(needle, pos + 1)
-    return out
-
-
 def _parse_time(value):
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00")) if isinstance(value, str) and "T" in value else None
@@ -187,17 +235,29 @@ def _parse_time(value):
         return None
 
 
-def _claim_spans(claims, text):
-    spans, cursor = [], 0
-    for claim in claims:
-        needle = norm(claim["claim"]).replace("**", "")
-        pos = text.find(needle, cursor)
-        if pos == -1:
-            spans.append(None)
-            continue
-        spans.append((pos, pos + len(needle)))
-        cursor = pos + len(needle)
-    return spans
+def _anchor_claims(claims, needle):
+    """Claim index of every occurrence of `needle`, counted ONLY over the claim text extract_claims keeps.
+    Skipped regions (quotes, tables, Q: lines, headings, disclaimer) never count and so can never shift an
+    occurrence number or rebind an anchor; an anchor spanning two claims matches nothing."""
+    out = []
+    for index, claim in enumerate(claims):
+        text = norm(claim["claim"]).replace("**", "")
+        pos = text.find(needle)
+        while pos != -1:
+            out.append(index)
+            pos = text.find(needle, pos + 1)
+    return out
+
+
+def evidence_key(quote, timestamp, tn):
+    """Identity of one piece of transcript evidence: its words and the canonical range it sits at; None
+    when the quote is not verbatim transcript text at that timestamp."""
+    if not isinstance(quote, str) or not quote.strip() or not isinstance(timestamp, str):
+        return None
+    nq = norm(quote)
+    if not evidence_timestamp_matches(nq, timestamp, tn):
+        return None
+    return (squash(nq), resolve_quote(nq, timestamp, tn))
 
 
 def load_json(path, ref):
@@ -210,20 +270,32 @@ def load_json(path, ref):
     return data
 
 
+def _owner_approval_problems(approval, what, summary_sha, transcript_sha=None):
+    if (not isinstance(approval, dict) or approval.get("approved_by") != "owner"
+            or _parse_time(approval.get("approved_at")) is None):
+        return [f"missing dated and timestamped owner approval for {what} (historical IDs, class overrides "
+                "and reviewer confirmations are provenance, not approval)"]
+    if approval.get("summary_sha256") != summary_sha or (
+            transcript_sha is not None and approval.get("transcript_sha256") != transcript_sha):
+        return [f"approval for {what} is not bound to this summary" + (" and transcript" if transcript_sha else "")
+                + " (approval.summary_sha256" + (" and transcript_sha256" if transcript_sha else "") + " must match)"]
+    return []
+
+
 def validate_ledger(ledger, summary_bytes, transcript_bytes, claims):
     """Return (entries, errors). Entries are never dropped or rebound: every defect is an error
     naming the entry or the ledger. entries holds the valid ones with their bound claim."""
     errors, entries = [], []
-    if ledger.get("summary_sha256") != sha256_bytes(summary_bytes):
+    summary_sha, transcript_sha = sha256_bytes(summary_bytes), sha256_bytes(transcript_bytes)
+    if ledger.get("summary_sha256") != summary_sha:
         errors.append({"ref": "ledger", "error": "summary SHA-256 changed since the ledger was bound"})
-    if ledger.get("transcript_sha256") != sha256_bytes(transcript_bytes):
+    if ledger.get("transcript_sha256") != transcript_sha:
         errors.append({"ref": "ledger", "error": "transcript SHA-256 changed since the ledger was bound"})
     raw = ledger.get("entries")
     if not isinstance(raw, list):
         return [], errors + [{"ref": "ledger", "error": "entries must be a list"}]
-    text = norm(summary_bytes.decode("utf-8")).replace("**", "")
-    spans = _claim_spans(claims, text)
     transcript = transcript_bytes.decode("utf-8")
+    tn = norm(transcript)
     seen, bound = set(), {}
     for index, entry in enumerate(raw):
         ref = entry.get("id") if isinstance(entry, dict) and entry.get("id") else f"entries[{index}]"
@@ -235,51 +307,65 @@ def validate_ledger(ledger, summary_bytes, transcript_bytes, claims):
             problems.append("duplicate entry id")
         seen.add(ref)
         anchor = entry.get("anchor")
-        approval, rationale = entry.get("approval"), entry.get("rationale")
+        rationale = entry.get("rationale")
         if not isinstance(anchor, str) or not anchor.strip():
             problems.append("missing anchor text")
         if not isinstance(rationale, dict) or rationale.get("basis") not in BASES or not str(rationale.get("text", "")).strip():
             problems.append(f"rationale needs text and basis {sorted(BASES)}")
-        if (not isinstance(approval, dict) or approval.get("approved_by") != "owner"
-                or _parse_time(approval.get("approved_at")) is None):
-            problems.append("missing dated and timestamped owner approval (historical IDs, class overrides "
-                            "and reviewer confirmations are provenance, not approval)")
+        problems += _owner_approval_problems(entry.get("approval"), "the annotation", summary_sha)
         window = parse_range(entry.get("transcript_ref"))
         if window is None:
             problems.append("missing transcript timestamp or range")
         elif not any(window[0] <= int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) < window[1]
                      for m in map(TIMESTAMP_LINE.match, map(str.strip, transcript.splitlines())) if m):
             problems.append("transcript_ref holds no transcript caption")
-        position = None
+        reviewed, review_approval = [], None
+        review = entry.get("contradiction_review")
+        if review is not None:
+            evidence = review.get("evidence") if isinstance(review, dict) else None
+            if not isinstance(evidence, list) or not evidence:
+                problems.append("contradiction_review needs evidence [{quote, timestamp}]")
+            else:
+                for ev in evidence:
+                    key = evidence_key(ev.get("quote"), ev.get("timestamp"), tn) if isinstance(ev, dict) else None
+                    if key is None:
+                        problems.append("contradiction_review evidence is not verbatim transcript text at its timestamp")
+                    else:
+                        reviewed.append(key)
+            more = _owner_approval_problems(review.get("approval") if isinstance(review, dict) else None,
+                                            "the reviewed contradiction", summary_sha, transcript_sha)
+            problems += more
+            if not more:
+                review_approval = review["approval"]
+        owner_index = None
         if isinstance(anchor, str) and anchor.strip():
             needle = norm(anchor).replace("**", "")
-            found = _occurrences(text, needle)
+            found = _anchor_claims(claims, needle)
             location = entry.get("occurrence")
             if not found:
-                problems.append("anchor does not match the summary text")
+                problems.append("anchor does not match the text of any reviewed claim (it may span two claims or "
+                                "sit only in skipped text: a quote, table, Q: line or heading)")
             elif len(found) > 1 and location is None:
                 problems.append(f"ambiguous anchor: {len(found)} occurrences and no location")
             elif location is None and len(found) == 1:
-                position = found[0]
+                owner_index = found[0]
             elif not isinstance(location, int) or isinstance(location, bool) or not 1 <= location <= len(found):
                 problems.append(f"occurrence {location!r} does not exist ({len(found)} found)")
             else:
-                position = found[location - 1]
-            if position is not None:
-                owners = [i for i, span in enumerate(spans) if span and span[0] <= position and position + len(needle) <= span[1]]
-                if len(owners) != 1:
-                    problems.append("anchor does not sit inside exactly one claim")
-                    position = None
-                elif owners[0] in bound:
-                    problems.append(f"anchor binds the same claim as {bound[owners[0]]}")
-                    position = None
+                owner_index = found[location - 1]
+            if owner_index is not None:
+                if owner_index in bound:
+                    problems.append(f"anchor binds the same claim as {bound[owner_index]}")
+                    owner_index = None
                 else:
-                    bound[owners[0]] = ref
-                    entry_claim = claims[owners[0]]
+                    bound[owner_index] = ref
         if problems:
             errors += [{"ref": ref, "error": p} for p in problems]
-        elif position is not None:
-            entries.append({"id": ref, "entry": entry, "claim": entry_claim, "sha256": sha256_json(entry)})
+        elif owner_index is not None:
+            claim = claims[owner_index]
+            partial = needle.strip() != norm(claim["claim"]).replace("**", "").strip()
+            entries.append({"id": ref, "entry": entry, "claim": claim, "sha256": sha256_json(entry),
+                            "partial": partial, "reviewed": reviewed, "review_approval": review_approval})
     return entries, errors
 
 
@@ -315,44 +401,93 @@ class ModelContradictionChecker(ContradictionChecker):
         return data
 
 
-def check_asserted(entries, transcript, checker, rules_hash, baseline=None):
-    """Run (or verifiably reuse) the contradiction check for each valid entry."""
+def _valid_outcome(outcome, tn, transcript_sha):
+    """A cached contradiction outcome is trusted only if it is well formed, covers this exact transcript and
+    its cited evidence is still verbatim transcript text."""
+    if not isinstance(outcome, dict) or not isinstance(outcome.get("contradicts"), bool):
+        return False
+    if outcome.get("scope") != "whole-transcript" or outcome.get("transcript_sha256") != transcript_sha:
+        return False
+    evidence = outcome.get("evidence")
+    if not isinstance(evidence, list) or any(
+            not isinstance(e, dict) or evidence_key(e.get("quote"), e.get("timestamp"), tn) is None for e in evidence):
+        return False
+    return bool(evidence) if outcome["contradicts"] else True
+
+
+def _found(source, quote, timestamp, tn, finding=None):
+    key = evidence_key(quote, timestamp, tn)
+    item = {"source": source, "quote": quote, "timestamp": timestamp}
+    if finding:
+        item["finding"] = finding
+    return item, key
+
+
+def check_asserted(entries, transcript, checker, rules_hash, baseline=None, ordinary=None):
+    """Run (or verifiably reuse) the contradiction check for each valid entry and merge it with any
+    contradiction the ordinary review reported for that claim (`ordinary`: claim id -> raw review items).
+    A contradiction blocks and cites its quote and timestamp. The claim becomes owner_asserted only when
+    its ledger entry records exactly that contradiction, reviewed and approved by the owner."""
+    tn = norm(transcript)
     transcript_sha = sha256_bytes(transcript.encode("utf-8"))
     old = (baseline or {}).get("contradiction", {})
-    asserted, contradictions, cache, reused, checked, errors = [], [], {}, [], [], []
+    old = old if isinstance(old, dict) else {}
+    asserted, contradictions, overrides, cache = [], [], [], {}
+    reused, checked, invalidated, errors = [], [], [], []
     for item in entries:
-        claim, ref = item["claim"], item["id"]
+        claim, ref, entry = item["claim"], item["id"], item["entry"]
         key = sha256_json([claim_hash(claim), claim["section"], item["sha256"], transcript_sha, rules_hash])
-        if key in old:
-            outcome, was_reused = old[key], True
+        prior = old.get(key)
+        if prior is not None and _valid_outcome(prior, tn, transcript_sha):
+            outcome, was_reused = prior, True
         else:
+            if prior is not None:
+                invalidated.append(ref)
             if checker is None:
                 errors.append({"ref": ref, "error": "no contradiction checker supplied; the claim cannot qualify"})
                 continue
-            data = checker.check(claim["claim"], transcript, item["entry"])
+            data = checker.check(claim["claim"], transcript, entry)
             ok = (isinstance(data, dict) and data.get("scope") == "whole-transcript"
                   and data.get("transcript_sha256") == transcript_sha and isinstance(data.get("contradicts"), bool))
             if not ok:
                 errors.append({"ref": ref, "error": "check did not search the whole transcript; cannot qualify"})
                 continue
             cited = [e for e in data.get("evidence") or []
-                     if isinstance(e, dict) and evidence_timestamp_matches(e.get("quote"), e.get("timestamp"), transcript)]
+                     if isinstance(e, dict) and evidence_key(e.get("quote"), e.get("timestamp"), tn) is not None]
             if data["contradicts"] and not cited:
                 errors.append({"ref": ref, "error": "contradiction reported without verbatim transcript evidence"})
                 continue
-            outcome = {"contradicts": data["contradicts"], "evidence": cited}
+            outcome = {"contradicts": data["contradicts"], "evidence": cited, "scope": "whole-transcript",
+                       "transcript_sha256": transcript_sha}
             was_reused = False
         cache[key] = outcome
         (reused if was_reused else checked).append(ref)
-        row = {"claim_id": claim["id"], "claim": claim["claim"], "ledger_ref": ref,
-               "basis": item["entry"]["rationale"]["basis"]}
+        found = []  # [(public item, key)]
         if outcome["contradicts"]:
-            contradictions.append({**row, "evidence": outcome["evidence"]})
-        else:
+            found += [_found("contradiction-check", e["quote"], e["timestamp"], tn) for e in outcome["evidence"]]
+        for raw in (ordinary or {}).get(claim["id"], []):
+            if raw.get("contradicts"):
+                found.append(_found("ordinary-review", raw.get("quote"), raw.get("timestamp"), tn, raw.get("finding")))
+        row = {"claim_id": claim["id"], "claim": claim["claim"], "ledger_ref": ref,
+               "basis": entry["rationale"]["basis"], "anchor": entry["anchor"],
+               "rationale": entry["rationale"]["text"], "approved_at": entry["approval"]["approved_at"],
+               "transcript_ref": entry["transcript_ref"], "partial": item["partial"]}
+        if not found:
             asserted.append(row)
+            continue
+        evidence = [f for f, _ in found]
+        covered = all(k is not None and k in item["reviewed"] for _, k in found)
+        if covered:
+            record = {**row, "evidence": evidence, "review_approved_at": item["review_approval"]["approved_at"]}
+            overrides.append(record)
+            asserted.append({**row, "overridden_contradictions": evidence})
+        else:
+            note = ("a contradiction here is new or different from the one the owner reviewed; it needs a new review"
+                    if item["reviewed"] else "no owner review of this contradiction is recorded in the ledger entry")
+            contradictions.append({**row, "evidence": evidence, "note": note})
     if errors:
         raise OwnerGateError(errors)
-    return asserted, contradictions, {"checked": checked, "reused": reused}, cache
+    return asserted, contradictions, overrides, {"checked": checked, "reused": reused, "invalidated": invalidated}, cache
 
 
 # ---------------------------------------------------------------- 4. omission decisions
@@ -384,6 +519,19 @@ def validate_decisions(data, segments):
         ev = d.get("evidence")
         if not isinstance(ev, dict) or not isinstance(ev.get("segments"), dict) or not ev["segments"]:
             problems.append("missing transcript evidence (evidence.segments: {segment id: sha256})")
+        elif rng is not None:
+            # The evidence must be the transcript of the decided range itself, no more and no less.
+            inside = {sid for sid, s in segments.items() if s["start"] < rng[1] and rng[0] < s["end"]}
+            cited = set(ev["segments"])
+            if not inside:
+                problems.append("range holds no transcript segment")
+            else:
+                outside = sorted(sid for sid in cited if sid in segments and sid not in inside)
+                lacking = sorted(inside - cited)
+                if outside:
+                    problems.append(f"evidence cites segments outside the decided range: {outside}")
+                if lacking:
+                    problems.append(f"evidence omits segments inside the decided range: {lacking}")
         if problems:
             errors += [{"ref": ref, "error": p} for p in problems]
             continue
@@ -394,11 +542,14 @@ def validate_decisions(data, segments):
     return decisions
 
 
-def reconcile(gaps, decisions):
-    """Match computed gaps to decisions by time overlap only (never topic or claim ID)."""
+def reconcile(gaps, decisions, content=None):
+    """Match computed gaps to decisions by time overlap only (never topic or claim ID).
+    `content(lo, hi)` returns the caption lines of a range so decided gaps can be read."""
+    content = content or (lambda lo, hi: [])
     report = {"pending": [], "decided": [], "unmatched": [], "conflicts": [], "to_add": [],
-              "covered_without_mapping": [], "changed_evidence": [], "unused_decisions": []}
-    used = set()
+              "covered_without_mapping": [], "changed_evidence": [], "unused_decisions": [],
+              "accepted_ranges": []}
+    used, stale_reported, accepted_all = set(), set(), []
     for gap in gaps:
         g = [gap]
         live, stale = [], []
@@ -409,6 +560,7 @@ def reconcile(gaps, decisions):
             used.add(d["id"])
             (live if d["evidence_current"] else stale).append((d, part))
         for d, part in stale:
+            stale_reported.add(d["id"])
             report["changed_evidence"].append({"decision": d["id"], "range": fmt(part),
                                                 "note": "transcript evidence changed since the decision; not applied"})
         by = {k: merge([r for d, p in live if d["disposition"] == k for r in p]) for k in DISPOSITIONS}
@@ -420,6 +572,7 @@ def reconcile(gaps, decisions):
                     report["conflicts"].append({"range": fmt(both), "decisions": [d1["id"], d2["id"]],
                                                 "dispositions": [d1["disposition"], d2["disposition"]]})
         accepted = subtract(by["accepted-omitted"], conflict)
+        accepted_all += accepted
         touched = merge([r for _, p in live for r in p])
         unmatched = subtract(g, touched + merge([r for _, p in stale for r in p]))
         pending = subtract(g, accepted)
@@ -433,28 +586,63 @@ def reconcile(gaps, decisions):
         if pending:
             report["pending"] += fmt(pending)
         for d, part in live:
-            if d["disposition"] == "accepted-omitted" and intersect(part, accepted):
-                report["decided"].append({"decision": d["id"], "range": fmt(intersect(part, accepted)),
-                                          "source": d["source"], "rationale": d["rationale"], "date": d["date"]})
-    report["unused_decisions"] = sorted(d["id"] for d in decisions if d["id"] not in used)
-    report["blocking"] = bool(report["pending"])
+            if d["disposition"] == "accepted-omitted" and (shown := intersect(part, accepted)):
+                report["decided"].append({"decision": d["id"], "range": fmt(shown),
+                                          "source": d["source"], "rationale": d["rationale"], "date": d["date"],
+                                          "content": [line for a, b in shown for line in content(a, b)]})
+    for d in decisions:
+        if not d["evidence_current"] and d["id"] not in stale_reported:
+            report["changed_evidence"].append({"decision": d["id"], "range": fmt([d["interval"]]),
+                                                "note": "transcript evidence changed since the decision; not applied"})
+    report["unused_decisions"] = sorted(d["id"] for d in decisions if d["id"] not in used and d["evidence_current"])
+    report["accepted_ranges"] = fmt(merge(accepted_all))  # distinct omitted ranges, not decision-gap pairs
+    report["blocking"] = bool(report["pending"] or report["changed_evidence"] or report["unused_decisions"])
     return report
 
 
 # ---------------------------------------------------------------- 5. delta planning / confirmation
 
+def _source_hash():
+    here = Path(__file__).resolve().parent
+    return sha256_bytes(b"".join((here / name).read_bytes() for name in ("owner_gate.py", "fidelity.py")))
+
+
 def rules_hash(review_rules=""):
-    return sha256_json([RULES_VERSION, SEGMENT_SECONDS, review_rules])
+    """Everything that decides a result: this module's and fidelity's code, the segment size, the section
+    tolerance, the allowed bases and dispositions, plus the caller's review rules (prompts, chunking, model)."""
+    from fidelity import TOLERANCE
+    return sha256_json([RULES_VERSION, SEGMENT_SECONDS, TOLERANCE, sorted(BASES), sorted(DISPOSITIONS),
+                        _source_hash(), review_rules])
+
+
+def reuse_blocked_reason(baseline, transcript_sha, rules):
+    if baseline.get("transcript_sha256") != transcript_sha:
+        return "stale transcript hash"
+    if baseline.get("rules_hash") != rules:
+        return "review rules changed"
+    return None
+
+
+def reusable_rows(baseline, rows, claims, transcript_sha, rules):
+    """Baseline mapping rows of claims whose identity (hash, section, ordinal) is unchanged; nothing when
+    the transcript or the review rules differ."""
+    if not baseline or reuse_blocked_reason(baseline, transcript_sha, rules):
+        return {}
+    old = {}
+    for row in baseline.get("claims", []):
+        if isinstance(row, dict) and isinstance(row.get("mapping"), dict):
+            old[(row.get("hash"), row.get("section"), row.get("ordinal"))] = row["mapping"]
+    return {c["id"]: old[(r["hash"], r["section"], r["ordinal"])]
+            for c, r in zip(claims, rows) if (r["hash"], r["section"], r["ordinal"]) in old}
 
 
 def build_record(claims, mapping, segments, entries, cache, summary_sha, transcript_sha, ledger_sha, rules):
-    seg_by_claim = {row["claim_id"]: row["segments"] for row in mapping}
-    ordinal = {}
+    by_claim = {row["claim_id"]: row for row in mapping}
     rows = []
-    for c in claims:
-        ordinal[c["section"]] = ordinal.get(c["section"], 0) + 1
-        rows.append({"hash": claim_hash(c), "section": c["section"], "ordinal": ordinal[c["section"]],
-                     "segments": seg_by_claim.get(c["id"], [])})
+    for c, ident in zip(claims, claim_rows(claims)):
+        row = by_claim[c["id"]]
+        rows.append({**ident, "segments": row["segments"],
+                     "mapping": {k: v for k, v in row.items() if k != "reused"}})
     return {"version": 1, "rules_hash": rules, "summary_sha256": summary_sha, "transcript_sha256": transcript_sha,
             "ledger_sha256": ledger_sha, "claims": rows, "segments": {k: v["sha256"] for k, v in segments.items()},
             "approvals": {e["id"]: e["sha256"] for e in entries}, "contradiction": cache}
@@ -465,10 +653,7 @@ def plan_delta(baseline, current):
     be reused. Reuse is refused when the transcript hash or review rules differ."""
     plan = {"provisional": True, "reuse_blocked": None, "changed": [], "moved": [], "removed": [],
             "touched_segments": [], "reused_claims": 0, "reused_segments": 0}
-    if baseline.get("transcript_sha256") != current["transcript_sha256"]:
-        plan["reuse_blocked"] = "stale transcript hash"
-    elif baseline.get("rules_hash") != current["rules_hash"]:
-        plan["reuse_blocked"] = "review rules changed"
+    plan["reuse_blocked"] = reuse_blocked_reason(baseline, current["transcript_sha256"], current["rules_hash"])
     old = {}
     for row in baseline.get("claims", []):
         old.setdefault(row["hash"], []).append(row)
@@ -503,21 +688,30 @@ def plan_delta(baseline, current):
     return plan
 
 
+def plain_verdict(verdict):
+    return verdict[len(PROVISIONAL):] if isinstance(verdict, str) and verdict.startswith(PROVISIONAL) else verdict
+
+
 def confirm_full(delta_gate, full_gate):
     """Compare a provisional delta result with a full run (no reuse) over the same snapshot.
     Disagreement is reported as unresolved, never overwritten."""
     if full_gate.get("delta") is not None:
         raise ValueError("full confirmation must run without delta reuse")
     diffs = []
-    for key in ("verdict", "coverage_complete"):
-        if delta_gate.get(key) != full_gate.get(key):
-            diffs.append({"field": key, "delta": delta_gate.get(key), "full": full_gate.get(key)})
-    a = [(r["claim_id"], r["ledger_ref"]) for r in delta_gate.get("owner_asserted", [])]
-    b = [(r["claim_id"], r["ledger_ref"]) for r in full_gate.get("owner_asserted", [])]
-    if a != b:
-        diffs.append({"field": "owner_asserted", "delta": a, "full": b})
+    # The delta's verdict carries a "provisional " label by design; compare the verdicts themselves.
+    if plain_verdict(delta_gate.get("verdict")) != plain_verdict(full_gate.get("verdict")):
+        diffs.append({"field": "verdict", "delta": delta_gate.get("verdict"), "full": full_gate.get("verdict")})
+    if delta_gate.get("coverage_complete") != full_gate.get("coverage_complete"):
+        diffs.append({"field": "coverage_complete", "delta": delta_gate.get("coverage_complete"),
+                      "full": full_gate.get("coverage_complete")})
+    for field, keys in (("owner_asserted", ("claim_id", "ledger_ref")), ("overrides", ("claim_id", "ledger_ref"))):
+        a = [tuple(r[k] for k in keys) for r in delta_gate.get(field, [])]
+        b = [tuple(r[k] for k in keys) for r in full_gate.get(field, [])]
+        if a != b:
+            diffs.append({"field": field, "delta": a, "full": b})
     if delta_gate.get("gaps", {}).get("computed") != full_gate.get("gaps", {}).get("computed"):
-        diffs.append({"field": "gaps", "delta": delta_gate["gaps"]["computed"], "full": full_gate["gaps"]["computed"]})
+        diffs.append({"field": "gaps", "delta": delta_gate.get("gaps", {}).get("computed"),
+                      "full": full_gate.get("gaps", {}).get("computed")})
     binding = full_gate["binding"]
     same = all(delta_gate.get("binding", {}).get(k) == binding[k] for k in binding)
     if not same:
@@ -527,9 +721,25 @@ def confirm_full(delta_gate, full_gate):
 
 # ---------------------------------------------------------------- 6. criterion 2 amendment
 
+def verdict_shape(verdict):
+    """'pass with 2 owner-asserted claims and 1 accepted omission' -> 'pass with N owner-asserted claims and N accepted omissions'."""
+    return re.sub(r"accepted omission\b", "accepted omissions", re.sub(r"\d+", "N", str(verdict)))
+
+
+def _has_coverage_evidence(name, result):
+    if name == "omissions-decided.json":
+        return bool(result.get("decisions_sha256"))
+    if name == "segment-mapping":
+        return bool(result.get("mapping")) and result.get("segment_coverage_complete") is True
+    if name == "model-coverage-audit":
+        return result.get("model_coverage_complete") is True
+    return False
+
+
 def counts_under_criterion_2(result, amendment_path):
     """A qualified result counts under 2.9 criterion 2 only with a dated owner amendment record that
-    names its scope and which verdicts and coverage evidence count. No amendment is presumed."""
+    names its scope and which verdicts and coverage evidence count, and only when the result actually
+    carries that verdict and that evidence. No amendment is presumed."""
     try:
         record = json.loads(Path(amendment_path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -538,27 +748,105 @@ def counts_under_criterion_2(result, amendment_path):
     if (not isinstance(record, dict) or record.get("recorded_by") != "owner"
             or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(record.get("recorded_at", "")))
             or not str(record.get("scope", "")).strip() or not isinstance(counts, dict)
-            or not counts.get("verdicts") or not counts.get("coverage_evidence")):
+            or not isinstance(counts.get("verdicts"), list) or not counts["verdicts"]
+            or not isinstance(counts.get("coverage_evidence"), list) or not counts["coverage_evidence"]):
         return False, "amendment record lacks owner, date, scope, counted verdicts or coverage evidence"
-    verdict = re.sub(r"\d+", "N", str(result.get("verdict", "")))
-    if verdict not in counts["verdicts"]:
+    if verdict_shape(result.get("verdict", "")) not in {verdict_shape(v) for v in counts["verdicts"]}:
         return False, f"verdict {result.get('verdict')!r} is not named by the amendment"
+    if result.get("provisional") or result.get("coverage_complete") is not True:
+        return False, "result is provisional or its coverage is incomplete"
+    for name in counts["coverage_evidence"]:
+        if name not in KNOWN_COVERAGE_EVIDENCE:
+            return False, f"amendment names unknown coverage evidence {name!r}; known: {sorted(KNOWN_COVERAGE_EVIDENCE)}"
+        if not _has_coverage_evidence(name, result):
+            return False, f"result lacks the coverage evidence {name!r} that the amendment counts"
     return True, "counted under the owner's dated amendment"
 
 
 # ---------------------------------------------------------------- orchestration
 
 def engaged(video_dir):
+    """True when the video has a ledger or a non-empty decisions file. An empty decisions file changes
+    nothing (it is the same as none); a malformed one engages the gate so it blocks instead of vanishing."""
     video_dir = Path(video_dir)
-    return (video_dir / LEDGER_NAME).is_file() or (video_dir / DECISIONS_NAME).is_file()
+    if (video_dir / LEDGER_NAME).is_file():
+        return True
+    path = video_dir / DECISIONS_NAME
+    if not path.is_file():
+        return False
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    return not (isinstance(data, dict) and data.get("decisions") == [])
 
 
-def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns, ordinary_verdict_fn,
-             checker=None, baseline=None, review_rules="", repo_root=None):
+def input_hashes(video_dir, summary_bytes, transcript_bytes):
+    """The SHA-256 of every input a gate result binds to; None for a file that is absent (or an empty
+    decisions file, which changes nothing)."""
+    video_dir = Path(video_dir)
+    ledger, decisions = video_dir / LEDGER_NAME, video_dir / DECISIONS_NAME
+    decided = None
+    if decisions.is_file():
+        try:
+            empty = json.loads(decisions.read_text(encoding="utf-8")).get("decisions") == []
+        except (OSError, ValueError, AttributeError):
+            empty = False
+        decided = None if empty else sha256_bytes(decisions.read_bytes())
+    return {"summary_sha256": sha256_bytes(summary_bytes), "transcript_sha256": sha256_bytes(transcript_bytes),
+            "ledger_sha256": sha256_bytes(ledger.read_bytes()) if ledger.is_file() else None,
+            "decisions_sha256": decided}
+
+
+def _base_verdict(ordinary, asserted_count, concerns, coverage_complete, ordinary_verdict_fn):
+    """Verdict over the claims that need ordinary support. When every claim is owner-asserted there are
+    none, and the verdict rests on concerns and coverage alone (never an empty-claims fail)."""
+    if ordinary or not asserted_count:
+        return ordinary_verdict_fn(ordinary, concerns, coverage_complete)
+    if not coverage_complete or any(c["severity"] == "material" for c in concerns):
+        return "fail"
+    return "flag" if concerns else "pass"
+
+
+def qualified_verdict(asserted, accepted_ranges):
+    parts = []
+    if asserted:
+        parts.append(f"{asserted} owner-asserted claims")
+    if accepted_ranges:
+        parts.append(f"{accepted_ranges} accepted omission{'' if accepted_ranges == 1 else 's'}")
+    return "pass with " + " and ".join(parts)
+
+
+def _caveats(recon, partial, overrides, model_audit, delta):
+    out = [{"kind": "partial-annotation", "ledger_ref": r["ledger_ref"], "anchor": r["anchor"], "claim": r["claim"]}
+           for r in partial]
+    out += [{"kind": "overridden-contradiction", "ledger_ref": o["ledger_ref"], "claim_id": o["claim_id"],
+             "evidence": o["evidence"]} for o in overrides]
+    if not model_audit["coverage_complete"] or model_audit["omissions"]:
+        out += [{"kind": "model-coverage-omission", **o} for o in model_audit["omissions"]] or [
+            {"kind": "model-coverage-omission", "note": "model coverage audit did not pass"}]
+    out += [{"kind": "uncovered-pending", "range": r} for r in recon["pending"]]
+    out += [{"kind": "uncovered-unmatched", "range": r} for r in recon["unmatched"]]
+    out += [{"kind": "conflicting-decisions", **c} for c in recon["conflicts"]]
+    out += [{"kind": "to-add", **c} for c in recon["to_add"]]
+    out += [{"kind": "covered-without-mapping", **c} for c in recon["covered_without_mapping"]]
+    out += [{"kind": "changed-evidence", **c} for c in recon["changed_evidence"]]
+    out += [{"kind": "unused-decision", "decision": d} for d in recon["unused_decisions"]]
+    out += [{"kind": "accepted-omission", "decision": d["decision"], "range": d["range"]} for d in recon["decided"]]
+    if delta and delta["contradiction_checks"].get("invalidated"):
+        out.append({"kind": "cached-outcome-rejected", "ledger_refs": delta["contradiction_checks"]["invalidated"]})
+    return out
+
+
+def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns, model_audit, ordinary_verdict_fn,
+             checker=None, baseline=None, review_rules="", repo_root=None, ordinary_findings=None):
     """Return the gate report (see keys below). Raises OwnerGateError on any blocking input defect.
-    baseline=None means a full run with no reuse."""
+    baseline=None means a full run with no reuse. `model_audit` is the model coverage audit
+    ({"coverage_complete", "omissions"}); it always applies, segment coverage is added on top.
+    `ordinary_findings` maps claim id -> raw ordinary-review items (to see their contradictions)."""
     video_dir = Path(video_dir)
     transcript_bytes = transcript.encode("utf-8")
+    tn = norm(transcript)
     summary_sha, transcript_sha = sha256_bytes(summary_bytes), sha256_bytes(transcript_bytes)
     rules = rules_hash(review_rules)
     segments = segment_inventory(transcript)
@@ -571,66 +859,85 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
             raise OwnerGateError(errors)
     decisions, decisions_sha = [], None
     if decisions_path.is_file():
-        decisions_sha = sha256_bytes(decisions_path.read_bytes())
-        decisions = validate_decisions(load_json(decisions_path, "decisions"), segments)
-    if baseline is not None and baseline.get("version") != 1:
+        data = load_json(decisions_path, "decisions")
+        if data.get("decisions") != []:  # an empty decisions file changes nothing
+            decisions_sha = sha256_bytes(decisions_path.read_bytes())
+            decisions = validate_decisions(data, segments)
+    if baseline is not None and (not isinstance(baseline, dict) or baseline.get("version") != 1):
         baseline = None
-    asserted, contradictions, run, cache = check_asserted(
-        entries, transcript, checker, rules, baseline) if entries else ([], [], {"checked": [], "reused": []}, {})
+    asserted, contradictions, overrides, run, cache = check_asserted(
+        entries, transcript, checker, rules, baseline, ordinary_findings) if entries else (
+        [], [], [], {"checked": [], "reused": [], "invalidated": []}, {})
     asserted_ids = {r["claim_id"] for r in asserted}
     failed_ids = {r["claim_id"] for r in contradictions}
-    mapping = claim_mapping(claims, aggregated, transcript, segments, asserted_ids)
+    ident = claim_rows(claims)
+    reusable = reusable_rows(baseline, ident, claims, transcript_sha, rules)
+    mapping = claim_mapping(claims, aggregated, transcript, segments, asserted_ids, reusable)
     gaps = computed_gaps(segments, mapping)
-    recon = reconcile(gaps, decisions)
+    recon = reconcile(gaps, decisions, lambda lo, hi: captions_in(transcript, lo, hi))
+    recon["content"] = {r: captions_in(transcript, *parse_range(r)) for r in fmt(gaps)}
     # Claims: owner-asserted are labelled, never transcript-supported pass; contradictions fail with evidence.
     gate_claims = []
     for c in aggregated:
         if c["id"] in asserted_ids:
-            ref = next(r["ledger_ref"] for r in asserted if r["claim_id"] == c["id"])
-            c = {**c, "status": "owner_asserted", "ledger_ref": ref}
+            r = next(r for r in asserted if r["claim_id"] == c["id"])
+            c = {**c, "status": "owner_asserted", "ledger_ref": r["ledger_ref"], "anchor": r["anchor"],
+                 "rationale": r["rationale"], "partial": r["partial"]}
+            if "overridden_contradictions" in r:
+                c["overridden_contradictions"] = r["overridden_contradictions"]
         elif c["id"] in failed_ids:
             hit = next(r for r in contradictions if r["claim_id"] == c["id"])
             c = {**c, "status": "fail", "ledger_ref": hit["ledger_ref"],
-                 "issues": [{"finding": "contradicted by the transcript", **e} for e in hit["evidence"]]}
+                 "issues": [{"finding": "contradicted by the transcript", **e} for e in hit["evidence"]]
+                 + [{"finding": hit["note"]}]}
         gate_claims.append(c)
-    coverage_complete = not recon["blocking"]
+    model_audit = {"coverage_complete": bool(model_audit["coverage_complete"]),
+                   "omissions": list(model_audit.get("omissions", []))}
+    segment_complete = not recon["blocking"]
+    coverage_complete = model_audit["coverage_complete"] and segment_complete  # both must agree
     ordinary = [c for c in gate_claims if c["status"] != "owner_asserted"]
-    base = ordinary_verdict_fn(ordinary, concerns, coverage_complete)
-    accepted = len(recon["decided"])
-    verdict = base
-    if base == "pass" and asserted:
-        verdict = QUALIFIED.format(n=len(asserted))
-    elif base == "pass" and accepted:
-        verdict = OMISSIONS_QUALIFIED.format(n=accepted)
+    base = _base_verdict(ordinary, len(asserted), concerns, coverage_complete, ordinary_verdict_fn)
+    accepted = len(recon["accepted_ranges"])
+    verdict = qualified_verdict(len(asserted), accepted) if base == "pass" and (asserted or accepted) else base
     record = build_record(claims, mapping, segments, entries, cache, summary_sha, transcript_sha, ledger_sha, rules)
     delta = None
     if baseline is not None:
         delta = plan_delta(baseline, record)
         delta["contradiction_checks"] = run
+        reused_ids = [row["claim_id"] for row in mapping if row.get("reused")]
         if delta["reuse_blocked"]:
-            delta["contradiction_checks"] = {"checked": run["checked"] + run["reused"], "reused": []}
-        verdict = f"provisional {verdict}"  # a delta result is never a plain verdict the queue could publish
+            delta["contradiction_checks"] = {"checked": run["checked"] + run["reused"], "reused": [],
+                                             "invalidated": run["invalidated"]}
+        else:
+            delta["reused_claims"] = len(reused_ids)  # what was actually reused, not what was merely eligible
+        delta["mapping"] = {"reused": reused_ids,
+                            "recomputed": [row["claim_id"] for row in mapping if not row.get("reused")]}
+        verdict = PROVISIONAL + verdict  # a delta result is never a plain verdict the queue could publish
+    partial = [r for r in asserted if r["partial"]]
     return {
         "ledger_sha256": ledger_sha, "git_commit": git_commit(repo_root or video_dir),
         "decisions_sha256": decisions_sha,
         "transcript_searched": {"sha256": transcript_sha, "scope": "whole-transcript"} if entries else None,
-        "verdict": verdict, "coverage_complete": coverage_complete, "claims": gate_claims,
-        "owner_asserted": asserted, "contradictions": contradictions,
+        "verdict": verdict, "coverage_complete": coverage_complete,
+        "model_coverage_complete": model_audit["coverage_complete"], "segment_coverage_complete": segment_complete,
+        "model_coverage": model_audit, "claims": gate_claims,
+        "owner_asserted": asserted, "overrides": overrides, "contradictions": contradictions,
         "segments": list(segments.values()), "mapping": mapping,
         "gaps": {"computed": fmt(gaps), **recon},
+        "caveats": _caveats(recon, partial, overrides, model_audit, delta),
         "delta": delta, "provisional": bool(delta), "record": record,
         "binding": {"summary_sha256": summary_sha, "transcript_sha256": transcript_sha,
                     "ledger_sha256": ledger_sha, "decisions_sha256": decisions_sha,
                     "review_inputs_sha256": sha256_json([[c["id"], c["status"], c.get("evidence")] for c in aggregated]
-                                                        + [rules])},
+                                                        + [rules, model_audit])},
     }
 
 
-def apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns, ordinary_verdict_fn,
-          checker=None, baseline=None, review_rules="", repo_root=None):
+def apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns, model_audit, ordinary_verdict_fn,
+          checker=None, baseline=None, review_rules="", repo_root=None, ordinary_findings=None):
     """Single entry point for review_summaries.py. Returns None when the video has no ledger and no
     decisions (the existing path stays untouched)."""
     if not engaged(video_dir):
         return None
-    return evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns, ordinary_verdict_fn,
-                    checker, baseline, review_rules, repo_root)
+    return evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns, model_audit,
+                    ordinary_verdict_fn, checker, baseline, review_rules, repo_root, ordinary_findings)
