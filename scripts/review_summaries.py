@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import owner_gate  # noqa: E402
 import queue_state  # noqa: E402
 import review_batch  # noqa: E402
 import summarize  # noqa: E402
@@ -314,7 +315,7 @@ def _ask(client, prompt, parse, label, log, max_retries, sleep):
             feedback = f"\n\nYour previous answer was rejected: {exc}. Re-do it; every quote must be copied exactly from the transcript above."
 
 
-def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, sleep=None, log=lambda m: None, max_retries=5):
+def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, sleep=None, log=lambda m: None, max_retries=5, contradiction_checker=None):
     video_dir = Path(video_dir)
     try:
         summary_bytes = (video_dir / "summary.md").read_bytes()
@@ -402,6 +403,20 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
         "coverage_complete": audit["coverage_complete"],
         "omissions": audit["omissions"],
     }
+    try:
+        checker = contradiction_checker or owner_gate.ModelContradictionChecker(
+            lambda prompt: summarize.call_with_retry(client, prompt, max_retries=max_retries, sleep=sleep, log=log)[0])
+        try:
+            previous = json.loads((video_dir / "review.md").read_text(encoding="utf-8")).get("owner_gate", {}).get("record")
+        except (OSError, ValueError, AttributeError):
+            previous = None
+        gate = owner_gate.apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns, determine_verdict,
+                                checker, previous, f"progress-v{PROGRESS_VERSION}", Path(__file__).resolve().parent.parent)
+    except owner_gate.OwnerGateError as exc:
+        raise ReviewError(f"owner gate blocked: {exc}") from exc
+    if gate:
+        result.update({"verdict": gate["verdict"], "claims": gate["claims"],
+                       "coverage_complete": gate["coverage_complete"], "omissions": [], "owner_gate": gate})
     # Re-check before writing to avoid binding a review to a concurrent summary edit.
     if summary_hash((video_dir / "summary.md").read_bytes()) != digest:
         raise ReviewError("summary changed during review; result not recorded")
