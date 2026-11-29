@@ -18,7 +18,7 @@ import review_summaries  # noqa: E402
 NFD = lambda s: unicodedata.normalize("NFD", s)  # noqa: E731
 ASSERTED = "Câu B do chủ sở hữu duyệt."
 TRANSCRIPT = ("[00:00:10] Câu A có chứng cứ\n[00:01:10] Câu C có chứng cứ\n"
-              "[00:02:10] đoạn bị bỏ sót\n[00:03:10] đoạn khác bị bỏ sót\n")
+              "[00:02:10] đoạn bị bỏ sót\n[00:02:11] đoạn khác bị bỏ sót\n")
 SUMMARY = (f"## [00:00:00] Một\n- Câu A có chứng cứ.\n- {ASSERTED}\n- {ASSERTED}\n"
            "## [00:01:10] Hai\n- Câu C có chứng cứ.\n")
 
@@ -62,14 +62,15 @@ def sha(text):
 def entry(**over):
     base = {"id": "a1", "anchor": NFD(ASSERTED), "occurrence": 2,
             "rationale": {"basis": "audio-confirmed", "text": "owner listened"},
-            "approval": {"approved_by": "owner", "approved_at": NOW, "summary_sha256": sha(SUMMARY)},
+            "approval": {"approved_by": "owner", "approved_at": NOW, "summary_sha256": sha(SUMMARY),
+                         "transcript_sha256": sha(TRANSCRIPT)},
             "transcript_ref": "00:00:00-00:00:20"}
     base.update(over)
     return base
 
 
 def decision(did, rng, disposition="accepted-omitted", segs=None, **over):
-    segs = segs or {"seg-000120": og.segment_inventory(TRANSCRIPT)["seg-000120"]["sha256"]}
+    segs = segs or {"cap-000130": og.segment_inventory(TRANSCRIPT)["cap-000130"]["sha256"]}
     return {"id": did, "range": rng, "disposition": disposition, "source": "owner chat", "rationale": "off topic",
             "date": "2026-11-27", "evidence": {"segments": segs}, **over}
 
@@ -79,7 +80,7 @@ def seg_hashes(*ids):
     return {i: inv[i]["sha256"] for i in ids}
 
 
-FULL_DECISION = decision("d1", "00:02:00-00:04:00", segs=seg_hashes("seg-000120", "seg-000180"))
+FULL_DECISION = decision("d1", "00:02:00-00:04:00", segs=seg_hashes("cap-000130", "cap-000131"))
 
 
 class Case(unittest.TestCase):
@@ -99,10 +100,13 @@ class Case(unittest.TestCase):
             (self.dir / og.DECISIONS_NAME).write_text(json.dumps({"decisions": decisions}), encoding="utf-8")
 
     def gate(self, checker=None, baseline=None, summary=SUMMARY, transcript=TRANSCRIPT, audit=AUDIT, ordinary=None,
-             aggregated=None):
+             aggregated=None, final=None):
+        """A run with a baseline is a delta (provisional); one without is a final full run unless final=False."""
         claims = fidelity.extract_claims(summary)
+        final = baseline is None if final is None else final
         return og.evaluate(self.dir, summary.encode(), transcript, claims, aggregated or agg(claims), [], audit,
-                           verdict, checker or Checker(), baseline, "rules-1", ROOT, ordinary)
+                           verdict, checker or Checker(), baseline, "rules-1", ROOT, ordinary, final,
+                           transcript.encode())
 
     def blocked(self, **kw):
         with self.assertRaises(og.OwnerGateError) as ctx:
@@ -194,17 +198,17 @@ class Coverage(Case):
         self.put(entries=[entry()])
         first, second = self.gate()["gaps"]["computed"], self.gate()["gaps"]["computed"]
         self.assertEqual(first, second)
-        self.assertEqual(first, ["00:02:00-00:04:00"])
+        self.assertEqual(first, ["00:02:10-00:02:12"])
         inv = og.segment_inventory(TRANSCRIPT)
         self.assertEqual(inv, og.segment_inventory(TRANSCRIPT))
-        self.assertEqual(sorted(inv), ["seg-000000", "seg-000060", "seg-000120", "seg-000180"])
+        self.assertEqual(list(inv), ["cap-000010", "cap-000070", "cap-000130", "cap-000131"])  # one per caption
 
     def test_section_timestamp_alone_and_annotation_do_not_cover(self):
         self.put(entries=[entry()])
         claims = fidelity.extract_claims(SUMMARY)
         bare = [{**a, "status": "pass", "evidence": []} for a in agg(claims)]
-        g = og.evaluate(self.dir, SUMMARY.encode(), TRANSCRIPT, claims, bare, [], AUDIT, verdict, Checker(), None, "r", ROOT)
-        self.assertEqual(g["gaps"]["computed"], ["00:00:00-00:04:00"])
+        g = og.evaluate(self.dir, SUMMARY.encode(), TRANSCRIPT, claims, bare, [], AUDIT, verdict, Checker(), None, "r", ROOT, final=True)
+        self.assertEqual(g["gaps"]["computed"], ["00:00:10-00:00:11", "00:01:10-00:01:11", "00:02:10-00:02:12"])
         self.assertTrue(all(row["segments"] == [] for row in g["mapping"]))
 
     def test_unmatched_gap_blocks(self):
@@ -212,7 +216,7 @@ class Coverage(Case):
         g = self.gate()
         self.assertEqual(g["verdict"], "fail")
         self.assertFalse(g["coverage_complete"])
-        self.assertEqual(g["gaps"]["unmatched"], ["00:02:00-00:04:00"])
+        self.assertEqual(g["gaps"]["unmatched"], ["00:02:10-00:02:12"])
 
     def test_decision_matches_by_time_not_claim(self):
         self.put(entries=[entry()], decisions=[FULL_DECISION])
@@ -222,43 +226,43 @@ class Coverage(Case):
         self.assertEqual(g["gaps"]["pending"], [])
 
     def test_partial_overlap_accounts_only_the_overlap(self):
-        part = decision("d1", "00:02:00-00:03:00", segs=seg_hashes("seg-000120"))
+        part = decision("d1", "00:02:10-00:02:11", segs=seg_hashes("cap-000130"))
         self.put(entries=[entry()], decisions=[part])
         g = self.gate()
-        self.assertEqual(g["gaps"]["decided"][0]["range"], ["00:02:00-00:03:00"])
-        self.assertEqual(g["gaps"]["pending"], ["00:03:00-00:04:00"])
-        self.assertEqual(g["gaps"]["unmatched"], ["00:03:00-00:04:00"])
+        self.assertEqual(g["gaps"]["decided"][0]["range"], ["00:02:10-00:02:11"])
+        self.assertEqual(g["gaps"]["pending"], ["00:02:11-00:02:12"])
+        self.assertEqual(g["gaps"]["unmatched"], ["00:02:11-00:02:12"])
         self.assertFalse(g["coverage_complete"])
 
     def test_edge_touching_ranges_do_not_overlap(self):
         self.assertEqual(og.intersect([(120, 180)], [(180, 240)]), [])
         self.assertEqual(og.intersect([(120, 180)], [(60, 120)]), [])
         self.assertEqual(og.intersect([(120, 181)], [(180, 240)]), [(180, 181)])
-        a = decision("d1", "00:02:00-00:03:00", segs=seg_hashes("seg-000120"))
-        b = decision("d2", "00:03:00-00:04:00", segs=seg_hashes("seg-000180"))
+        a = decision("d1", "00:02:10-00:02:11", segs=seg_hashes("cap-000130"))
+        b = decision("d2", "00:02:11-00:02:12", segs=seg_hashes("cap-000131"))
         self.put(entries=[entry()], decisions=[b, a])
         g = self.gate()
         self.assertTrue(g["coverage_complete"])
         self.assertEqual(g["gaps"]["conflicts"], [])
 
     def test_conflicting_dispositions_are_surfaced(self):
-        a = decision("d1", "00:02:00-00:04:00", segs=seg_hashes("seg-000120", "seg-000180"))
-        b = decision("d2", "00:03:00-00:04:00", "to-add", segs=seg_hashes("seg-000180"))
+        a = decision("d1", "00:02:00-00:04:00", segs=seg_hashes("cap-000130", "cap-000131"))
+        b = decision("d2", "00:02:11-00:02:12", "to-add", segs=seg_hashes("cap-000131"))
         self.put(entries=[entry()], decisions=[a, b])
         g = self.gate()
-        self.assertEqual(g["gaps"]["conflicts"][0]["range"], ["00:03:00-00:04:00"])
-        self.assertEqual(g["gaps"]["pending"], ["00:03:00-00:04:00"])
+        self.assertEqual(g["gaps"]["conflicts"][0]["range"], ["00:02:11-00:02:12"])
+        self.assertEqual(g["gaps"]["pending"], ["00:02:11-00:02:12"])
         self.assertTrue(g["gaps"]["to_add"])
 
     def test_covered_and_to_add_block(self):
         for disposition in ("covered", "to-add"):
             self.put(entries=[entry()], decisions=[decision("d1", "00:02:00-00:04:00", disposition,
-                                                            segs=seg_hashes("seg-000120", "seg-000180"))])
+                                                            segs=seg_hashes("cap-000130", "cap-000131"))])
             g = self.gate()
             self.assertFalse(g["coverage_complete"], disposition)
 
     def test_changed_evidence_is_surfaced_not_applied(self):
-        stale = decision("d1", "00:02:00-00:04:00", segs={"seg-000120": "0" * 64, "seg-000180": "1" * 64})
+        stale = decision("d1", "00:02:00-00:04:00", segs={"cap-000130": "0" * 64, "cap-000131": "1" * 64})
         self.put(entries=[entry()], decisions=[stale])
         g = self.gate()
         self.assertEqual(g["gaps"]["changed_evidence"][0]["decision"], "d1")
@@ -275,7 +279,7 @@ class Coverage(Case):
         self.assertEqual(self.gate()["verdict"], "fail")  # ordinary c002/c003 fail without annotation
         claims = fidelity.extract_claims(SUMMARY)
         passing = [{**a, "status": "pass"} for a in agg(claims)]
-        g = og.evaluate(self.dir, SUMMARY.encode(), TRANSCRIPT, claims, passing, [], AUDIT, verdict, Checker(), None, "r", ROOT)
+        g = og.evaluate(self.dir, SUMMARY.encode(), TRANSCRIPT, claims, passing, [], AUDIT, verdict, Checker(), None, "r", ROOT, final=True)
         self.assertEqual(g["verdict"], "pass with 1 accepted omission")
 
 
@@ -297,7 +301,7 @@ class Deltas(Case):
         self.assertEqual(len(d["moved"]), 1)
         self.assertEqual(len(d["removed"]), 2)
         self.assertEqual(d["reused_claims"], 1)
-        self.assertIn("seg-000060", d["touched_segments"])  # old location of the moved claim C
+        self.assertIn("cap-000070", d["touched_segments"])  # old location of the moved claim C
         self.assertEqual(d["moved"][0]["from"][0][0], "[00:01:10] Hai")
         self.assertEqual(d["moved"][0]["to"][0], "[00:00:00] Một")
         self.assertTrue(g["verdict"].startswith("provisional "))
@@ -309,7 +313,7 @@ class Deltas(Case):
         self.assertEqual(checker.calls, [])
         self.assertEqual(g["delta"]["contradiction_checks"]["reused"], ["a1"])
         approved = entry(approval={"approved_by": "owner", "approved_at": "2026-11-28T09:30:00Z",
-                                   "summary_sha256": sha(SUMMARY)})
+                                   "summary_sha256": sha(SUMMARY), "transcript_sha256": sha(TRANSCRIPT)})
         self.put(entries=[approved], decisions=[FULL_DECISION])
         checker = Checker()
         g = self.gate(checker, baseline=first["record"])
@@ -324,8 +328,8 @@ class Deltas(Case):
     def test_stale_transcript_blocks_reuse(self):
         first = self.base()
         other = TRANSCRIPT + "[00:04:10] thêm\n"
-        self.put(transcript=other, entries=[entry()],
-                 decisions=[decision("d1", "00:02:00-00:04:00", segs=seg_hashes("seg-000120", "seg-000180"))])
+        self.put(transcript=other, entries=[ent(SUMMARY, other)],
+                 decisions=[decision("d1", "00:02:00-00:04:00", segs=seg_hashes("cap-000130", "cap-000131"))])
         checker = Checker()
         g = self.gate(checker, baseline=first["record"], transcript=other)
         self.assertEqual(g["delta"]["reuse_blocked"], "stale transcript hash")
@@ -357,13 +361,19 @@ class Deltas(Case):
 
 
 class Amendment(Case):
+    """Criterion 2 amendment: only a confirmed final run, inside the amendment's scope, with the evidence it names."""
+
     def qualified(self):
-        self.put(entries=[entry()], decisions=[FULL_DECISION])
-        return self.gate()
+        """A confirmed final run: a provisional delta, then one full run that agrees with it."""
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        first = self.gate(final=False)
+        delta = self.gate(baseline=first["record"])
+        return og.finalize(self.gate(), delta)
 
     def record(self, **over):
         path = self.dir / og.AMENDMENT_NAME
-        record = {"recorded_by": "owner", "recorded_at": "2026-12-01", "scope": "run 8 only",
+        record = {"recorded_by": "owner", "recorded_at": "2026-12-01",
+                  "scope": {"description": "run 8 only", "summary_sha256": sha(SUMMARY)},
                   "counts": {"verdicts": ["pass with N owner-asserted claims and N accepted omissions"],
                              "coverage_evidence": ["omissions-decided.json"]}}
         path.write_text(json.dumps({**record, **over}))
@@ -375,24 +385,50 @@ class Amendment(Case):
         self.assertIn("criterion 2 is unchanged", why)
 
     def test_incomplete_amendment_refuses_and_complete_counts(self):
-        # the result must be a complete one; only an owner-asserted claim is qualified here
-        result = {**self.qualified(), "verdict": "pass with 2 owner-asserted claims and 1 accepted omission",
-                  "coverage_complete": True}
-        self.assertFalse(og.counts_under_criterion_2(result, self.record(scope=""))[0])
+        result = self.qualified()
+        self.assertEqual(result["verdict"], "pass with 2 owner-asserted claims and 1 accepted omission")
+        for name, bad in {"no scope": {"scope": ""}, "scope without summary hash": {"scope": {"description": "x"}},
+                          "bad date": {"recorded_at": "2026-02-30"}, "not owner": {"recorded_by": "reviewer"}}.items():
+            with self.subTest(name):
+                self.assertFalse(og.counts_under_criterion_2(result, self.record(**bad))[0])
         path = self.record()
         self.assertTrue(og.counts_under_criterion_2(result, path)[0])
-        self.assertTrue(og.counts_under_criterion_2({**result, "verdict": "pass with 1 owner-asserted claims and 1 accepted omission"}, path)[0])
+        self.assertTrue(og.counts_under_criterion_2({**result, "verdict": "pass with 1 owner-asserted claims and 2 accepted omissions"}, path)[0])
         self.assertFalse(og.counts_under_criterion_2({**result, "verdict": "pass"}, path)[0])
 
+    def test_only_a_confirmed_final_run_counts(self):
+        result, path = self.qualified(), None
+        path = self.record()
+        self.assertTrue(og.counts_under_criterion_2(result, path)[0])
+        for name, bad in {"provisional": {"provisional": True}, "not final": {"final": False},
+                          "no confirmation": {"confirmation": None},
+                          "unconfirmed": {"confirmation": {**result["confirmation"], "confirmed": False}}}.items():
+            with self.subTest(name):
+                ok, why = og.counts_under_criterion_2({**result, **bad}, path)
+                self.assertFalse(ok)
+        self.assertIn("confirmed final run", og.counts_under_criterion_2({**result, "confirmation": None}, path)[1])
+
+    def test_scope_is_checked_against_the_result(self):
+        result = self.qualified()
+        other = self.record(scope={"description": "another summary", "summary_sha256": "0" * 64})
+        ok, why = og.counts_under_criterion_2(result, other)
+        self.assertFalse(ok)
+        self.assertIn("scope", why)
+        wrong_transcript = self.record(scope={"description": "x", "summary_sha256": sha(SUMMARY), "transcript_sha256": "1" * 64})
+        self.assertFalse(og.counts_under_criterion_2(result, wrong_transcript)[0])
+        right = self.record(scope={"description": "x", "summary_sha256": sha(SUMMARY), "transcript_sha256": sha(TRANSCRIPT)})
+        self.assertTrue(og.counts_under_criterion_2(result, right)[0])
+
     def test_coverage_evidence_must_be_in_the_result(self):
-        result = {**self.qualified(), "verdict": "pass with 2 owner-asserted claims and 1 accepted omission"}
+        result = self.qualified()
         path = self.record()
         self.assertTrue(og.counts_under_criterion_2(result, path)[0])
         ok, why = og.counts_under_criterion_2({**result, "decisions_sha256": None}, path)
         self.assertFalse(ok)
         self.assertIn("omissions-decided.json", why)
+        bare = {**result, "gaps": {**result["gaps"], "decided": []}}  # a decisions-file hash with no decision applied
+        self.assertFalse(og.counts_under_criterion_2(bare, path)[0])
         self.assertFalse(og.counts_under_criterion_2({**result, "coverage_complete": False}, path)[0])
-        self.assertFalse(og.counts_under_criterion_2({**result, "provisional": True}, path)[0])
         self.assertFalse(og.counts_under_criterion_2(result, self.record(counts={
             "verdicts": ["pass with N owner-asserted claims and N accepted omissions"], "coverage_evidence": ["a hunch"]}))[0])
         both = self.record(counts={"verdicts": ["pass with N owner-asserted claims and N accepted omissions"],
@@ -406,12 +442,16 @@ class Integration(Case):
         import json as j
         summary = ("## [00:00:01] P\n- Có thể hỗ trợ sức khỏe.\n- Không phải lúc nào cũng đúng.\n")
         transcript = "[00:00:01] Có thể hỗ trợ sức khỏe.\n[00:00:02] Điều khác hẳn.\n"
-        self.put(summary, transcript, entries=[{
+        self.put(summary, transcript, decisions=[decision("d1", "00:00:02-00:00:03", segs={
+            "cap-000002": og.segment_inventory(transcript)["cap-000002"]["sha256"]})], entries=[{
             **entry(anchor="Không phải lúc nào cũng đúng.", occurrence=None, transcript_ref="00:00:01-00:00:03",
-                    approval={"approved_by": "owner", "approved_at": NOW, "summary_sha256": sha(summary)})}])
+                    approval={"approved_by": "owner", "approved_at": NOW, "summary_sha256": sha(summary),
+                                "transcript_sha256": sha(transcript)})}])
         (self.dir / "metadata.json").write_text(j.dumps({"video_id": "v"}))
 
         def client(prompt):
+            if "<candidates>" in prompt:  # the model coverage audit always runs with a ledger
+                return j.dumps({"coverage_complete": True, "omissions": []})
             body = {"claims": [{"id": "c001", "quote": "Có thể hỗ trợ sức khỏe.", "status": "in_slice", "supported": True,
                                 "attributed": True, "qualifications_preserved": True, "contradicts": False, "finding": ""},
                                {"id": "c002", "status": "in_slice", "supported": False, "attributed": True,
@@ -422,7 +462,7 @@ class Integration(Case):
 
         result = review_summaries.review_video(self.dir, client, sleep=lambda s: None,
                                                contradiction_checker=Checker())
-        self.assertEqual(result["verdict"], "pass with 1 owner-asserted claims")
+        self.assertEqual(result["verdict"], "provisional pass with 1 owner-asserted claims and 1 accepted omission")
         gate = result["owner_gate"]
         self.assertEqual(gate["ledger_sha256"], og.sha256_bytes((self.dir / og.LEDGER_NAME).read_bytes()))
         self.assertTrue(gate["git_commit"])
@@ -431,9 +471,10 @@ class Integration(Case):
 
 # ---------------------------------------------------------------- review 2026-11-28 fixes
 
-def ent(summary, **over):
-    """A ledger entry whose approval is bound to `summary`."""
-    return entry(approval={"approved_by": "owner", "approved_at": NOW, "summary_sha256": sha(summary)}, **over)
+def ent(summary, transcript=TRANSCRIPT, **over):
+    """A ledger entry whose approval is bound to `summary` and `transcript`."""
+    return entry(approval={"approved_by": "owner", "approved_at": NOW, "summary_sha256": sha(summary),
+                           "transcript_sha256": sha(transcript)}, **over)
 
 
 def seg_of(transcript, *ids):
@@ -514,7 +555,8 @@ class AnchorBinding(Case):
                 self.assertIn("not bound to this summary", err["error"])
 
     def test_time_less_approval_blocks(self):
-        approval = {"approved_by": "owner", "approved_at": "2026-11-27", "summary_sha256": sha(SUMMARY)}
+        approval = {"approved_by": "owner", "approved_at": "2026-11-27", "summary_sha256": sha(SUMMARY),
+                    "transcript_sha256": sha(TRANSCRIPT)}
         self.put(entries=[entry(approval=approval)], decisions=[FULL_DECISION])
         self.assertIn("timestamped", self.blocked()[0]["error"])
 
@@ -557,8 +599,8 @@ class ContradictionReview(Case):
         self.assertTrue(any(c["kind"] == "overridden-contradiction" for c in g["caveats"]))
 
     def test_a_different_contradiction_needs_a_new_review(self):
-        for name, review in {"other quote": review_of("đoạn khác bị bỏ sót", "00:03:10"),
-                             "other timestamp": review_of("đoạn bị bỏ sót", "00:03:10")}.items():
+        for name, review in {"other quote": review_of("đoạn khác bị bỏ sót", "00:02:11"),
+                             "other timestamp": review_of("đoạn bị bỏ sót", "00:02:11")}.items():
             with self.subTest(name):
                 if name == "other timestamp":  # the quote exists at 00:02:10 only; a wrong timestamp is invalid
                     self.put(entries=[entry(contradiction_review=review)], decisions=[FULL_DECISION])
@@ -572,7 +614,7 @@ class ContradictionReview(Case):
                 self.assertEqual(g["overrides"], [])
 
     def test_ordinary_review_contradiction_blocks_and_can_be_reviewed(self):
-        found = {"c003": [{"contradicts": True, "quote": "đoạn khác bị bỏ sót", "timestamp": "00:03:10",
+        found = {"c003": [{"contradicts": True, "quote": "đoạn khác bị bỏ sót", "timestamp": "00:02:11",
                            "finding": "đối lập"}]}
         self.put(entries=self.BOTH, decisions=[FULL_DECISION])
         g = self.gate(Checker(contradicts=False), ordinary=found)
@@ -580,8 +622,8 @@ class ContradictionReview(Case):
         self.assertEqual(claim["status"], "fail")
         issue = claim["issues"][0]
         self.assertEqual((issue["quote"], issue["timestamp"], issue["source"]),
-                         ("đoạn khác bị bỏ sót", "00:03:10", "ordinary-review"))
-        reviewed = entry(contradiction_review=review_of("đoạn khác bị bỏ sót", "00:03:10"))
+                         ("đoạn khác bị bỏ sót", "00:02:11", "ordinary-review"))
+        reviewed = entry(contradiction_review=review_of("đoạn khác bị bỏ sót", "00:02:11"))
         self.put(entries=[entry(id="a0", occurrence=1), reviewed], decisions=[FULL_DECISION])
         g = self.gate(Checker(contradicts=False), ordinary=found)
         self.assertEqual({c["id"]: c["status"] for c in g["claims"]}["c003"], "owner_asserted")
@@ -615,15 +657,16 @@ class NfdTranscript(Case):
         self.assertNotEqual(tn, TRANSCRIPT)
         review = review_of("đoạn bị bỏ sót", "00:02:10", transcript=tn)
         review["evidence"][0]["quote"] = NFD("đoạn bị bỏ sót")  # the ledger may record either form
-        self.put(transcript=tn, entries=[entry(id="a0", occurrence=1), entry(contradiction_review=review)],
-                 decisions=[decision("d1", "00:02:00-00:04:00", segs=seg_of(tn, "seg-000120", "seg-000180"))])
+        self.put(transcript=tn, entries=[ent(SUMMARY, tn, id="a0", occurrence=1),
+                                         ent(SUMMARY, tn, contradiction_review=review)],
+                 decisions=[decision("d1", "00:02:00-00:04:00", segs=seg_of(tn, "cap-000130", "cap-000131"))])
         checker = Checker(contradicts={"a1"})
         g = self.gate(checker, transcript=tn)
         self.assertEqual(checker.calls[0][1], tn)  # the whole transcript, as stored
         self.assertEqual(g["binding"]["transcript_sha256"], sha(tn))
         rows = {r["claim_id"]: r for r in g["mapping"]}
-        self.assertEqual(rows["c001"]["segments"], ["seg-000000"])  # NFC evidence quote found in the NFD transcript
-        self.assertEqual(g["gaps"]["computed"], ["00:02:00-00:04:00"])
+        self.assertEqual(rows["c001"]["segments"], ["cap-000010"])  # NFC evidence quote found in the NFD transcript
+        self.assertEqual(g["gaps"]["computed"], ["00:02:10-00:02:12"])
         self.assertEqual(g["verdict"], "pass with 2 owner-asserted claims and 1 accepted omission")
         self.assertEqual(og.segment_inventory(tn), og.segment_inventory(TRANSCRIPT))
         self.assertEqual(g["gaps"]["decided"][0]["content"][0], "[00:02:10] đoạn bị bỏ sót")
@@ -633,12 +676,12 @@ class CoverageRules(Case):
     """F7–F11, F13, F14."""
 
     def small(self, decisions=None, audit=AUDIT, entries=True):
-        self.put(SMALL_S, SMALL_T, entries=[ent(SMALL_S, occurrence=None)] if entries else None, decisions=decisions)
+        self.put(SMALL_S, SMALL_T, entries=[ent(SMALL_S, SMALL_T, occurrence=None)] if entries else None, decisions=decisions)
         claims = fidelity.extract_claims(SMALL_S)
         rows = [{**c, "status": "pass" if c["id"] == "c001" else "fail", "issues": [],
                  "evidence": [{"chunk": 1, "timestamp": "00:00:10", "quote": "Câu A có chứng cứ"}] if c["id"] == "c001" else []}
                 for c in agg(claims)]
-        return og.evaluate(self.dir, SMALL_S.encode(), SMALL_T, claims, rows, [], audit, verdict, Checker(), None, "r", ROOT)
+        return og.evaluate(self.dir, SMALL_S.encode(), SMALL_T, claims, rows, [], audit, verdict, Checker(), None, "r", ROOT, final=True)
 
     def test_model_coverage_audit_always_applies_even_without_decisions(self):
         self.assertEqual(self.small()["verdict"], "pass with 1 owner-asserted claims")
@@ -662,7 +705,7 @@ class CoverageRules(Case):
         self.assertEqual((g["verdict"], g["model_coverage_complete"], g["segment_coverage_complete"]), ("fail", True, False))
 
     def test_empty_decisions_file_changes_nothing(self):
-        self.put(SMALL_S, SMALL_T, entries=[ent(SMALL_S, occurrence=None)])
+        self.put(SMALL_S, SMALL_T, entries=[ent(SMALL_S, SMALL_T, occurrence=None)])
         without = self.small(decisions=None)
         with_empty = self.small(decisions=[])
         for key in ("verdict", "coverage_complete", "decisions_sha256", "gaps", "binding", "caveats"):
@@ -682,24 +725,24 @@ class CoverageRules(Case):
     def test_all_claims_owner_asserted_reads_pass_with_both_counts(self):
         s = f"## [00:00:00] Một\n- {ASSERTED}\n"
         t = "[00:00:10] Câu A có chứng cứ\n"
-        self.put(s, t, entries=[ent(s, occurrence=None)],
-                 decisions=[decision("d1", "00:00:00-00:01:00", segs=seg_of(t, "seg-000000"))])
+        self.put(s, t, entries=[ent(s, t, occurrence=None)],
+                 decisions=[decision("d1", "00:00:00-00:01:00", segs=seg_of(t, "cap-000010"))])
         claims = fidelity.extract_claims(s)
-        g = og.evaluate(self.dir, s.encode(), t, claims, agg(claims), [], AUDIT, verdict, Checker(), None, "r", ROOT)
+        g = og.evaluate(self.dir, s.encode(), t, claims, agg(claims), [], AUDIT, verdict, Checker(), None, "r", ROOT, final=True)
         self.assertEqual(g["verdict"], "pass with 1 owner-asserted claims and 1 accepted omission")
         self.assertEqual(og.evaluate(self.dir, s.encode(), t, claims, agg(claims), [], {"coverage_complete": False, "omissions": []},
-                                     verdict, Checker(), None, "r", ROOT)["verdict"], "fail")
+                                     verdict, Checker(), None, "r", ROOT, final=True)["verdict"], "fail")
         material = [{"severity": "material", "finding": "x", "quote": "", "timestamp": None}]
         self.assertEqual(og.evaluate(self.dir, s.encode(), t, claims, agg(claims), material, AUDIT, verdict,
-                                     Checker(), None, "r", ROOT)["verdict"], "fail")
+                                     Checker(), None, "r", ROOT, final=True)["verdict"], "fail")
 
     def test_verdict_names_claims_and_distinct_omitted_ranges(self):
-        a = decision("d1", "00:02:00-00:03:00", segs=seg_hashes("seg-000120"))
-        b = decision("d2", "00:03:00-00:04:00", segs=seg_hashes("seg-000180"))
+        a = decision("d1", "00:02:10-00:02:11", segs=seg_hashes("cap-000130"))
+        b = decision("d2", "00:02:11-00:02:12", segs=seg_hashes("cap-000131"))
         self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[a, b])
         g = self.gate()
         self.assertEqual(len(g["gaps"]["decided"]), 2)  # two decision-gap pairs ...
-        self.assertEqual(g["gaps"]["accepted_ranges"], ["00:02:00-00:04:00"])  # ... one omitted range
+        self.assertEqual(g["gaps"]["accepted_ranges"], ["00:02:10-00:02:12"])  # ... one omitted range
         self.assertEqual(g["verdict"], "pass with 2 owner-asserted claims and 1 accepted omission")
         self.assertEqual(og.qualified_verdict(0, 3), "pass with 3 accepted omissions")
         self.assertEqual(og.qualified_verdict(2, 0), "pass with 2 owner-asserted claims")
@@ -711,27 +754,27 @@ class CoverageRules(Case):
                "issues": [], "evidence": [{"chunk": 1, "timestamp": "00:00:50-00:01:00",
                                            "quote": "mở đầu một ý kết thúc ý đó"}]}]
         rows = og.claim_mapping(claims, ev, t, og.segment_inventory(t))
-        self.assertEqual(rows[0]["segments"], ["seg-000000", "seg-000060"])  # half-open reading would miss seg-000060
+        self.assertEqual(rows[0]["segments"], ["cap-000050", "cap-000060"])  # the caption the closed range ends in counts
         self.assertEqual(og._evidence_interval("00:01:00"), (60, 61))
 
     def test_decision_evidence_is_tied_to_its_range(self):
-        cases = {"omits a segment": seg_hashes("seg-000120"),
-                 "cites a segment outside": seg_hashes("seg-000120", "seg-000180", "seg-000000")}
+        cases = {"omits a segment": seg_hashes("cap-000130"),
+                 "cites a segment outside": seg_hashes("cap-000130", "cap-000131", "cap-000010")}
         for name, segs in cases.items():
             with self.subTest(name):
                 self.put(entries=[entry()], decisions=[decision("d1", "00:02:00-00:04:00", segs=segs)])
                 err = self.blocked()
                 self.assertEqual(err[0]["ref"], "d1")
                 self.assertIn("evidence", err[0]["error"])
-        self.put(entries=[entry()], decisions=[decision("d1", "00:10:00-00:11:00", segs=seg_hashes("seg-000120"))])
+        self.put(entries=[entry()], decisions=[decision("d1", "00:10:00-00:11:00", segs=seg_hashes("cap-000130"))])
         self.assertIn("no transcript segment", self.blocked()[0]["error"])
 
     def test_decided_gaps_show_their_content(self):
         self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
         g = self.gate()
-        self.assertEqual(g["gaps"]["decided"][0]["content"], ["[00:02:10] đoạn bị bỏ sót", "[00:03:10] đoạn khác bị bỏ sót"])
-        self.assertEqual(g["gaps"]["content"]["00:02:00-00:04:00"], g["gaps"]["decided"][0]["content"])
-        self.assertIn({"kind": "accepted-omission", "decision": "d1", "range": ["00:02:00-00:04:00"]}, g["caveats"])
+        self.assertEqual(g["gaps"]["decided"][0]["content"], ["[00:02:10] đoạn bị bỏ sót", "[00:02:11] đoạn khác bị bỏ sót"])
+        self.assertEqual(g["gaps"]["content"]["00:02:10-00:02:12"], g["gaps"]["decided"][0]["content"])
+        self.assertIn({"kind": "accepted-omission", "decision": "d1", "range": ["00:02:10-00:02:12"]}, g["caveats"])
 
     def covered_rows(self):
         """Evidence that also covers the two formerly omitted segments, as if the summary now said it."""
@@ -740,14 +783,14 @@ class CoverageRules(Case):
         for row in rows:
             if "Câu C" in row["claim"]:
                 row["evidence"] += [{"chunk": 1, "timestamp": "00:02:10", "quote": "đoạn bị bỏ sót"},
-                                    {"chunk": 1, "timestamp": "00:03:10", "quote": "đoạn khác bị bỏ sót"}]
+                                    {"chunk": 1, "timestamp": "00:02:11", "quote": "đoạn khác bị bỏ sót"}]
         return rows
 
     def test_later_covered_gap_leaves_unused_decision_that_does_not_block(self):
         both = [entry(), entry(id="a0", occurrence=1)]
         for disposition in ("to-add", "accepted-omitted"):
             with self.subTest(disposition):
-                d = decision("d1", "00:02:00-00:04:00", disposition, segs=seg_hashes("seg-000120", "seg-000180"))
+                d = decision("d1", "00:02:00-00:04:00", disposition, segs=seg_hashes("cap-000130", "cap-000131"))
                 self.put(entries=both, decisions=[d])
                 self.assertEqual(self.gate()["gaps"]["unused_decisions"], [])  # gap still open: decision applies
                 g = self.gate(aggregated=self.covered_rows())  # decisions file untouched
@@ -758,7 +801,7 @@ class CoverageRules(Case):
 
     def test_stale_decisions_block_used_or_unused(self):
         both = [entry(), entry(id="a0", occurrence=1)]
-        stale = decision("d2", "00:00:00-00:01:00", segs={"seg-000000": "0" * 64})  # no gap there, evidence changed
+        stale = decision("d2", "00:00:00-00:01:00", segs={"cap-000010": "0" * 64})  # no gap there, evidence changed
         self.put(entries=both, decisions=[FULL_DECISION, stale])
         g = self.gate()
         self.assertFalse(g["coverage_complete"])
@@ -770,7 +813,7 @@ class CoverageRules(Case):
 
     def test_unused_current_decision_does_not_block(self):
         both = [entry(), entry(id="a0", occurrence=1)]
-        unused = decision("d2", "00:00:00-00:01:00", segs=seg_hashes("seg-000000"))
+        unused = decision("d2", "00:00:00-00:01:00", segs=seg_hashes("cap-000010"))
         self.put(entries=both, decisions=[FULL_DECISION, unused])
         g = self.gate()
         self.assertTrue(g["coverage_complete"])
@@ -806,21 +849,32 @@ class DeltaReuse(Case):
     def test_reuse_is_performed_not_just_reported(self):
         first = self.base()
         claims = fidelity.extract_claims(SUMMARY)
-        stripped = [{**r, "evidence": [], "status": "pass"} for r in agg(claims)]  # a fresh run that found nothing
-        g = self.gate(baseline=first["record"], aggregated=stripped)
-        self.assertEqual(g["gaps"]["computed"], first["gaps"]["computed"])  # unchanged claims kept their baseline mapping
+        g = self.gate(baseline=first["record"])
+        self.assertEqual(g["gaps"]["computed"], first["gaps"]["computed"])
         self.assertEqual(g["delta"]["mapping"]["recomputed"], [])
         self.assertEqual(g["delta"]["reused_claims"], len(claims))
         self.assertTrue(all(row["reused"] for row in g["mapping"]))
-        full = self.gate(aggregated=stripped)  # without a baseline nothing is reused
-        self.assertEqual(full["gaps"]["computed"], ["00:00:00-00:04:00"])
+        self.assertEqual(g["delta"]["mapping"]["disagreed"], [])
+        full = self.gate()  # without a baseline nothing is reused
+        self.assertFalse(any(row.get("reused") for row in full["mapping"]))
+
+    def test_cached_mapping_must_agree_with_fresh_evidence(self):
+        first = self.base()
+        claims = fidelity.extract_claims(SUMMARY)
+        stripped = [{**r, "evidence": [], "status": "pass"} for r in agg(claims)]  # a fresh run that found nothing
+        g = self.gate(baseline=first["record"], aggregated=stripped)
+        # the baseline mapping of claims A and C no longer agrees with what this run found: recomputed, not trusted
+        self.assertEqual(g["delta"]["mapping"]["disagreed"], ["c001", "c004"])
+        self.assertEqual(g["delta"]["mapping"]["recomputed"], ["c001", "c004"])
+        self.assertEqual(g["gaps"]["computed"], ["00:00:10-00:00:11", "00:01:10-00:01:11", "00:02:10-00:02:12"])
+        self.assertTrue(next(r for r in g["mapping"] if r["claim_id"] == "c001")["baseline_rejected"])
 
     def test_tampered_baseline_mapping_is_recomputed(self):
         first = self.base()
         record = copy.deepcopy(first["record"])
         row = next(r for r in record["claims"] if r["mapping"]["evidence"])
         row["mapping"]["evidence"][0]["quote"] = "câu bịa đặt"
-        row["mapping"]["segments"] = ["seg-000180"]
+        row["mapping"]["segments"] = ["cap-000131"]
         g = self.gate(baseline=record)
         self.assertEqual(len(g["delta"]["mapping"]["recomputed"]), 1)
         self.assertEqual(g["gaps"], first["gaps"])
@@ -851,7 +905,7 @@ class DeltaReuse(Case):
         base = og.rules_hash("r")
         self.assertEqual(base, og.rules_hash("r"))
         for name, patch in {"review rules": lambda: mock.patch.object(og, "rules_hash", og.rules_hash),
-                            "segment size": lambda: mock.patch.object(og, "SEGMENT_SECONDS", 30),
+                            "segmentation rule": lambda: mock.patch.object(og, "SEGMENT_RULE", "per-window"),
                             "section tolerance": lambda: mock.patch.object(fidelity, "TOLERANCE", 5),
                             "bases": lambda: mock.patch.object(og, "BASES", {"audio-confirmed"}),
                             "dispositions": lambda: mock.patch.object(og, "DISPOSITIONS", {"covered"}),
@@ -911,6 +965,8 @@ def model_client(calls):
     """A canned model: answers in_slice with the claim as its own quote when the part holds it."""
     def client(prompt):
         calls.append(prompt)
+        if "<candidates>" in prompt:  # the model coverage audit
+            return json.dumps({"coverage_complete": True, "omissions": []})
         part = prompt.split("<timestamped_transcript>")[1]
         out = []
         for cid, text in re.findall(r"^\[(c\d{3})\] (.*)$", prompt, re.M):
@@ -937,8 +993,9 @@ class Pipeline(Case):
         self.client = model_client(self.calls)
 
     def ledger(self, summary):
-        self.put(summary, PT, entries=[ent(summary, anchor="Không phải lúc nào cũng đúng.", occurrence=None,
-                                           transcript_ref="00:00:01-00:00:03")])
+        self.put(summary, PT, decisions=[decision("d1", "00:00:02-00:00:03", segs=seg_of(PT, "cap-000002"))],
+                 entries=[ent(summary, PT, anchor="Không phải lúc nào cũng đúng.", occurrence=None,
+                              transcript_ref="00:00:01-00:00:03")])
         (self.dir / "metadata.json").write_text(json.dumps({"video_id": "v"}))
 
     def run_review(self, **kw):
@@ -948,7 +1005,9 @@ class Pipeline(Case):
     def test_deltas_then_one_final_full_run_then_skips(self):
         self.ledger(PS1)
         first = self.run_review()
-        self.assertFalse(first["owner_gate"]["provisional"])  # nothing to reuse yet: a full run
+        self.assertTrue(first["owner_gate"]["provisional"])  # D2: every run without --final is provisional, the first too
+        self.assertTrue(first["verdict"].startswith("provisional "))
+        self.assertIsNone(first["owner_gate"]["delta"])  # nothing to reuse yet
         n = len(self.calls)
         self.assertEqual(self.run_review(), first)  # an up-to-date gate review is skipped, no model call
         self.assertEqual(len(self.calls), n)
@@ -977,20 +1036,22 @@ class Pipeline(Case):
         self.ledger(PS1)
         self.run_review()
         client = self.client
-        self.assertIsNotNone(review_summaries.gate_review_current(self.dir, client))
+        same = Checker()
+        self.assertIsNotNone(review_summaries.gate_review_current(self.dir, client, contradiction_checker=same))
+        self.assertIsNone(review_summaries.gate_review_current(self.dir, client))  # another checker: not current
         ledger = json.loads((self.dir / og.LEDGER_NAME).read_text(encoding="utf-8"))
         ledger["entries"][0]["rationale"]["text"] = "owner changed his mind"
         (self.dir / og.LEDGER_NAME).write_text(json.dumps(ledger), encoding="utf-8")
-        self.assertIsNone(review_summaries.gate_review_current(self.dir, client))
+        self.assertIsNone(review_summaries.gate_review_current(self.dir, client, contradiction_checker=same))
         self.ledger(PS1)
-        self.assertIsNone(review_summaries.gate_review_current(self.dir, client, 30, 0))  # other review rules
+        self.assertIsNone(review_summaries.gate_review_current(self.dir, client, 30, 0, contradiction_checker=same))  # other rules
 
     def test_batch_runner_skips_an_up_to_date_gate_review(self):
         videos = self.dir / "videos"
         self.dir = videos / "2026-11-27-v"
         self.dir.mkdir(parents=True)
         self.ledger(PS1)
-        with mock.patch.object(review_summaries.owner_gate, "ModelContradictionChecker", lambda ask: Checker()):
+        with mock.patch.object(review_summaries.owner_gate, "ModelContradictionChecker", lambda ask, *a, **k: Checker()):
             first = review_summaries.run_batch(videos, self.client, ROOT, commit=False, log=lambda m: None)
             n = len(self.calls)
             second = review_summaries.run_batch(videos, self.client, ROOT, commit=False, log=lambda m: None)
@@ -1029,6 +1090,637 @@ class Pipeline(Case):
             outputs.append((self.dir / "review.md").read_bytes())
         self.assertEqual(outputs[0], outputs[1])
         self.assertEqual(outputs[0], outputs[2])
+
+
+# ---------------------------------------------------------------- review 2026-11-28 (second): fixes and their tests
+
+SR_SUMMARY = f"## [00:00:00] Một\n- Dùng được cho người lớn.\n- {ASSERTED}\n"
+SR_T = "[00:00:10] dùng được cho người lớn\n[00:00:40] nhưng không dùng cho trẻ em\n"
+SR_WARNING = "[00:00:40] nhưng không dùng cho trẻ em"
+
+
+def sr_rows(summary=SR_SUMMARY):
+    """The model's review of the second-reader fixture: the 00:00:10 quote supports c001; c002 is annotated."""
+    claims = fidelity.extract_claims(summary)
+    return [{"id": c["id"], "claim": c["claim"], "section": c["section"], "issues": [],
+             "status": "pass" if c["id"] == "c001" else "fail",
+             "evidence": [{"chunk": 1, "timestamp": "00:00:10", "quote": "dùng được cho người lớn"}]
+             if c["id"] == "c001" else []} for c in claims]
+
+
+class PerCaption(Case):
+    """D1: one segment per caption; a caption is covered only by a quote that matches it, or by an owner decision."""
+
+    def sr(self, decisions=None, audit=AUDIT, quote_ts="00:00:10", rows=None):
+        self.put(SR_SUMMARY, SR_T, decisions=decisions,
+                 entries=[ent(SR_SUMMARY, SR_T, anchor=ASSERTED, occurrence=None, transcript_ref="00:00:00-00:00:20")])
+        return self.gate(summary=SR_SUMMARY, transcript=SR_T, audit=audit, aggregated=rows or sr_rows())
+
+    def test_second_reader_fixture_warning_is_uncovered_and_blocks_until_decided(self):
+        g = self.sr(audit={"coverage_complete": True, "omissions": []})  # the model audit reports complete
+        self.assertTrue(g["model_coverage_complete"])
+        self.assertEqual(g["gaps"]["pending"], ["00:00:40-00:00:41"])
+        self.assertFalse(g["coverage_complete"])
+        self.assertEqual(g["verdict"], "fail")
+        shown = [c for c in g["caveats"] if c["kind"] == "uncovered-pending"]
+        self.assertEqual(shown, [{"kind": "uncovered-pending", "range": "00:00:40-00:00:41", "captions": [SR_WARNING]}])
+        self.assertEqual(g["gaps"]["content"]["00:00:40-00:00:41"], [SR_WARNING])
+        for disposition in ("to-add", "covered"):  # still blocked while the owner has not accepted the omission
+            d = decision("d1", "00:00:40-00:00:41", disposition, segs={"cap-000040": og.segment_inventory(SR_T)["cap-000040"]["sha256"]})
+            self.assertFalse(self.sr(decisions=[d])["coverage_complete"], disposition)
+        d = decision("d1", "00:00:40-00:00:41", segs={"cap-000040": og.segment_inventory(SR_T)["cap-000040"]["sha256"]})
+        g = self.sr(decisions=[d])  # decided: it passes, and the warning stays visible
+        self.assertEqual(g["verdict"], "pass with 1 owner-asserted claims and 1 accepted omission")
+        self.assertEqual(g["gaps"]["decided"][0]["content"], [SR_WARNING])
+        self.assertIn({"kind": "accepted-omission", "decision": "d1", "range": ["00:00:40-00:00:41"]}, g["caveats"])
+
+    def test_one_segment_per_caption_with_chunk_independent_ids_and_hashes(self):
+        inv = og.segment_inventory(SR_T)
+        self.assertEqual(list(inv), ["cap-000010", "cap-000040"])
+        self.assertEqual(inv["cap-000040"]["sha256"], og.sha256_bytes(("40 " + fidelity.squash("nhưng không dùng cho trẻ em")).encode()))
+        more = og.segment_inventory(SR_T + "[00:01:00] thêm\n")
+        self.assertEqual({k: v["sha256"] for k, v in inv.items()}, {k: more[k]["sha256"] for k in inv})  # others unchanged
+        edited = og.segment_inventory(SR_T.replace("trẻ em", "người già"))
+        self.assertEqual(inv["cap-000010"], edited["cap-000010"])
+        self.assertNotEqual(inv["cap-000040"]["sha256"], edited["cap-000040"]["sha256"])
+        twice = og.segment_inventory("[00:00:05] một\n[00:00:05] hai\n[00:00:06] \n[00:00:07] ...\n")
+        self.assertEqual(list(twice), ["cap-000005", "cap-000005-2"])  # same second: numbered; wordless captions skipped
+
+    def test_a_quote_covers_only_the_captions_it_matches_never_the_range_it_cites(self):
+        rows = sr_rows()
+        rows[0]["evidence"][0]["timestamp"] = "00:00:00-00:05:00"  # a wide citation around both captions
+        g = self.sr(rows=rows)
+        self.assertEqual(next(r for r in g["mapping"] if r["claim_id"] == "c001")["segments"], ["cap-000010"])
+        self.assertEqual(g["gaps"]["pending"], ["00:00:40-00:00:41"])
+
+    def test_quote_spanning_two_captions_covers_those_two_not_a_third(self):
+        t = "[00:00:10] một hai\n[00:00:11] ba bốn\n[00:00:12] năm sáu\n"
+        index = og.CaptionIndex(t, og.segment_inventory(t))
+        self.assertEqual(index.match("hai ba bốn", "00:00:10-00:00:11"), {"cap-000010": False, "cap-000011": True})
+        self.assertEqual(index.match("một hai ba bốn", None), {"cap-000010": True, "cap-000011": True})
+        self.assertEqual(index.match("không có", None), {})
+
+    def test_partly_matched_captions_are_listed_in_the_mapping(self):
+        t = "[00:00:10] một hai ba\n[00:00:11] bốn năm sáu\n"
+        segs = og.segment_inventory(t)
+        claim = fidelity.extract_claims("## [00:00:00] A\n- Một ý.\n")[0]
+        row = og._evidence_row(claim, {"timestamp": "00:00:10-00:00:11", "quote": "ba bốn"}, t, og.CaptionIndex(t, segs))
+        self.assertEqual((row["segments"], row["partial"]), (["cap-000010", "cap-000011"], ["cap-000010", "cap-000011"]))
+
+    def test_repeated_words_bind_to_the_occurrence_at_the_cited_time(self):
+        t = "[00:00:10] lặp lại câu này\n[00:05:10] lặp lại câu này\n"
+        segs = og.segment_inventory(t)
+        index = og.CaptionIndex(t, segs)
+        self.assertEqual(list(index.match("lặp lại câu này", "00:05:10")), ["cap-000310"])
+        self.assertEqual(list(index.match("lặp lại câu này", "00:00:10")), ["cap-000010"])
+
+
+class OverrideBindsToOccurrence(Case):
+    """F4: evidence_key passed resolve_quote's arguments in the wrong order, so the same words anywhere matched."""
+
+    T = TRANSCRIPT + "[00:05:10] đoạn bị bỏ sót\n"  # the same words again, at another time
+
+    def test_key_distinguishes_the_same_words_at_two_timestamps(self):
+        tn = og.norm(self.T)
+        early, late = og.evidence_key("đoạn bị bỏ sót", "00:02:10", tn), og.evidence_key("đoạn bị bỏ sót", "00:05:10", tn)
+        self.assertEqual((early[1], late[1]), ("00:02:10", "00:05:10"))
+        self.assertNotEqual(early, late)
+
+    def test_review_of_the_same_words_elsewhere_does_not_override(self):
+        review = review_of("đoạn bị bỏ sót", "00:05:10", transcript=self.T)
+        self.put(transcript=self.T, entries=[ent(SUMMARY, self.T, id="a0", occurrence=1),
+                                             ent(SUMMARY, self.T, contradiction_review=review)],
+                 decisions=[FULL_DECISION])
+        g = self.gate(Checker(contradicts={"a1"}), transcript=self.T)  # the check cites the words at 00:02:10
+        self.assertEqual({c["id"]: c["status"] for c in g["claims"]}["c003"], "fail")
+        self.assertIn("new or different", g["contradictions"][0]["note"])
+        self.assertEqual(g["overrides"], [])
+
+    def test_review_of_the_exact_occurrence_overrides(self):
+        review = review_of("đoạn bị bỏ sót", "00:02:10", transcript=self.T)
+        self.put(transcript=self.T, entries=[ent(SUMMARY, self.T, id="a0", occurrence=1),
+                                             ent(SUMMARY, self.T, contradiction_review=review)],
+                 decisions=[FULL_DECISION])
+        g = self.gate(Checker(contradicts={"a1"}), transcript=self.T)
+        self.assertEqual({c["id"]: c["status"] for c in g["claims"]}["c003"], "owner_asserted")
+        self.assertEqual(g["overrides"][0]["evidence"][0]["timestamp"], "00:02:10")
+
+
+class Approvals(Case):
+    """Approvals bind the transcript too; provenance defects are named; dates are calendar dates."""
+
+    def test_annotation_approval_must_bind_the_transcript_hash(self):
+        base = {"approved_by": "owner", "approved_at": NOW, "summary_sha256": sha(SUMMARY)}
+        for name, approval in {"missing": base, "other": {**base, "transcript_sha256": "0" * 64}}.items():
+            with self.subTest(name):
+                self.put(entries=[entry(approval=approval)], decisions=[FULL_DECISION])
+                err = self.blocked()[0]
+                self.assertEqual(err["ref"], "a1")
+                self.assertIn("transcript", err["error"])
+
+    def test_malformed_ids_and_null_text_give_named_errors(self):
+        cases = {"numeric id": entry(id=7), "list id": entry(id=["a"]), "empty id": entry(id=""),
+                 "spaced id": entry(id="a b"), "no id": {k: v for k, v in entry().items() if k != "id"},
+                 "null rationale text": entry(rationale={"basis": "audio-confirmed", "text": None}),
+                 "blank rationale text": entry(rationale={"basis": "audio-confirmed", "text": "  "}),
+                 "number rationale text": entry(rationale={"basis": "audio-confirmed", "text": 5})}
+        for name, bad in cases.items():
+            with self.subTest(name):
+                self.put(entries=[bad], decisions=[FULL_DECISION])
+                err = self.blocked()[0]
+                self.assertEqual(err["ref"], "entries[0]" if "id" in name or name == "no id" else "a1", name)
+        self.put(entries=[entry(id="a-1.b_2")], decisions=[FULL_DECISION])
+        self.assertEqual(self.gate()["owner_asserted"][0]["ledger_ref"], "a-1.b_2")
+
+    def test_decision_provenance_is_named_and_dates_are_calendar_dates(self):
+        cases = {"null source": {"source": None}, "null rationale": {"rationale": None}, "number id": {"id": 3},
+                 "impossible date": {"date": "2026-02-30"}, "month 13": {"date": "2026-13-01"},
+                 "not a date": {"date": "soon"}}
+        for name, over in cases.items():
+            with self.subTest(name):
+                self.put(entries=[entry()], decisions=[{**FULL_DECISION, **over}])
+                err = self.blocked()[0]
+                self.assertEqual(err["ref"], "decisions[0]" if name == "number id" else "d1", name)
+        self.assertTrue(og.is_calendar_date("2028-02-29"))
+        self.assertFalse(og.is_calendar_date("2027-02-29"))
+
+    def test_impossible_approval_date_is_not_an_approval(self):
+        approval = {"approved_by": "owner", "approved_at": "2026-02-30T10:00:00Z", "summary_sha256": sha(SUMMARY),
+                    "transcript_sha256": sha(TRANSCRIPT)}
+        self.put(entries=[entry(approval=approval)], decisions=[FULL_DECISION])
+        self.assertIn("timestamped", self.blocked()[0]["error"])
+
+
+class FirstRunsAreProvisional(Case):
+    """D2 and D3 at the module level."""
+
+    def test_a_run_without_final_is_provisional_with_or_without_a_baseline(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        first = self.gate(final=False)
+        self.assertTrue(first["provisional"] and not first["final"])
+        self.assertEqual(first["verdict"], "provisional pass with 2 owner-asserted claims and 1 accepted omission")
+        self.assertIsNone(first["delta"])
+        final = self.gate(final=True)
+        self.assertFalse(final["provisional"])
+        self.assertTrue(final["final"])
+        self.assertEqual(final["verdict"], "pass with 2 owner-asserted claims and 1 accepted omission")
+
+    def test_final_run_reuses_nothing_even_when_handed_a_baseline(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        first = self.gate(final=False)
+        checker = Checker()
+        final = self.gate(checker, baseline=first["record"], final=True)
+        self.assertEqual(len(checker.calls), 2)  # every contradiction check runs again
+        self.assertIsNone(final["delta"])
+        self.assertFalse(any(row.get("reused") for row in final["mapping"]))
+        self.assertEqual(final["verdict"], "pass with 2 owner-asserted claims and 1 accepted omission")
+        checker = Checker()
+        delta = self.gate(checker, baseline=first["record"])  # the same inputs as a delta do reuse
+        self.assertEqual(checker.calls, [])
+        self.assertTrue(delta["provisional"])
+
+    def test_final_disagreeing_with_the_last_delta_reads_unresolved(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        delta = self.gate(final=False)
+        agreed = og.finalize(self.gate(), delta)
+        self.assertTrue(agreed["confirmation"]["confirmed"])
+        self.assertEqual(agreed["verdict"], "pass with 2 owner-asserted claims and 1 accepted omission")
+        full = self.gate(Checker(contradicts={"a1"}))  # the final run finds a contradiction the delta did not
+        self.assertEqual(full["verdict"], "fail")
+        disagreed = og.finalize(full, delta)
+        self.assertEqual(disagreed["verdict"], "unresolved")
+        self.assertFalse(disagreed["confirmation"]["confirmed"])
+        self.assertIn("verdict", [u["field"] for u in disagreed["unresolved"]])
+        self.assertTrue(disagreed["final"])
+        none = og.finalize(self.gate(), None)  # nothing to compare with: no confirmation, never a silent pass
+        self.assertIsNone(none["confirmation"])
+        self.assertIn("no provisional", none["confirmation_note"])
+
+    def test_confirmation_compares_override_evidence_not_just_ids(self):
+        review_a = review_of("đoạn bị bỏ sót", "00:02:10")
+        review_b = review_of("đoạn khác bị bỏ sót", "00:02:11")
+        found = lambda quote, ts: {"c003": [{"contradicts": True, "quote": quote, "timestamp": ts, "finding": "x"}]}  # noqa: E731
+        runs = []
+        for review, (quote, ts) in ((review_a, ("đoạn bị bỏ sót", "00:02:10")), (review_b, ("đoạn khác bị bỏ sót", "00:02:11"))):
+            self.put(entries=[entry(id="a0", occurrence=1), entry(contradiction_review=review)], decisions=[FULL_DECISION])
+            runs.append(self.gate(ordinary=found(quote, ts)))
+        a, b = runs
+        self.assertEqual([r["claim_id"] for r in a["overrides"]], [r["claim_id"] for r in b["overrides"]])
+        self.assertEqual([r["ledger_ref"] for r in a["overrides"]], [r["ledger_ref"] for r in b["overrides"]])
+        diff = og.confirm_full({**a, "provisional": True}, b)
+        self.assertFalse(diff["confirmed"])
+        self.assertIn("overrides", [u["field"] for u in diff["unresolved"]])
+        self.assertTrue(og.confirm_full(a, a)["confirmed"])
+
+
+class ModelCheckerLimits(Case):
+    """D4 and F5: an oversized, truncated or malformed check fails closed."""
+
+    def test_oversized_prompt_refuses_to_qualify_and_names_the_limit(self):
+        calls = []
+        checker = og.ModelContradictionChecker(lambda p: calls.append(p) or "{}", max_prompt_chars=200, model="small")
+        with self.assertRaises(og.OwnerGateError) as ctx:
+            checker.check(ASSERTED, TRANSCRIPT * 20, {"id": "a1"})
+        err = ctx.exception.errors[0]
+        self.assertEqual(err["ref"], "a1")
+        self.assertIn("200 limit", err["error"])
+        self.assertIn("small", err["error"])
+        self.assertEqual(calls, [])  # the model was never asked
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        self.assertEqual(self.blocked(checker=checker)[0]["ref"], "a1")
+
+    def test_prompt_within_the_limit_is_asked_whole(self):
+        checker = og.ModelContradictionChecker(lambda p: '{"contradicts": false, "evidence": []}', 10_000, "m")
+        self.assertFalse(checker.check(ASSERTED, TRANSCRIPT, {"id": "a1"})["contradicts"])
+
+    def test_limits_are_configured_per_model_with_a_conservative_default(self):
+        with mock.patch.dict(og.PROMPT_LIMITS, {"tiny": 123}):
+            self.assertEqual(og.prompt_limit("tiny"), 123)
+        self.assertEqual(og.prompt_limit("unlisted-model"), og.DEFAULT_PROMPT_LIMIT)
+        self.assertEqual(og.prompt_limit(None), og.DEFAULT_PROMPT_LIMIT)
+
+    def test_truncated_or_malformed_replies_fail_closed(self):
+        replies = ['{"contradicts": false, "evid', '{"contradicts": false, "evidence": [{"quote": "x"', "[1, 2]",
+                   "", "Không thể kết luận.", '{"contradicts": "no", "evidence": []}']
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        for reply in replies:
+            with self.subTest(reply):
+                checker = og.ModelContradictionChecker(lambda p, r=reply: r, 100_000, "m")
+                self.assertEqual(self.blocked(checker=checker)[0]["ref"], "a1")
+
+    def test_the_review_pipeline_uses_the_limit_of_the_clients_model(self):
+        class Client:
+            _model = "tiny"
+
+            def __call__(self, prompt):
+                return model_client([])(prompt)
+
+        self.put(PS1, PT, decisions=[decision("d1", "00:00:02-00:00:03", segs=seg_of(PT, "cap-000002"))],
+                 entries=[ent(PS1, PT, anchor="Không phải lúc nào cũng đúng.", occurrence=None,
+                              transcript_ref="00:00:01-00:00:03")])
+        (self.dir / "metadata.json").write_text(json.dumps({"video_id": "v"}))
+        with mock.patch.dict(og.PROMPT_LIMITS, {"tiny": 50}):
+            with self.assertRaises(review_summaries.ReviewError) as ctx:
+                review_summaries.review_video(self.dir, Client(), sleep=lambda s: None)
+        self.assertIn("50 limit", str(ctx.exception))
+        self.assertFalse((self.dir / "review.md").exists())
+
+
+class PipelineFixes(Case):
+    """Fixes in review_summaries.py, through review_video / run_batch / main."""
+
+    PD = lambda self: decision("d1", "00:00:02-00:00:03", segs=seg_of(PT, "cap-000002"))  # noqa: E731
+
+    def setUp(self):
+        super().setUp()
+        self.calls = []
+        self.client = model_client(self.calls)
+
+    def meta(self):
+        (self.dir / "metadata.json").write_text(json.dumps({"video_id": "v"}))
+
+    def sidecars(self, summary=PS1, transcript=PT, **over):
+        self.put(summary, transcript, decisions=[self.PD()], entries=[ent(
+            summary, transcript, anchor="Không phải lúc nào cũng đúng.", occurrence=None,
+            transcript_ref="00:00:01-00:00:03", **over)])
+        self.meta()
+
+    def review(self, **kw):
+        kw.setdefault("contradiction_checker", Checker())
+        return review_summaries.review_video(self.dir, self.client, sleep=lambda s: None, **kw)
+
+    def audits(self):
+        return [c for c in self.calls if "<candidates>" in c]
+
+    # -- bypass: the gate's freshness check comes before the legacy shortcut
+    def legacy_review(self):
+        self.put(PS1, PT)
+        self.meta()
+        old = review_summaries.review_video(self.dir, self.client, sleep=lambda s: None)
+        self.assertNotIn("owner_gate", old)
+        self.assertIsNotNone(queue_state.completed_review(self.dir))  # the old review would be skipped as current
+        return old
+
+    def test_old_plain_review_never_hides_a_new_or_malformed_ledger(self):
+        self.legacy_review()
+        n = len(self.calls)
+        self.sidecars()
+        result = self.review()
+        self.assertIn("owner_gate", result)  # not the old plain review
+        self.assertGreater(len(self.calls), n)
+        (self.dir / og.LEDGER_NAME).write_text("{", encoding="utf-8")  # malformed: blocks, never the old review
+        with self.assertRaises(review_summaries.ReviewError) as ctx:
+            self.review()
+        self.assertIn("owner gate blocked", str(ctx.exception))
+
+    def test_old_plain_review_never_hides_a_new_decisions_file(self):
+        self.legacy_review()
+        (self.dir / og.DECISIONS_NAME).write_text("not json", encoding="utf-8")
+        with self.assertRaises(review_summaries.ReviewError):
+            self.review()
+        (self.dir / og.DECISIONS_NAME).write_text(json.dumps({"decisions": [self.PD()]}), encoding="utf-8")
+        self.assertIn("owner_gate", self.review())
+
+    def test_batch_does_not_skip_a_plain_review_when_a_ledger_appears(self):
+        videos = self.dir / "videos"
+        self.dir = videos / "2026-11-27-v"
+        self.dir.mkdir(parents=True)
+        self.legacy_review()
+        self.sidecars()
+        with mock.patch.object(review_summaries.owner_gate, "ModelContradictionChecker", lambda ask, *a, **k: Checker()):
+            done = review_summaries.run_batch(videos, self.client, ROOT, commit=False, log=lambda m: None)
+        self.assertEqual((done["done"], done["skipped"]), (["v"], []))
+        self.assertIn("owner_gate", json.loads((self.dir / "review.md").read_text(encoding="utf-8")))
+
+    def test_without_sidecars_the_old_review_is_still_skipped(self):
+        old = self.legacy_review()
+        n = len(self.calls)
+        self.assertEqual(self.review(), old)
+        self.assertEqual(len(self.calls), n)
+
+    # -- F9/F10: the model coverage audit always runs
+    def test_model_audit_runs_when_the_chunks_nominate_no_omissions(self):
+        self.sidecars()
+        self.review()
+        self.assertEqual(len(self.audits()), 1)
+        (self.dir / "review.md").unlink()
+        incomplete = json.dumps({"coverage_complete": False, "omissions": [{"topic": "x", "quote": "Điều khác hẳn."}]})
+        base = self.client
+        self.client = lambda prompt: incomplete if "<candidates>" in prompt else base(prompt)
+        result = self.review()
+        self.assertFalse(result["coverage_complete"])
+        self.assertEqual(result["verdict"], "provisional fail")
+        self.assertFalse(result["owner_gate"]["model_coverage_complete"])
+
+    def test_without_sidecars_no_audit_is_asked_when_nothing_is_nominated(self):
+        self.put(PS1, PT)
+        self.meta()
+        review_summaries.review_video(self.dir, self.client, sleep=lambda s: None)
+        self.assertEqual(self.audits(), [])
+
+    # -- D3: a final run reuses no progress cache
+    def test_final_run_ignores_the_progress_cache(self):
+        self.sidecars()
+        base, state = self.client, {"fail": True}
+
+        def flaky(prompt):
+            if "<candidates>" in prompt and state["fail"]:
+                raise RuntimeError("boom")
+            return base(prompt)
+        self.client = flaky
+        with self.assertRaises(RuntimeError):
+            self.review()
+        self.assertTrue((self.dir / review_summaries.PROGRESS_NAME).exists())
+        state["fail"] = False
+        n = len(self.calls)
+        self.review()  # a provisional run restores the chunk review from the cache: only the audit is asked
+        self.assertEqual(len(self.calls) - n, 1)
+        state["fail"] = True
+        (self.dir / "review.md").unlink()
+        with self.assertRaises(RuntimeError):
+            self.review()
+        state["fail"] = False
+        n = len(self.calls)
+        final = self.review(final=True)  # reuses nothing: the chunk review and the audit are both asked again
+        self.assertEqual(len(self.calls) - n, 2)
+        self.assertTrue(final["owner_gate"]["final"])
+
+    def test_final_disagreeing_with_the_last_provisional_run_reads_unresolved(self):
+        self.sidecars()
+        self.review()
+        base = self.client
+        flipped = json.dumps({"coverage_complete": False, "omissions": [{"topic": "x", "quote": "Điều khác hẳn."}]})
+        self.client = lambda prompt: flipped if "<candidates>" in prompt else base(prompt)
+        final = self.review(final=True)
+        self.assertEqual(final["verdict"], "unresolved")
+        self.assertEqual(final["owner_gate"]["verdict"], "unresolved")
+        self.assertFalse(final["owner_gate"]["confirmation"]["confirmed"])
+        self.assertIsNone(queue_state.completed_review(self.dir))
+        self.assertFalse(queue_state.publishable(self.dir))
+
+    # -- CRLF: hashes bind the raw bytes
+    def test_crlf_transcript_hash_is_of_the_raw_bytes(self):
+        crlf = PT.replace("\n", "\r\n")
+        (self.dir / "transcript.md").write_bytes(crlf.encode("utf-8"))
+        self.put(PS1, "x")  # puts the files; then restore the raw CRLF bytes
+        (self.dir / "transcript.md").write_bytes(crlf.encode("utf-8"))
+        raw = (self.dir / "transcript.md").read_bytes()
+        self.assertIn(b"\r\n", raw)
+        ledger = {"summary_sha256": sha(PS1), "transcript_sha256": og.sha256_bytes(raw),
+                  "entries": [entry(approval={"approved_by": "owner", "approved_at": NOW, "summary_sha256": sha(PS1),
+                                              "transcript_sha256": og.sha256_bytes(raw)},
+                                    anchor="Không phải lúc nào cũng đúng.", occurrence=None,
+                                    transcript_ref="00:00:01-00:00:03")]}
+        (self.dir / og.LEDGER_NAME).write_text(json.dumps(ledger), encoding="utf-8")
+        inv = og.segment_inventory(crlf.decode() if isinstance(crlf, bytes) else crlf)
+        (self.dir / og.DECISIONS_NAME).write_text(json.dumps({"decisions": [
+            decision("d1", "00:00:02-00:00:03", segs={"cap-000002": inv["cap-000002"]["sha256"]})]}), encoding="utf-8")
+        self.meta()
+        gate = self.review()["owner_gate"]
+        self.assertEqual(gate["binding"]["transcript_sha256"], og.sha256_bytes(raw))
+        self.assertNotEqual(og.sha256_bytes(raw), sha(PT))  # not the hash of newline-translated text
+        self.assertEqual(gate["transcript_searched"]["sha256"], og.sha256_bytes(raw))
+
+    # -- raw ordinary contradictions reach the gate
+    def test_raw_ordinary_contradictions_are_forwarded_to_the_gate(self):
+        self.sidecars()
+        base = self.client
+
+        def contradicting(prompt):
+            if "<candidates>" in prompt:
+                return base(prompt)
+            data = json.loads(base(prompt))
+            for item in data["claims"]:
+                if item["id"] == "c002":
+                    item.update(status="in_slice", supported=False, attributed=True, qualifications_preserved=True,
+                                contradicts=True, finding="đối lập", quote="Điều khác hẳn.")
+            return json.dumps(data, ensure_ascii=False)
+        self.client = contradicting
+        gate = self.review()["owner_gate"]
+        hit = gate["contradictions"][0]
+        self.assertEqual((hit["claim_id"], hit["evidence"][0]["source"], hit["evidence"][0]["quote"]),
+                         ("c002", "ordinary-review", "Điều khác hẳn."))
+        self.assertEqual(gate["overrides"], [])
+
+    # -- freshness
+    def test_transcript_and_decisions_changes_each_force_a_re_review(self):
+        self.sidecars()
+        first = self.review()
+        checker = Checker()
+        self.assertEqual(review_summaries.gate_review_current(self.dir, self.client, contradiction_checker=checker), first)
+        (self.dir / "transcript.md").write_text(PT + "[00:00:03] thêm\n", encoding="utf-8")
+        self.assertIsNone(review_summaries.gate_review_current(self.dir, self.client, contradiction_checker=checker))
+        self.sidecars()
+        self.assertIsNotNone(review_summaries.gate_review_current(self.dir, self.client, contradiction_checker=checker))
+        (self.dir / og.DECISIONS_NAME).write_text(json.dumps({"decisions": [
+            {**self.PD(), "rationale": "đổi ý"}]}), encoding="utf-8")
+        self.assertIsNone(review_summaries.gate_review_current(self.dir, self.client, contradiction_checker=checker))
+
+    def test_batch_skips_current_provisional_and_final_reviews(self):
+        videos = self.dir / "videos"
+        self.dir = videos / "2026-11-27-v"
+        self.dir.mkdir(parents=True)
+        self.sidecars()
+        log = lambda m: None  # noqa: E731
+        with mock.patch.object(review_summaries.owner_gate, "ModelContradictionChecker", lambda ask, *a, **k: Checker()):
+            self.assertEqual(review_summaries.run_batch(videos, self.client, ROOT, commit=False, log=log)["done"], ["v"])
+            n = len(self.calls)
+            self.assertEqual(review_summaries.run_batch(videos, self.client, ROOT, commit=False, log=log)["skipped"], ["v"])
+            self.assertEqual(review_summaries.run_batch(videos, self.client, ROOT, commit=False, log=log, final=True)["done"], ["v"])
+            n2 = len(self.calls)
+            self.assertGreater(n2, n)
+            self.assertEqual(review_summaries.run_batch(videos, self.client, ROOT, commit=False, log=log, final=True)["skipped"], ["v"])
+            self.assertEqual(review_summaries.run_batch(videos, self.client, ROOT, commit=False, log=log)["skipped"], ["v"])
+            self.assertEqual(len(self.calls), n2)
+
+    # -- CLI
+    def test_cli_final_flag_is_forwarded(self):
+        for argv, expected in ((["--final", "--no-commit"], True), (["--no-commit"], False)):
+            with self.subTest(argv), mock.patch.object(review_summaries, "run_batch",
+                                                      return_value={"done": [], "failed": [], "stopped_reset": None}) as run:
+                review_summaries.main(argv, client=lambda p: "")
+            self.assertEqual(run.call_args.kwargs["final"], expected)
+
+    # -- F15: the rules fingerprint
+    def test_rules_fingerprint_covers_parser_aggregator_retry_limit_and_checker(self):
+        base = review_summaries.gate_review_rules(self.client)
+        self.assertEqual(base, review_summaries.gate_review_rules(self.client))
+        self.assertNotEqual(base, review_summaries.gate_review_rules(self.client, max_retries=2))
+        for name in ("parse_model_review", "parse_coverage_audit", "aggregate_claim", "determine_verdict"):
+            with self.subTest(name):
+                original = getattr(review_summaries, name)
+
+                def edited(*a, __o=original, **k):  # a different implementation, same behaviour
+                    return __o(*a, **k)
+                with mock.patch.object(review_summaries, name, edited):
+                    self.assertNotEqual(review_summaries.gate_review_rules(self.client), base)
+        a, b = Checker(), og.ModelContradictionChecker(lambda p: "", 1000, "m")
+        self.assertNotEqual(og.rules_hash("r", og.checker_fingerprint(a)), og.rules_hash("r", og.checker_fingerprint(b)))
+        self.assertNotEqual(og.checker_fingerprint(b),
+                            og.checker_fingerprint(og.ModelContradictionChecker(lambda p: "", 2000, "m")))
+        self.sidecars()
+        first = self.review()
+        self.assertIsNone(review_summaries.gate_review_current(self.dir, self.client))  # the stored one used a test checker
+        self.assertIsNotNone(review_summaries.gate_review_current(self.dir, self.client, contradiction_checker=Checker()))
+        self.assertIsNone(review_summaries.gate_review_current(self.dir, self.client, max_retries=2,
+                                                               contradiction_checker=Checker()))
+        self.assertEqual(first["owner_gate"]["checker"], og.checker_fingerprint(Checker()))
+
+
+class Parsers(unittest.TestCase):
+    """F6: NFC/NFD never decides whether a quote is verbatim, in the ordinary review and the coverage audit."""
+
+    WORDS = "Điều này không dùng cho trẻ em"
+
+    def chunk(self, form):
+        return unicodedata.normalize(form, f"[00:00:05] {self.WORDS}\n")
+
+    def review_json(self, quote):
+        return json.dumps({"claims": [{"id": "c001", "status": "in_slice", "supported": True, "attributed": True,
+                                       "qualifications_preserved": True, "contradicts": False, "finding": "",
+                                       "quote": quote}],
+                           "concerns": [{"severity": "minor", "finding": "x", "quote": quote}],
+                           "omitted_topics": [{"topic": "t", "quote": quote}]}, ensure_ascii=False)
+
+    def test_review_parser_matches_across_normal_forms(self):
+        for chunk, quote in (("NFD", "NFC"), ("NFC", "NFD")):
+            with self.subTest(chunk=chunk, quote=quote):
+                data = review_summaries.parse_model_review(
+                    self.review_json(unicodedata.normalize(quote, self.WORDS)), self.chunk(chunk), {"c001"})
+                self.assertEqual(data["claims"][0]["timestamp"], "00:00:05")
+                self.assertEqual(data["concerns"][0]["timestamp"], "00:00:05")
+                self.assertEqual(data["omitted_topics"][0]["timestamp"], "00:00:05")
+
+    def test_coverage_audit_parser_matches_across_normal_forms(self):
+        for chunk, quote in (("NFD", "NFC"), ("NFC", "NFD")):
+            with self.subTest(chunk=chunk, quote=quote):
+                text = json.dumps({"coverage_complete": False, "omissions": [
+                    {"topic": "t", "quote": unicodedata.normalize(quote, self.WORDS)}]}, ensure_ascii=False)
+                audit = review_summaries.parse_coverage_audit(text, self.chunk(chunk))
+                self.assertEqual(audit["omissions"][0]["timestamp"], "00:00:05")
+
+    def test_a_quote_that_is_not_in_the_transcript_still_fails(self):
+        with self.assertRaises(review_summaries.ReviewError):
+            review_summaries.parse_coverage_audit(json.dumps({"coverage_complete": False, "omissions": [
+                {"topic": "t", "quote": "không có trong băng"}]}), self.chunk("NFD"))
+
+
+class BareQuestionLines(Case):
+    """F1: a bare `Q:` line is treated exactly as extract_claims treats it (as claim text); bold ones are skipped."""
+
+    def test_bare_q_line_is_a_claim_like_extract_claims_says(self):
+        s = f"## [00:00:00] Một\nQ: {ASSERTED}\n- Câu A có chứng cứ.\n"
+        claims = fidelity.extract_claims(s)
+        self.assertEqual(claims[0]["claim"], f"Q: {ASSERTED}")
+        self.put(summary=s, entries=[ent(s, anchor=ASSERTED, occurrence=None)])
+        g = self.gate(summary=s)
+        self.assertEqual([r["claim_id"] for r in g["owner_asserted"]], ["c001"])  # the same claim the review reviews
+        self.assertTrue(g["owner_asserted"][0]["partial"])  # the anchor is part of the claim "Q: ..."
+
+    def test_bold_q_line_is_skipped_like_extract_claims_says(self):
+        s = f"## [00:00:00] Một\n**Q: {ASSERTED}**\n- Câu A có chứng cứ.\n"
+        self.assertEqual(len(fidelity.extract_claims(s)), 1)
+        self.put(summary=s, entries=[ent(s, anchor=ASSERTED, occurrence=None)])
+        self.assertEqual(self.blocked(summary=s)[0]["ref"], "a1")
+
+
+class DeltaLocations(Case):
+    def base(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        return self.gate(final=False)
+
+    def test_in_place_mapping_change_touches_old_and_new_segments(self):
+        first = self.base()
+        claims = fidelity.extract_claims(SUMMARY)
+        rows = agg(claims)
+        for row in rows:
+            if "Câu A" in row["claim"]:  # same claim, same place, now quoting another caption
+                row["evidence"] = [{"chunk": 1, "timestamp": "00:01:10", "quote": "Câu C có chứng cứ"}]
+        g = self.gate(baseline=first["record"], aggregated=rows)
+        plan = g["delta"]
+        self.assertEqual(len(plan["remapped"]), 1)
+        self.assertEqual((plan["remapped"][0]["from"], plan["remapped"][0]["to"]), (["cap-000010"], ["cap-000070"]))
+        self.assertIn("cap-000010", plan["touched_segments"])  # old location
+        self.assertIn("cap-000070", plan["touched_segments"])  # new location
+        self.assertEqual((plan["changed"], plan["moved"], plan["removed"]), ([], [], []))
+        self.assertEqual(plan["reused_claims"], len(claims) - 1)
+
+    def test_removing_one_of_two_identical_claims_is_a_removal(self):
+        first = self.base()
+        s = "## [00:00:00] Một\n- Câu A có chứng cứ.\n- Câu B do chủ sở hữu duyệt.\n## [00:01:10] Hai\n- Câu C có chứng cứ.\n"
+        self.put(summary=s, entries=[ent(s, occurrence=None)], decisions=[FULL_DECISION])
+        g = self.gate(baseline=first["record"], summary=s)
+        gone = og.claim_hash({"claim": ASSERTED})
+        self.assertEqual([r["hash"] for r in g["delta"]["removed"]], [gone])
+        self.assertEqual(g["delta"]["removed"][0]["was"][1], 3)  # the second copy (ordinal 3 of the section) is gone
+        self.assertEqual((g["delta"]["changed"], g["delta"]["moved"]), ([], []))
+
+    def test_duplicate_claims_pair_one_to_one(self):
+        def plan(now):
+            return og.plan_delta(
+                {"claims": [{"hash": "h", "section": "S", "ordinal": 1, "segments": []},
+                            {"hash": "h", "section": "S", "ordinal": 2, "segments": []}], "segments": {},
+                 "transcript_sha256": "t", "rules_hash": "r"},
+                {"claims": [{"hash": "h", "section": "S", "ordinal": n, "segments": []} for n in now], "segments": {},
+                 "transcript_sha256": "t", "rules_hash": "r"})
+        same_place = plan([2])  # one stays where it was, the other is gone
+        self.assertEqual((len(same_place["removed"]), len(same_place["moved"]), same_place["reused_claims"]), (1, 0, 1))
+        self.assertEqual(same_place["removed"][0]["was"], ["S", 1])
+        moved = plan([3])  # one moved, the other is gone
+        self.assertEqual((len(moved["removed"]), len(moved["moved"]), moved["reused_claims"]), (1, 1, 0))
+        self.assertEqual(moved["moved"][0]["from"], [["S", 1]])
+        grown = plan([1, 2, 3])  # a third copy is a new claim
+        self.assertEqual((len(grown["changed"]), grown["reused_claims"], grown["removed"]), (1, 2, []))
+
+
+class PartialCaveat(Case):
+    def test_partial_marker_stays_in_caveats_when_the_claim_is_blocked(self):
+        fragment = "do chủ sở hữu"
+        self.put(entries=[entry(anchor=fragment, occurrence=2), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        g = self.gate(Checker(contradicts={"a1"}))
+        self.assertEqual({c["id"]: c["status"] for c in g["claims"]}["c003"], "fail")
+        self.assertIn({"kind": "partial-annotation", "ledger_ref": "a1", "anchor": fragment, "claim": ASSERTED}, g["caveats"])
+        self.assertTrue(g["contradictions"][0]["partial"])
 
 
 if __name__ == "__main__":
