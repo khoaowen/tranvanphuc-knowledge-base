@@ -596,7 +596,7 @@ def reconcile(gaps, decisions, content=None):
                                                 "note": "transcript evidence changed since the decision; not applied"})
     report["unused_decisions"] = sorted(d["id"] for d in decisions if d["id"] not in used and d["evidence_current"])
     report["accepted_ranges"] = fmt(merge(accepted_all))  # distinct omitted ranges, not decision-gap pairs
-    report["blocking"] = bool(report["pending"] or report["changed_evidence"] or report["unused_decisions"])
+    report["blocking"] = bool(report["pending"] or report["changed_evidence"])  # unused current decisions are listed, not blocking (owner, 2026-11-28)
     return report
 
 

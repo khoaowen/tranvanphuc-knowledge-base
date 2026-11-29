@@ -733,19 +733,49 @@ class CoverageRules(Case):
         self.assertEqual(g["gaps"]["content"]["00:02:00-00:04:00"], g["gaps"]["decided"][0]["content"])
         self.assertIn({"kind": "accepted-omission", "decision": "d1", "range": ["00:02:00-00:04:00"]}, g["caveats"])
 
-    def test_stale_and_unused_decisions_block(self):
+    def covered_rows(self):
+        """Evidence that also covers the two formerly omitted segments, as if the summary now said it."""
+        claims = fidelity.extract_claims(SUMMARY)
+        rows = agg(claims)
+        for row in rows:
+            if "Câu C" in row["claim"]:
+                row["evidence"] += [{"chunk": 1, "timestamp": "00:02:10", "quote": "đoạn bị bỏ sót"},
+                                    {"chunk": 1, "timestamp": "00:03:10", "quote": "đoạn khác bị bỏ sót"}]
+        return rows
+
+    def test_later_covered_gap_leaves_unused_decision_that_does_not_block(self):
+        both = [entry(), entry(id="a0", occurrence=1)]
+        for disposition in ("to-add", "accepted-omitted"):
+            with self.subTest(disposition):
+                d = decision("d1", "00:02:00-00:04:00", disposition, segs=seg_hashes("seg-000120", "seg-000180"))
+                self.put(entries=both, decisions=[d])
+                self.assertEqual(self.gate()["gaps"]["unused_decisions"], [])  # gap still open: decision applies
+                g = self.gate(aggregated=self.covered_rows())  # decisions file untouched
+                self.assertTrue(g["coverage_complete"])
+                self.assertTrue(g["verdict"].startswith("pass"), g["verdict"])
+                self.assertEqual(g["gaps"]["unused_decisions"], ["d1"])
+                self.assertIn({"kind": "unused-decision", "decision": "d1"}, g["caveats"])
+
+    def test_stale_decisions_block_used_or_unused(self):
         both = [entry(), entry(id="a0", occurrence=1)]
         stale = decision("d2", "00:00:00-00:01:00", segs={"seg-000000": "0" * 64})  # no gap there, evidence changed
         self.put(entries=both, decisions=[FULL_DECISION, stale])
         g = self.gate()
         self.assertFalse(g["coverage_complete"])
         self.assertEqual([c["decision"] for c in g["gaps"]["changed_evidence"]], ["d2"])
+        self.put(entries=both, decisions=[stale])  # stale and unused after the gap was covered
+        g = self.gate(aggregated=self.covered_rows())
+        self.assertFalse(g["coverage_complete"])
+        self.assertEqual(g["verdict"], "fail")
+
+    def test_unused_current_decision_does_not_block(self):
+        both = [entry(), entry(id="a0", occurrence=1)]
         unused = decision("d2", "00:00:00-00:01:00", segs=seg_hashes("seg-000000"))
         self.put(entries=both, decisions=[FULL_DECISION, unused])
         g = self.gate()
-        self.assertFalse(g["coverage_complete"])
+        self.assertTrue(g["coverage_complete"])
         self.assertEqual(g["gaps"]["unused_decisions"], ["d2"])
-        self.assertEqual(g["verdict"], "fail")
+        self.assertIn({"kind": "unused-decision", "decision": "d2"}, g["caveats"])
 
 
 class ChunkIndependence(Case):
