@@ -126,6 +126,35 @@ context: []
 - No 2.9 criterion 2 amendment is recorded or implied.
 - 2026-11-28 owner decision on the F14 follow-up in e5a56c7: **a current decision that matches no gap does not block**. It stays listed in `gaps.unused_decisions` and in `caveats` as `unused-decision`. Reason: a gap that is later covered (a `to-add` gap that was added, or an accepted gap a summary edit covered) must not need a decisions-file edit to pass. Unmatched or pending gaps, `to-add` gaps that still exist, conflicts, and decisions whose transcript evidence changed (used or not) still block. To build before the independent review of the fix.
   - **Built (outcome):** `reconcile` in `scripts/owner_gate.py` no longer puts `unused_decisions` in `blocking`; it stays in `gaps.unused_decisions` and in `caveats` as `unused-decision`. Pending/unmatched gaps, `to-add` gaps still present, conflicts and changed-evidence decisions (used or unused) still block. Tests in `tests/test_owner_gate.py` (`CoverageRules`): later-covered `to-add` and `accepted-omitted` gaps pass without editing `omissions-decided.json` and show the unused decision in `caveats`; an unused current decision does not block; a stale decision still blocks, also when unused. The old `test_stale_and_unused_decisions_block` was replaced by these. The first and third new tests fail without the change (checked by reverting `owner_gate.py`); the stale test passes both ways by design. `python3 -m unittest discover tests`: 415 run, only `test_validate_summaries.RealVideos` fails (same as at 2866b57). No gate run on a real video; `queue_state.py`, videos/, transcripts and V-Qfwjo28Zg artifacts untouched; no 2.9 criterion 2 amendment.
+- 2026-11-28 second independent review of b995042..751b340 (e5a56c7, b41cf96, 751b340), by inspection, synthetic fixtures and temporary-worktree mutations; the checkout was left clean. Statuses: fixed F3, F7, F8, F12, F13, F14 and the stale-transcript test setup; partly fixed F1, F2, F4, F6, F9, F10, F11, F15, F16, F17, F18, F19, F20; F5 and F21 tests added, with limits. Second-reader check **not passed**: with the model audit reporting complete, the fixture read `pass with 1 owner-asserted claims and 1 accepted omission` and the `[00:00:40]` child-use warning appeared nowhere, because the `00:00:10` quote covered the whole 60 s segment. Suite: 415 run, only `RealVideos` fails, as at 2866b57. No rule broken.
+  - Owner decisions, 2026-11-28:
+    - D1 (hidden caveat): **per-caption coverage**. Every transcript caption needs a claim quoting it, verified to the captions the quote actually matches, or an owner decision covering it. Segments become one per caption (ID and content hash per caption, independent of review chunks). This replaces the 60 s windows in the Implementation and Design Notes. The model coverage audit still always runs and must also pass.
+    - D2: **every run without `--final` is provisional**, including the first. Only the final full run gives a non-provisional verdict.
+    - D3: **trust the committed `review.md`**; git history records edits. A final run reuses nothing: no baseline, no contradiction cache, no progress cache.
+    - D4 (whole-transcript proof): **refuse to qualify when the contradiction prompt exceeds a configured size limit for the model**. Document what remains uncheckable.
+  - Fix, no decision needed:
+    - F4: bind the override to the exact occurrence. `scripts/owner_gate.py:260` passes `resolve_quote` arguments in the wrong order (signature is quote, transcript, timestamp). Test the same words at a different timestamp.
+    - F17: `confirm_full` compares override evidence, not only IDs.
+    - F2: keep the partial marker in `caveats` when the claim is blocked.
+    - Bypass: `review_summaries.py:364` returns an old plain-pass review before the gate sees a new or malformed ledger. When either sidecar file exists, the gate's freshness check comes first.
+    - F9, F10: the model coverage audit always runs, including when chunks nominate no omissions (`review_summaries.py:417-431`).
+    - Overbroad citation: a quote covers only the captions it matches, not the supplied range.
+    - Hash the transcript's raw bytes (CRLF fixture fails today). Bind each approval to the transcript hash as well as the summary hash.
+    - F6: normalise NFC/NFD in the ordinary-review and coverage-audit parsers too.
+    - F1: bare `Q:` lines. Treat them as `extract_claims` does. If a `fidelity.py` change seems needed, stop and ask the owner instead.
+    - F19: a cached mapping must agree with fresh ordinary evidence; limit work to changed claims and touched segments.
+    - Delta locations: an in-place mapping change touches old and new segments; removing one of two identical claims is reported as a removal.
+    - Final disagreement with the last delta makes the verdict unresolved.
+    - F15: the rules fingerprint includes the parser/aggregator implementation, the retry limit and the contradiction checker in use.
+    - Provenance: malformed IDs and `null` text give named errors; dates are validated as calendar dates.
+    - F20: the amendment check requires a confirmed final run, checks scope and named evidence against the result, and rejects a bare decisions-file hash.
+    - Plan task "call the module, no other logic": move fingerprint, freshness, baseline and confirmation logic from `review_summaries.py` into `owner_gate.py`.
+  - Tests:
+    - F5: a truncated or oversized contradiction check fails closed.
+    - Freshness: transcript and decisions changes each force a re-review; batch skips current provisional and final reviews.
+    - CLI `--final` forwarding; forwarding of raw ordinary contradictions.
+    - Every fix, including those in `review_summaries.py`, has a test that fails when the fix is reverted.
+  - Second-reader check: repeat after the fixes on the same fixture. With the audit reporting complete, the `[00:00:40]` warning must still appear as an uncovered caption and block until decided.
 
 ## Design Notes
 
