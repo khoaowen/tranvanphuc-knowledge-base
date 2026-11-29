@@ -124,6 +124,7 @@ context: []
   - F21 **tests added**: anchor spanning claims, time-less `approved_at`, removed annotated claim, byte-identity without a ledger or decisions (also with an empty decisions file), and `test_stale_transcript_blocks_reuse` now runs the gate on the changed transcript. `test_validate_summaries.RealVideos` also fails at 2866b57 (checked in a throwaway worktree, since removed) with the same message for the same video (`2026-10-10-so-135-...`: `['no passing review bound to this summary']`), so it is pre-existing and unrelated to 3.1.
   - Second-reader check: **not repeated by the builder**. The report now carries anchor and rationale text (`owner_asserted`, claims), the caption content of accepted gaps, and a `caveats` list of every uncovered, overridden, partial, stale, unused or model-flagged item; the independent reviewer repeats the check on the synthetic fixture.
 - No 2.9 criterion 2 amendment is recorded or implied.
+- 2026-11-28 owner decision on the F14 follow-up in e5a56c7: **a current decision that matches no gap does not block**. It stays listed in `gaps.unused_decisions` and in `caveats` as `unused-decision`. Reason: a gap that is later covered (a `to-add` gap that was added, or an accepted gap a summary edit covered) must not need a decisions-file edit to pass. Unmatched or pending gaps, `to-add` gaps that still exist, conflicts, and decisions whose transcript evidence changed (used or not) still block. To build before the independent review of the fix.
 
 ## Design Notes
 
