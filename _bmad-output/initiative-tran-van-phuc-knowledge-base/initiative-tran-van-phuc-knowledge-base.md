@@ -60,7 +60,7 @@ The automated pipeline (detection, transcript fetch, summarization, repo organiz
 - Non-goal: Applying any correction or regenerating summaries.
 - Non-goal: Producing a new pass/flag/fail verdict or refreshing `review.md`.
 - Non-goal: Medical validation of the doctor's statements.
-- Non-goal: Auditing other videos or changing the review tool (`scripts/review_summaries.py`, `fidelity.py`). Exception: story 3.1 only, per the 2026-11-27 Decision in Notes.
+- Non-goal: Auditing other videos or changing the review tool (`scripts/review_summaries.py`, `fidelity.py`). Exception: stories 3.1 and 3.2 only, per the Decisions in Notes.
 - Non-goal: Unblocking or publishing either video.
 - Non-goal: No GPT Action or hosted search API for live, upload-free synchronization (Option B rejected) — a short manual upload step after each pipeline run is accepted.
 - Non-goal: No paid LLM services, no hosted worker, and no digest/email channel beyond the repo itself.
@@ -109,3 +109,8 @@ The automated pipeline (detection, transcript fetch, summarization, repo organiz
 
 - Decision: 2026-11-27, the owner approved a narrow scope exception to the review-tooling non-goal: story 3.1 ("Gate honours owner-asserted annotations and decided omissions", epic-summary-gate-reliability, ticket commit `f279e80`) may change review tooling and verify it on test fixtures only. All other initiative Boundaries remain in effect.
 - The exception does not authorize: running a gate on a real video, changes to `videos/` or transcripts, amending 2.9 criterion 2, closing 2.9, unblocking V-Qfwjo28Zg, or publishing. The choice between a later 2.9 rerun and an owner-accepted release of 2.9i remains open.
+
+## Scope exception extension — 2026-11-30
+
+- Decision: 2026-11-30, the owner extended the 2026-11-27 scope exception to story 3.2 (the fix round for 3.1, epic-summary-gate-reliability). 3.2 may change `scripts/review_summaries.py` and `scripts/owner_gate.py`, add a draft-omissions helper (E3) and tests, and verify on synthetic fixtures only.
+- Everything the 2026-11-27 exception does not authorize still applies. 3.2 also may not edit `scripts/fidelity.py` or `scripts/queue_state.py`.
