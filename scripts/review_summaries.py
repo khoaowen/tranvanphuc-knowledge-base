@@ -26,7 +26,7 @@ DEFAULT_CHUNK_CHARS = 40000
 OVERLAP_CHARS = 4000
 INVALID_RESPONSE_ATTEMPTS = 5
 PROGRESS_NAME = ".review-progress.json"
-PROGRESS_VERSION = 5
+PROGRESS_VERSION = 6  # 6: quote fields take an optional timestamp
 
 class ReviewError(Exception):
     """Review inputs or model response cannot safely produce a review."""
@@ -85,7 +85,7 @@ Return exactly one JSON object with keys: claims, concerns, omitted_topics. No p
 claims: array with one object per listed claim: {{"id": "cNNN", "status": "not_in_slice"}} or
 {{"id": "cNNN", "status": "in_slice", "supported": bool, "attributed": bool,
 "qualifications_preserved": bool, "contradicts": bool, "finding": string, "quote": string,
-"support_scope": "full"|"partial"}}.
+"timestamp": string (optional), "support_scope": "full"|"partial"}}.
 Use support_scope=full when this slice discusses the entire claim. Use partial ONLY when it
 supports some details but does not discuss the rest; explain which details are absent in finding.
 For partial, supported=true means all details actually discussed here are supported, NOT that the
@@ -106,10 +106,13 @@ qualifications_preserved: hedges/ranges/conditions (may, about, 4:1-5:1, only in
 hardened or dropped. contradicts: the quote says something opposite or materially different (wrong numbers,
 years, units). finding: empty string only for full support with no unfavourable checks; otherwise a
 short explanation is required, including for clean partial support (explain the absent details).
-Timestamps are computed by the tool; do not provide them.
-concerns: array of {{"severity": "minor"|"material", "finding": string, "quote": string}} for localized
-problems you find in this part (exact quote required). Do not invent concerns.
-omitted_topics: array of {{"topic": string, "quote": string}} for substantive source topics in THIS part
+timestamp is OPTIONAL on every quote field (claims, concerns, omitted_topics): the HH:MM:SS of the transcript line
+where the quote starts. Give it when the same words occur more than once in this part, so the tool binds the
+quote to that occurrence; leave it out otherwise (the first occurrence is used). A quote that is not verbatim at
+the timestamp you cite is rejected. The tool computes the timestamps it records.
+concerns: array of {{"severity": "minor"|"material", "finding": string, "quote": string, "timestamp": string
+(optional)}} for localized problems you find in this part (exact quote required). Do not invent concerns.
+omitted_topics: array of {{"topic": string, "quote": string, "timestamp": string (optional)}} for substantive source topics in THIS part
 that the summary (claims below) does not cover at all; quote is exact transcript text. Ignore small talk,
 ads, greetings and repetition.
 This is {mode} {index}/{total}.
@@ -146,6 +149,19 @@ def _loads_object(text, what):
 def _nonempty(obj, key, what):
     if not isinstance(obj.get(key), str) or not obj[key].strip():
         raise ReviewError(f"{what} missing {key}")
+
+
+def _resolve_at(quote, transcript, timestamp=None):
+    """Timestamp range of a verbatim quote, computed from the transcript. With a cited `timestamp` (HH:MM:SS) the
+    quote binds to the occurrence there, and a quote that is not verbatim at the cited place resolves to nothing;
+    without one the first occurrence is used."""
+    if not isinstance(quote, str) or not quote.strip():
+        return None
+    if timestamp is None or timestamp == "":
+        return resolve_quote(_nfc(quote), _nfc(transcript))
+    if not isinstance(timestamp, str) or not evidence_timestamp_matches(_nfc(quote), timestamp, _nfc(transcript)):
+        return None
+    return resolve_quote(_nfc(quote), _nfc(transcript), timestamp)
 
 
 def parse_model_review(text, transcript, valid_ids, salvage=False):
@@ -199,11 +215,11 @@ def parse_model_review(text, transcript, valid_ids, salvage=False):
                 continue
             finding = "(model gave no explanation for the failed check)"
         quote = entry.get("quote") if isinstance(entry.get("quote"), str) else ""
-        resolved = resolve_quote(_nfc(quote), _nfc(transcript)) if quote.strip() else None
+        resolved = _resolve_at(quote, transcript, entry.get("timestamp"))
         item = {"id": cid, **{k: entry[k] for k in flags}, "finding": finding.strip(), "quote": quote,
                 "support_scope": scope, "timestamp": resolved}  # computed from the transcript, never trusted from the model
         if not resolved:
-            errors.append(f"{cid}: quote is not verbatim transcript text: {quote[:80]!r}")
+            errors.append(f"{cid}: quote is not verbatim transcript text (at the cited timestamp, if any): {quote[:80]!r}")
             if not (salvage and defective):
                 continue
             item["unverified_quote"] = True
@@ -215,7 +231,7 @@ def parse_model_review(text, transcript, valid_ids, salvage=False):
             errors.append("malformed concern (needs severity minor|material and finding)")
             continue
         quote = concern.get("quote") if isinstance(concern.get("quote"), str) else ""
-        resolved = resolve_quote(_nfc(quote), _nfc(transcript)) if quote.strip() else None
+        resolved = _resolve_at(quote, transcript, concern.get("timestamp"))
         item = {"severity": concern["severity"], "finding": concern["finding"], "quote": quote, "timestamp": resolved}
         if not resolved:
             errors.append(f"concern quote is not verbatim transcript text: {quote[:80]!r}")
@@ -226,7 +242,7 @@ def parse_model_review(text, transcript, valid_ids, salvage=False):
     omitted = []
     for topic in data["omitted_topics"]:
         quote = topic.get("quote") if isinstance(topic, dict) and isinstance(topic.get("quote"), str) else ""
-        resolved = resolve_quote(_nfc(quote), _nfc(transcript)) if quote.strip() else None
+        resolved = _resolve_at(quote, transcript, topic.get("timestamp") if isinstance(topic, dict) else None)
         if (not isinstance(topic, dict) or not isinstance(topic.get("topic"), str) or not topic["topic"].strip()
                 or not resolved):
             errors.append(f"omitted topic is malformed or its quote is not verbatim: {quote[:80]!r}")
@@ -319,7 +335,8 @@ def gate_review_rules(client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVE
                        "review_prompt": digest(prompt_for_review([], "", "claim review", 1, 1)),
                        "coverage_prompt": digest(prompt_for_coverage_audit([], [])),
                        "code": _source_digest(parse_model_review, parse_coverage_audit, aggregate_claim,
-                                              determine_verdict, _ask, chunk_overlapping, _claims_block, _nfc)},
+                                              determine_verdict, _ask, chunk_overlapping, _claims_block, _nfc,
+                                              _resolve_at, summarize.render_chunk, summarize.parse_transcript)},
                       sort_keys=True)
 
 
@@ -332,14 +349,28 @@ def _client_model(client):
 
 
 def contradiction_checker_for(client, max_retries=5, sleep=None, log=lambda m: None, override=None):
-    """The checker a gate run uses: the caller's, else the model adapter with the size limit configured for the
-    client's model (D4)."""
+    """The checker a gate run uses: the caller's, else the model adapter on a Claude client pinned to the exact model
+    ID `owner_gate.CONTRADICTION_MODEL` (E1; never an alias), whatever provider ran the review, with the size limit
+    configured for that model (D4). The model ID is part of the checker's fingerprint."""
     if override is not None:
         return override
-    model = _client_model(client)
+    model = owner_gate.CONTRADICTION_MODEL
+    checker_client = _contradiction_client(client)
     return owner_gate.ModelContradictionChecker(
-        lambda prompt: summarize.call_with_retry(client, prompt, max_retries=max_retries, sleep=sleep, log=log)[0],
+        lambda prompt: summarize.call_with_retry(checker_client, prompt, max_retries=max_retries, sleep=sleep,
+                                                 log=log)[0],
         owner_gate.prompt_limit(model), model)
+
+
+def _contradiction_client(client):
+    """A ClaudeClient on the contradiction model. It reuses the review client's command when that is a Claude client,
+    else REVIEW_SUMMARIES_CLAUDE or `claude`."""
+    argv = getattr(client, "_argv", None)
+    if isinstance(client, review_batch.ClaudeClient) and argv and "-p" in argv:
+        command = shlex.join(argv[:argv.index("-p")])
+    else:
+        command = os.environ.get("REVIEW_SUMMARIES_CLAUDE", "claude")
+    return review_batch.ClaudeClient(command, owner_gate.CONTRADICTION_MODEL)
 
 
 def gate_review_current(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, final=False,
@@ -478,7 +509,8 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
         # Every run without --final is provisional and works from the stored review; the final run reuses nothing
         # and is compared with it. The gate hashes the raw transcript bytes (owner_gate.apply).
         gate = owner_gate.apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
-                                {"coverage_complete": audit["coverage_complete"], "omissions": audit["omissions"]},
+                                {"coverage_complete": audit["coverage_complete"], "omissions": audit["omissions"],
+                                 "candidates_seen": len(candidates)},
                                 determine_verdict, checker, owner_gate.previous_gate(video_dir),
                                 gate_review_rules(client, chunk_chars, overlap_chars, max_retries),
                                 Path(__file__).resolve().parent.parent, by_claim, final, transcript_bytes)

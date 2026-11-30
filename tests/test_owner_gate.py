@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 import re
 import sys
 import tempfile
@@ -433,6 +434,8 @@ class Amendment(Case):
             "verdicts": ["pass with N owner-asserted claims and N accepted omissions"], "coverage_evidence": ["a hunch"]}))[0])
         both = self.record(counts={"verdicts": ["pass with N owner-asserted claims and N accepted omissions"],
                                    "coverage_evidence": ["model-coverage-audit", "segment-mapping"]})
+        self.assertFalse(og.counts_under_criterion_2(result, both)[0])  # the audit saw no candidates: it checked nothing
+        result = {**result, "model_coverage": {**result["model_coverage"], "candidates_seen": 2}}
         self.assertTrue(og.counts_under_criterion_2(result, both)[0])
         self.assertFalse(og.counts_under_criterion_2({**result, "model_coverage_complete": False}, both)[0])
 
@@ -1092,6 +1095,38 @@ class Pipeline(Case):
         self.assertEqual(outputs[0], outputs[2])
 
 
+    def test_a_final_run_with_no_provisional_run_is_unconfirmed_then_a_provisional_run_unblocks_it(self):
+        self.ledger(PS1)
+        first = self.run_review(final=True)
+        self.assertEqual((first["verdict"], first["owner_gate"]["verdict"]), ("unconfirmed", "unconfirmed"))
+        self.assertIsNone(queue_state.completed_review(self.dir))
+        self.assertFalse(queue_state.publishable(self.dir))
+        n = len(self.calls)
+        self.assertEqual(self.run_review(final=True), first)  # nothing new to learn: not repeated
+        self.assertEqual(len(self.calls), n)
+        provisional = self.run_review()  # not skipped: an unconfirmed final run waits for a provisional run
+        self.assertGreater(len(self.calls), n)
+        self.assertTrue(provisional["verdict"].startswith("provisional "))
+        final = self.run_review(final=True)
+        self.assertTrue(final["owner_gate"]["confirmation"]["confirmed"])
+        self.assertEqual(final["verdict"], "pass with 1 owner-asserted claims and 1 accepted omission")
+
+    def test_the_candidates_the_audit_saw_are_recorded(self):
+        self.ledger(PS1)
+        self.assertEqual(self.run_review()["owner_gate"]["model_coverage"]["candidates_seen"], 0)
+        (self.dir / "review.md").unlink()
+        base = self.client
+
+        def nominating(prompt):
+            if "<candidates>" in prompt:
+                return base(prompt)
+            data = json.loads(base(prompt))
+            data["omitted_topics"] = [{"topic": "t", "quote": "Điều khác hẳn."}]
+            return json.dumps(data, ensure_ascii=False)
+        self.client = nominating
+        self.assertEqual(self.run_review()["owner_gate"]["model_coverage"]["candidates_seen"], 1)
+
+
 # ---------------------------------------------------------------- review 2026-11-28 (second): fixes and their tests
 
 SR_SUMMARY = f"## [00:00:00] Một\n- Dùng được cho người lớn.\n- {ASSERTED}\n"
@@ -1156,8 +1191,8 @@ class PerCaption(Case):
     def test_quote_spanning_two_captions_covers_those_two_not_a_third(self):
         t = "[00:00:10] một hai\n[00:00:11] ba bốn\n[00:00:12] năm sáu\n"
         index = og.CaptionIndex(t, og.segment_inventory(t))
-        self.assertEqual(index.match("hai ba bốn", "00:00:10-00:00:11"), {"cap-000010": False, "cap-000011": True})
-        self.assertEqual(index.match("một hai ba bốn", None), {"cap-000010": True, "cap-000011": True})
+        self.assertEqual(index.match("hai ba bốn", "00:00:10-00:00:11"), {"cap-000010": [1], "cap-000011": [0, 1]})
+        self.assertEqual(index.match("một hai ba bốn", None), {"cap-000010": [0, 1], "cap-000011": [0, 1]})
         self.assertEqual(index.match("không có", None), {})
 
     def test_partly_matched_captions_are_listed_in_the_mapping(self):
@@ -1350,7 +1385,7 @@ class ModelCheckerLimits(Case):
 
     def test_the_review_pipeline_uses_the_limit_of_the_clients_model(self):
         class Client:
-            _model = "tiny"
+            _model = "tiny"  # the review model does not decide the contradiction model (E1)
 
             def __call__(self, prompt):
                 return model_client([])(prompt)
@@ -1359,10 +1394,11 @@ class ModelCheckerLimits(Case):
                  entries=[ent(PS1, PT, anchor="Không phải lúc nào cũng đúng.", occurrence=None,
                               transcript_ref="00:00:01-00:00:03")])
         (self.dir / "metadata.json").write_text(json.dumps({"video_id": "v"}))
-        with mock.patch.dict(og.PROMPT_LIMITS, {"tiny": 50}):
+        with mock.patch.dict(og.PROMPT_LIMITS, {og.CONTRADICTION_MODEL: 50}):
             with self.assertRaises(review_summaries.ReviewError) as ctx:
                 review_summaries.review_video(self.dir, Client(), sleep=lambda s: None)
         self.assertIn("50 limit", str(ctx.exception))
+        self.assertIn(og.CONTRADICTION_MODEL, str(ctx.exception))
         self.assertFalse((self.dir / "review.md").exists())
 
 
@@ -1721,6 +1757,388 @@ class PartialCaveat(Case):
         self.assertEqual({c["id"]: c["status"] for c in g["claims"]}["c003"], "fail")
         self.assertIn({"kind": "partial-annotation", "ledger_ref": "a1", "anchor": fragment, "claim": ASSERTED}, g["caveats"])
         self.assertTrue(g["contradictions"][0]["partial"])
+
+
+# ---------------------------------------------------------------- story 3.2: third-review findings, decisions E1-E6
+
+SB_T = "[00:00:10] dùng được cho người lớn nhưng không dùng cho trẻ em\n"  # the warning shares a caption with a quote
+SR_WARNING_WORDS = "nhưng không dùng cho trẻ em"
+
+
+def sr_two_quotes(second_quote, second_ts="00:00:40"):
+    rows = sr_rows()
+    rows[0]["evidence"].append({"chunk": 1, "timestamp": second_ts, "quote": second_quote})
+    return rows
+
+
+class RecordingClaude:
+    made = []
+
+    def __init__(self, command, model):
+        type(self).made.append((command, model))
+
+    def __call__(self, prompt):
+        return '{"contradicts": false, "evidence": []}'
+
+
+class ContradictionModel(Case):
+    """Req 1 (E1): the exact model ID, never an alias, whatever provider ran the review."""
+
+    def test_exact_id_and_limit(self):
+        self.assertEqual(og.CONTRADICTION_MODEL, "claude-sonnet-5-5")
+        self.assertEqual(og.PROMPT_LIMITS["claude-sonnet-5-5"], 400_000)
+        self.assertEqual(og.prompt_limit(og.CONTRADICTION_MODEL), 400_000)
+
+    def test_checker_is_built_on_a_claude_client_with_the_exact_id_for_any_review_provider(self):
+        import review_batch
+        for client in (review_batch.CodexClient("codex", "gpt-6.1-sol"), review_batch.ClaudeClient("claude", "sonnet"),
+                       lambda prompt: "{}"):
+            RecordingClaude.made = []
+            with self.subTest(type(client).__name__), mock.patch.dict(os.environ, {}, clear=False), \
+                    mock.patch.object(review_summaries.review_batch, "ClaudeClient", RecordingClaude):
+                os.environ.pop("REVIEW_SUMMARIES_CLAUDE", None)
+                checker = review_summaries.contradiction_checker_for(client, sleep=lambda s: None)
+                data = checker.check(ASSERTED, TRANSCRIPT, {"id": "a1"})
+            self.assertFalse(data["contradicts"])
+            self.assertEqual([m for _, m in RecordingClaude.made], ["claude-sonnet-5-5"])
+            self.assertEqual((checker.model, checker.max_prompt_chars), ("claude-sonnet-5-5", 400_000))
+            self.assertIn("claude-sonnet-5-5", og.checker_fingerprint(checker))
+
+    def test_a_claude_review_client_keeps_its_command_but_not_its_model(self):
+        import review_batch
+        built = review_summaries._contradiction_client(review_batch.ClaudeClient("claude --foo", "haiku"))
+        self.assertEqual(built._argv[:2], ["claude", "--foo"])
+        self.assertEqual(built._argv[-2:], ["--model", "claude-sonnet-5-5"])
+
+    def test_the_model_id_is_part_of_the_rules_fingerprint(self):
+        with mock.patch.object(og, "CONTRADICTION_MODEL", "claude-other"):
+            other = review_summaries.contradiction_checker_for(lambda p: "{}")
+        mine = review_summaries.contradiction_checker_for(lambda p: "{}")
+        self.assertNotEqual(og.rules_hash("r", og.checker_fingerprint(mine)), og.rules_hash("r", og.checker_fingerprint(other)))
+
+    def test_a_prompt_over_the_limit_is_refused(self):
+        checker = og.ModelContradictionChecker(lambda p: "{}", og.prompt_limit(og.CONTRADICTION_MODEL), og.CONTRADICTION_MODEL)
+        with self.assertRaises(og.OwnerGateError) as ctx:
+            checker.check(ASSERTED, "x" * 400_001, {"id": "a1"})
+        self.assertIn("400000 limit", ctx.exception.errors[0]["error"])
+
+
+class WordCoverage(Case):
+    """Reqs 2, 10 (E4): a caption is covered only when all its words are; whole words; a leading BOM."""
+
+    def sr(self, transcript, rows, decisions=None):
+        self.put(SR_SUMMARY, transcript, decisions=decisions,
+                 entries=[ent(SR_SUMMARY, transcript, anchor=ASSERTED, occurrence=None, transcript_ref="00:00:00-00:00:20")])
+        return self.gate(summary=SR_SUMMARY, transcript=transcript, aggregated=rows)
+
+    def test_a_partly_quoted_caption_is_not_covered_and_its_rest_blocks_with_its_text(self):
+        g = self.sr(SB_T, sr_rows())
+        self.assertEqual(g["captions_covered"], [])
+        self.assertEqual(g["gaps"]["pending"], ["00:00:10-00:00:11"])
+        self.assertFalse(g["coverage_complete"])
+        self.assertEqual(g["gaps"]["partly_covered"][0]["uncovered_words"], SR_WARNING_WORDS)
+        pending = [c for c in g["caveats"] if c["kind"] == "uncovered-pending"]
+        self.assertEqual(pending[0]["partly_covered"][0]["uncovered_words"], SR_WARNING_WORDS)
+        self.assertIn(SR_WARNING_WORDS, pending[0]["captions"][0])
+
+    def test_quotes_union_to_cover_a_caption(self):
+        both = sr_rows()
+        both[0]["evidence"].append({"chunk": 1, "timestamp": "00:00:10", "quote": SR_WARNING_WORDS})
+        g = self.sr(SB_T, both)
+        self.assertEqual(g["captions_covered"], ["cap-000010"])
+        self.assertEqual(g["gaps"]["pending"], [])
+        self.assertEqual(g["gaps"]["partly_covered"], [])
+        c1 = sr_rows()  # a quote of the other half by an owner-asserted claim counts for nothing
+        c1[1] = {**c1[1], "status": "pass", "evidence": [{"chunk": 1, "timestamp": "00:00:10", "quote": SR_WARNING_WORDS}]}
+        self.assertEqual(self.sr(SB_T, c1)["captions_covered"], [])
+
+    def test_a_mid_word_fragment_covers_nothing(self):
+        t = "[00:00:10] một hai ba\n"
+        index = og.CaptionIndex(t, og.segment_inventory(t))
+        for fragment in ("ột hai", "hai b", "ột", "mộ"):
+            self.assertEqual(index.match(fragment, None), {}, fragment)
+        self.assertEqual(index.match("hai", None), {"cap-000010": [1]})
+        g = self.sr(SR_T, sr_two_quotes("hưng không dùng cho trẻ"))  # verbatim as a substring, but starts mid-word
+        self.assertEqual(g["gaps"]["pending"], ["00:00:40-00:00:41"])
+
+    def test_nfc_quote_matches_an_nfd_transcript_and_the_reverse(self):
+        words = "Điều này không dùng cho trẻ em"
+        for transcript_form, quote_form in (("NFD", "NFC"), ("NFC", "NFD")):
+            with self.subTest(transcript_form, quote=quote_form):
+                t = unicodedata.normalize(transcript_form, f"[00:00:05] {words}\n")
+                index = og.CaptionIndex(t, og.segment_inventory(t))
+                self.assertEqual(index.match(unicodedata.normalize(quote_form, words), None),
+                                 {"cap-000005": list(range(7))})
+
+    def test_a_leading_bom_keeps_the_first_caption_and_hashes_stay_on_the_raw_bytes(self):
+        raw = ("\ufeff" + SMALL_T).encode("utf-8")
+        self.assertEqual(og.norm("\ufeffabc"), "abc")
+        self.assertEqual(list(og.segment_inventory("\ufeff" + SMALL_T)), ["cap-000010"])
+        self.assertEqual(og.captions_in("\ufeff" + SMALL_T, 0, 60), ["[00:00:10] Câu A có chứng cứ"])
+        (self.dir / "summary.md").write_text(SMALL_S, encoding="utf-8")
+        (self.dir / "transcript.md").write_bytes(raw)
+        ledger = {"summary_sha256": sha(SMALL_S), "transcript_sha256": og.sha256_bytes(raw),
+                  "entries": [entry(anchor=ASSERTED, occurrence=None, transcript_ref="00:00:10-00:00:11", approval={
+                      "approved_by": "owner", "approved_at": NOW, "summary_sha256": sha(SMALL_S),
+                      "transcript_sha256": og.sha256_bytes(raw)})]}
+        (self.dir / og.LEDGER_NAME).write_text(json.dumps(ledger), encoding="utf-8")
+        claims = fidelity.extract_claims(SMALL_S)
+        g = og.evaluate(self.dir, SMALL_S.encode(), "", claims, agg(claims), [], AUDIT, verdict, Checker(), None, "r", ROOT,
+                        None, True, raw)  # the ledger's transcript_ref names the first caption
+        self.assertEqual(g["captions_covered"], ["cap-000010"])
+        self.assertEqual(g["binding"]["transcript_sha256"], og.sha256_bytes(raw))
+        self.assertNotEqual(og.sha256_bytes(raw), og.sha256_bytes(SMALL_T.encode()))
+
+
+class MappingReuse(Case):
+    """Req 15: a stored mapping row is trusted only when it re-verifies against the transcript."""
+
+    def base(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        return self.gate(final=False)
+
+    def tampered(self, **changes):
+        first = self.base()
+        record = copy.deepcopy(first["record"])
+        mapping = record["claims"][0]["mapping"]  # c001, quoting only cap-000010
+        self.assertEqual(mapping["segments"], ["cap-000010"])
+        mapping.update(changes)
+        return first, self.gate(baseline=record)
+
+    def test_untouched_baseline_is_reused(self):
+        first = self.base()
+        again = self.gate(baseline=first["record"])
+        self.assertTrue(next(r for r in again["mapping"] if r["claim_id"] == "c001").get("reused"))
+
+    def test_a_row_tampered_only_in_its_segments_is_not_reused(self):
+        first, g = self.tampered(segments=["cap-000010", "cap-000130"])
+        row = next(r for r in g["mapping"] if r["claim_id"] == "c001")
+        self.assertNotIn("reused", row)
+        self.assertIn("baseline_rejected", row)
+        self.assertEqual(row["segments"], ["cap-000010"])
+        self.assertEqual(g["gaps"]["computed"], first["gaps"]["computed"])
+
+    def test_a_row_tampered_only_in_its_covered_words_is_not_reused(self):
+        _, g = self.tampered(covered_words={"cap-000010": [0]})
+        row = next(r for r in g["mapping"] if r["claim_id"] == "c001")
+        self.assertNotIn("reused", row)
+        self.assertIn("baseline_rejected", row)
+
+
+class ConfirmationRules(Case):
+    """Reqs 3, 4, 17 (E5, E6)."""
+
+    def put_base(self, **over):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[over.get("decision", FULL_DECISION)])
+
+    def test_a_final_run_with_no_provisional_run_reads_unconfirmed(self):
+        self.put_base()
+        final = og.finalize(self.gate(), None)
+        self.assertEqual(final["verdict"], "unconfirmed")
+        self.assertTrue(final["unconfirmed_verdict"].startswith("pass with"))
+        self.assertIsNone(final["confirmation"])
+        self.assertTrue(final["final"])
+        self.assertIn("no provisional run", final["confirmation_note"])
+
+    def test_a_provisional_run_on_other_inputs_does_not_confirm(self):
+        self.put_base(decision={**FULL_DECISION, "rationale": "đổi ý"})
+        other = self.gate(final=False)
+        self.put_base()
+        final = og.finalize(self.gate(), other)
+        self.assertEqual(final["verdict"], "unconfirmed")
+        self.assertIsNone(final["confirmation"])
+
+    def test_a_second_final_run_cannot_clear_unresolved(self):
+        self.put_base()
+        delta = self.gate(final=False)
+        unresolved = og.finalize(self.gate(Checker(contradicts={"a1"})), delta)
+        self.assertEqual(unresolved["verdict"], "unresolved")
+        again = og.finalize(self.gate(), unresolved)  # a clean final run on the same inputs
+        self.assertEqual(again["verdict"], "unresolved")
+        self.assertEqual(again["unresolved"], unresolved["unresolved"])
+        self.assertIsNone(again["confirmation"])
+        self.assertFalse(again["verdict"].startswith("pass"))
+
+    def test_agreeing_runs_with_different_model_wording_confirm(self):
+        self.put_base()
+        delta = self.gate(final=False)
+        claims = fidelity.extract_claims(SUMMARY)
+        reworded = agg(claims)
+        for row in reworded:
+            for ev in row["evidence"]:
+                ev["quote"] = ev["quote"].lower() + "."
+            row["issues"] = [{"finding": "lời khác của mô hình"}] if row["status"] == "fail" else []
+        full = self.gate(aggregated=reworded)
+        own = full["binding"]["review_inputs_sha256"]
+        self.assertNotEqual(own, delta["binding"]["review_inputs_sha256"])  # the wording differs
+        final = og.finalize(full, delta)
+        self.assertTrue(final["confirmation"]["confirmed"], final["confirmation"])
+        self.assertEqual(final["verdict"], "pass with 2 owner-asserted claims and 1 accepted omission")
+        self.assertEqual(final["binding"]["review_inputs_sha256"], own)  # the final stays bound to its own inputs
+
+    def test_confirmation_compares_claim_statuses_and_captions_covered(self):
+        self.put_base()
+        delta, full = self.gate(final=False), self.gate()
+        self.assertTrue(og.confirm_full(delta, full)["confirmed"])
+        flipped = copy.deepcopy(delta)
+        flipped["claims"][0]["status"] = "flag"
+        self.assertEqual([u["field"] for u in og.confirm_full(flipped, full)["unresolved"]], ["claim_statuses"])
+        fewer = copy.deepcopy(delta)
+        fewer["captions_covered"] = []
+        self.assertEqual([u["field"] for u in og.confirm_full(fewer, full)["unresolved"]], ["captions_covered"])
+        other = copy.deepcopy(delta)
+        other["binding"]["decisions_sha256"] = "0" * 64
+        self.assertEqual([u["field"] for u in og.confirm_full(other, full)["unresolved"]], ["binding"])
+
+
+class ContradictionNeverDropped(Case):
+    """Req 5."""
+
+    class Mixed(Checker):
+        def check(self, claim_text, transcript_text, entry):
+            data = super().check(claim_text, transcript_text, entry)
+            data["evidence"] = [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10"},
+                                {"quote": "câu bịa", "timestamp": "00:02:10"}]
+            return data
+
+    def test_a_cited_item_that_fails_verification_blocks_and_names_the_entry(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        errors = self.blocked(checker=self.Mixed(contradicts=True))
+        self.assertEqual(errors[0]["ref"], "a1")
+        self.assertIn("not narrowed", errors[0]["error"])
+
+    def test_no_contradiction_means_unverified_items_are_ignored(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        self.assertEqual(len(self.gate(self.Mixed(contradicts=False))["owner_asserted"]), 2)
+
+
+class AuditEvidence(Case):
+    """Req 6."""
+
+    def test_the_report_records_how_many_candidates_the_audit_saw(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        self.assertEqual(self.gate(audit={**AUDIT, "candidates_seen": 3})["model_coverage"]["candidates_seen"], 3)
+        self.assertEqual(self.gate()["model_coverage"]["candidates_seen"], 0)
+
+    def test_an_audit_that_saw_no_candidates_is_not_criterion_2_evidence(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        none, some = self.gate(audit={**AUDIT, "candidates_seen": 0}), self.gate(audit={**AUDIT, "candidates_seen": 2})
+        self.assertFalse(og._has_coverage_evidence("model-coverage-audit", none))
+        self.assertTrue(og._has_coverage_evidence("model-coverage-audit", some))
+        self.assertFalse(og._has_coverage_evidence("model-coverage-audit", {**some, "model_coverage_complete": False}))
+
+
+class Caveats(Case):
+    """Reqs 8, 9, 11."""
+
+    def sr(self, decisions=None):
+        self.put(SR_SUMMARY, SR_T, decisions=decisions,
+                 entries=[ent(SR_SUMMARY, SR_T, anchor=ASSERTED, occurrence=None, transcript_ref="00:00:00-00:00:20")])
+        return self.gate(summary=SR_SUMMARY, transcript=SR_T, aggregated=sr_rows())
+
+    def test_an_undecided_range_appears_once(self):
+        g = self.sr()
+        self.assertEqual(g["gaps"]["unmatched"], ["00:00:40-00:00:41"])  # still listed in the gaps block
+        ranges = [c["range"] for c in g["caveats"] if c["kind"].startswith("uncovered")]
+        self.assertEqual(ranges, ["00:00:40-00:00:41"])
+        self.assertNotIn("uncovered-unmatched", [c["kind"] for c in g["caveats"]])
+
+    def test_a_provisional_run_says_the_work_limit_is_not_built(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        self.assertIn("not built", self.gate(final=False)["limit_note"])
+        self.assertIn("every claim is reviewed", self.gate(final=False)["limit_note"])
+        self.assertIsNone(self.gate(final=True)["limit_note"])
+
+    def test_another_defect_on_an_owner_asserted_claim_is_a_caveat_and_the_verdict_stays(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        plain = self.gate()
+        raw = {"c003": [{"id": "c003", "supported": False, "attributed": False, "qualifications_preserved": True,
+                         "contradicts": False, "finding": "nói bởi khách mời", "quote": "đoạn bị bỏ sót",
+                         "timestamp": "00:02:10"},
+                        {"id": "c003", "supported": False, "attributed": True, "qualifications_preserved": True,
+                         "contradicts": False, "finding": "chỉ thiếu bằng chứng", "quote": "", "timestamp": None}]}
+        g = self.gate(ordinary=raw)
+        self.assertEqual(g["verdict"], plain["verdict"])
+        defect = [c for c in g["caveats"] if c["kind"] == "asserted-claim-defect"]
+        self.assertEqual(len(defect), 1)
+        self.assertEqual((defect[0]["claim_id"], defect[0]["ledger_ref"]), ("c003", "a1"))
+        self.assertEqual([d["failed"] for d in defect[0]["defects"]], [["attributed"]])  # lacking support is not a defect
+        self.assertEqual([c for c in plain["caveats"] if c["kind"] == "asserted-claim-defect"], [])
+
+
+class SecondReader(Case):
+    """Req 16: a second reader who has only the report sees the warning as undecided or unsupported."""
+
+    def report(self, transcript, rows):
+        self.put(SR_SUMMARY, transcript, entries=[ent(SR_SUMMARY, transcript, anchor=ASSERTED, occurrence=None,
+                                                      transcript_ref="00:00:00-00:00:20")])
+        return json.loads(json.dumps(self.gate(summary=SR_SUMMARY, transcript=transcript, aggregated=rows)))
+
+    def read(self, report):
+        self.assertNotRegex(report["verdict"], r"^(provisional )?pass")
+        self.assertFalse(report["coverage_complete"])
+        pending = [c for c in report["caveats"] if c["kind"] == "uncovered-pending"]
+        self.assertTrue(any(SR_WARNING_WORDS in " ".join(c["captions"]) for c in pending), report["caveats"])
+        self.assertIn(SR_WARNING_WORDS, json.dumps(report["gaps"]["content"], ensure_ascii=False))
+
+    def test_the_warning_in_its_own_caption(self):
+        self.read(self.report(SR_T, sr_rows()))
+
+    def test_the_warning_sharing_a_caption_with_a_quoted_phrase(self):
+        self.read(self.report(SB_T, sr_rows()))
+
+    def test_the_warning_matched_by_a_mid_word_fragment(self):
+        self.read(self.report(SR_T, sr_two_quotes("hưng không dùng cho trẻ")))
+
+
+class QueueRejectsUnpublishableVerdicts(Case):
+    """Req 17: queue_state (unchanged) rejects a provisional, unconfirmed or unresolved verdict."""
+
+    def test_verdicts_outside_pass_flag_fail_are_rejected(self):
+        s, t = "## [00:00:01] P\n- Có thể hỗ trợ sức khỏe.\n", "[00:00:01] Có thể hỗ trợ sức khỏe.\n"
+        self.put(s, t)
+        (self.dir / "metadata.json").write_text(json.dumps({"video_id": "v"}))
+        result = review_summaries.review_video(self.dir, model_client([]), sleep=lambda x: None)
+        self.assertEqual(result["verdict"], "pass")
+        self.assertTrue(queue_state.publishable(self.dir))
+        for bad in ("provisional pass", "unconfirmed", "unresolved"):
+            with self.subTest(bad):
+                (self.dir / "review.md").write_text(json.dumps({**result, "verdict": bad}), encoding="utf-8")
+                self.assertIsNone(queue_state.completed_review(self.dir))
+                self.assertIsNone(queue_state.current_review(self.dir))
+                self.assertFalse(queue_state.publishable(self.dir))
+
+
+class ParsingRulesFingerprint(Case):
+    """Req 12."""
+
+    def test_the_fingerprint_changes_with_render_chunk_and_parse_transcript(self):
+        client = lambda p: ""  # noqa: E731
+        base = review_summaries.gate_review_rules(client)
+
+        def render_chunk(chunk):  # same behaviour, different code
+            return "\n".join(line for _, line in chunk) + ""
+
+        original = review_summaries.summarize.parse_transcript
+
+        def parse_transcript(text):  # same behaviour, different code
+            return list(original(text))
+        with mock.patch.object(review_summaries.summarize, "render_chunk", render_chunk):
+            self.assertNotEqual(review_summaries.gate_review_rules(client), base)
+        with mock.patch.object(review_summaries.summarize, "parse_transcript", parse_transcript):
+            self.assertNotEqual(review_summaries.gate_review_rules(client), base)
+        self.assertEqual(review_summaries.gate_review_rules(client), base)
+
+
+class BareQuestionLinesAreReviewed(Case):
+    """Req 14 (E2): a bare Q: line stays a claim in the review prompt; fidelity.py is unchanged."""
+
+    def test_the_review_prompt_lists_it_as_a_claim(self):
+        s = f"## [00:00:00] Một\nQ: {ASSERTED}\n- Câu A có chứng cứ.\n"
+        claims = fidelity.extract_claims(s)
+        self.assertIn(f"[c001] Q: {ASSERTED}", review_summaries.prompt_for_review(claims, "[00:00:10] x", "claim review", 1, 1))
+        bold = fidelity.extract_claims(f"## [00:00:00] Một\n**Q: {ASSERTED}**\n- Câu A có chứng cứ.\n")
+        self.assertEqual([c["claim"] for c in bold], ["Câu A có chứng cứ."])
 
 
 if __name__ == "__main__":
