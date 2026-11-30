@@ -8,3 +8,14 @@ covers = ["E3-R1", "E3-R2"]
 after = []
 hitl = true
 refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Gate fix round: third-review findings and owner decisions E1-E6"
+description = "Close the third-review findings of story 3.1 under owner decisions E1-E6, with a test for every fix."
+verify = "Every fix has a test that fails when the fix is reverted; the second-reader check passes on three fixtures; no unresolved, unconfirmed or provisional verdict reaches the queue."
+covers = ["E3-R1", "E3-R2"]
+after = [1]
+hitl = true
+refine = true
