@@ -18,3 +18,6 @@ _bmad/render/
 
 # Fidelity-review per-chunk progress cache (ephemeral)
 videos/*/.review-progress.json
+.bmad-loop/runs/
+.bmad-loop/cache/
+.bmad-loop/policy.toml
