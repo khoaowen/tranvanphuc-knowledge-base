@@ -3,7 +3,7 @@ title: 'Gate fix round: third-review findings and owner decisions E1-E6'
 type: 'bugfix'
 ticket: '2'
 created: '2026-11-30'
-status: 'in-progress'
+status: 'done'
 baseline_revision: 'dd911914a8a845230212b75c3b269ffc409ef8bc'
 route: 'full'
 route_source: 'auto'
@@ -68,7 +68,16 @@ context: []
 
 ## Plan Change Log
 
+- 2026-11-30: fix round after the fourth independent review (on 9ebe522, uncommitted): `CaptionIndex.match` returns no coverage when a cited range holds no whole-word occurrence; the sticky-`unresolved` note reworded; 13 tests added (`CitedOccurrence`, `FourthReviewSurvivors`, `UnresolvedNote`, a fourth `SecondReader` fixture). Frozen block and Decisions unchanged.
+
 ## Review Triage Log
+
+- 2026-11-30 fourth independent review (read-only, dd91191..9ebe522). Findings and fix:
+  - **HIGH, fixed.** A quote could cover a caption it does not cite: in `CaptionIndex.match`, when no whole-word occurrence lay in the cited range, the match fell back to the first whole-word occurrence anywhere. fidelity verifies the quote at the cited place by plain substring, so a quote that is only a mid-word fragment there was counted and its coverage landed on another caption (synthetic reproduction: the 00:04:00 warning counted covered via a quote cited at 00:00:10 where it is only `xkhông ...`; provisional then final read `pass with 1 owner-asserted claims`). Broke req 2 and the req-7 decision. Fix: with a cited range (`RANGE` matches the timestamp) and no whole-word occurrence in it, `match` returns `{}`; with no cited timestamp the first occurrence is kept. Tests: `CitedOccurrence.test_a_quote_never_covers_a_caption_it_does_not_cite`, `..._neither_the_provisional_nor_the_confirmed_final_run_reads_pass`, `..._a_cited_range_with_no_whole_word_occurrence_matches_nothing`, `SecondReader.test_the_warning_quoted_where_it_is_only_a_mid_word_fragment`.
+  - **MEDIUM, fixed (tests).** Survivors: segment word count lowered by 1 (`CitedOccurrence.test_a_caption_with_every_word_but_the_last_quoted_is_not_covered`); the cited-occurrence choice (`..._a_repeated_whole_word_quote_binds_to_its_cited_occurrence`).
+  - **LOW, fixed (tests).** Union across claims in `covered_captions` (`CitedOccurrence.test_quotes_of_two_claims_union_to_cover_a_caption`); `pending`, `computed`, `owner_asserted` and `coverage_complete` in `confirm_full` (`FourthReviewSurvivors.test_confirmation_compares_pending_gaps_owner_asserted_and_coverage`); `qualifications_preserved` in `_asserted_defects`; `_resolve_at` in the rules digest; `covered_words` in `plan_delta`; `again == evidence` in `_reusable_row` (one test each in `FourthReviewSurvivors`).
+  - **LOW, fixed.** The sticky-`unresolved` `confirmation_note` said "or make a provisional run first", which is wrong (`current_review` treats the stored unresolved final run as current for a provisional run, and `review_video` skips). Now: "an unresolved result is not cleared by another final run, and a provisional run is skipped while it stands; only a change to an input (summary, transcript, ledger or decisions) or to the review rules clears it". Test: `UnresolvedNote`.
+  - Verification: `python3 -m unittest discover tests` 521 run (508 + 13), only `test_validate_summaries.RealVideos` fails. Mutation check in a temporary git worktree under /tmp (removed afterwards; `git worktree list` shows only the original two entries), with a logging fake `claude`/`codex` first on PATH (no call logged): 17 mutations, all killed (the fix in A reverted; word count -1; cited-occurrence choice ignored; no union across claims; `pending`, `computed`, `owner_asserted`, `coverage_complete` not compared; `qualifications_preserved` dropped; `_resolve_at` dropped from the digest; `covered_words` not compared in `plan_delta`; `again == evidence` dropped; old note text; and the re-run of the earlier `match` kills: NFC dropped, mid-word at the start, mid-word at the end, any single word counting as covered). Second reader, report only, provisional and provisional-then-final: all four fixtures (own caption, shared caption, mid-word fragment, the HIGH fixture) read `provisional fail` / `fail`, coverage incomplete, the warning in `gaps.pending`, an `uncovered-pending` caveat and `gaps.content`. `git diff --stat 9ebe522 -- scripts/fidelity.py scripts/queue_state.py videos` empty. Next: short re-review, then `bmad-loop resume 20261130-100848-1517`.
 
 ## Design Notes
 

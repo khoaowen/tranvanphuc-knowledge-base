@@ -2074,12 +2074,12 @@ class SecondReader(Case):
                                                       transcript_ref="00:00:00-00:00:20")])
         return json.loads(json.dumps(self.gate(summary=SR_SUMMARY, transcript=transcript, aggregated=rows)))
 
-    def read(self, report):
+    def read(self, report, words=SR_WARNING_WORDS):
         self.assertNotRegex(report["verdict"], r"^(provisional )?pass")
         self.assertFalse(report["coverage_complete"])
         pending = [c for c in report["caveats"] if c["kind"] == "uncovered-pending"]
-        self.assertTrue(any(SR_WARNING_WORDS in " ".join(c["captions"]) for c in pending), report["caveats"])
-        self.assertIn(SR_WARNING_WORDS, json.dumps(report["gaps"]["content"], ensure_ascii=False))
+        self.assertTrue(any(words in " ".join(c["captions"]) for c in pending), report["caveats"])
+        self.assertIn(words, json.dumps(report["gaps"]["content"], ensure_ascii=False))
 
     def test_the_warning_in_its_own_caption(self):
         self.read(self.report(SR_T, sr_rows()))
@@ -2089,6 +2089,9 @@ class SecondReader(Case):
 
     def test_the_warning_matched_by_a_mid_word_fragment(self):
         self.read(self.report(SR_T, sr_two_quotes("hưng không dùng cho trẻ")))
+
+    def test_the_warning_quoted_where_it_is_only_a_mid_word_fragment(self):
+        self.read(self.report(HI_T, hi_rows()), HI_WARNING_WORDS)
 
 
 class QueueRejectsUnpublishableVerdicts(Case):
@@ -2128,6 +2131,165 @@ class ParsingRulesFingerprint(Case):
         with mock.patch.object(review_summaries.summarize, "parse_transcript", parse_transcript):
             self.assertNotEqual(review_summaries.gate_review_rules(client), base)
         self.assertEqual(review_summaries.gate_review_rules(client), base)
+
+
+# ---------------------------------------------------------------- story 3.2: fourth independent review
+
+# The warning at 00:04:00 also sits, as a mid-word fragment ("xkhông ..."), inside the 00:00:10 caption. A quote of it
+# cited at 00:00:10 is verbatim there as a substring, but on whole words it lies only at 00:04:00: it covers nothing.
+HI_T = "[00:00:10] dùng được cho người lớn xkhông dùng cho trẻ em\n[00:04:00] không dùng cho trẻ em\n"
+HI_WARNING_WORDS = "không dùng cho trẻ em"
+HI_WARNING = "[00:04:00] không dùng cho trẻ em"
+
+
+def hi_rows():
+    rows = sr_rows()
+    rows[0]["evidence"] = [{"chunk": 1, "timestamp": "00:00:10", "quote": "dùng được cho người lớn xkhông dùng cho trẻ em"},
+                           {"chunk": 1, "timestamp": "00:00:10", "quote": HI_WARNING_WORDS}]
+    return rows
+
+
+class CitedOccurrence(Case):
+    """Fourth review: a quote covers only captions at its cited place (req 2, req 7 decision)."""
+
+    def run_on(self, transcript, rows, summary=SR_SUMMARY, final=None):
+        self.put(summary, transcript, entries=[ent(summary, transcript, anchor=ASSERTED, occurrence=None,
+                                                   transcript_ref="00:00:00-00:00:20")])
+        return self.gate(summary=summary, transcript=transcript, aggregated=rows, final=final)
+
+    def test_a_quote_never_covers_a_caption_it_does_not_cite(self):
+        g = self.run_on(HI_T, hi_rows())
+        self.assertEqual(g["captions_covered"], ["cap-000010"])
+        self.assertEqual(g["gaps"]["pending"], ["00:04:00-00:04:01"])
+        self.assertFalse(g["coverage_complete"])
+        self.assertEqual(g["verdict"], "fail")
+        shown = [c for c in g["caveats"] if c["kind"] == "uncovered-pending"]
+        self.assertEqual([c["captions"] for c in shown], [[HI_WARNING]])
+        self.assertEqual(g["gaps"]["content"]["00:04:00-00:04:01"], [HI_WARNING])
+        c001 = next(r for r in g["mapping"] if r["claim_id"] == "c001")
+        self.assertEqual(c001["segments"], ["cap-000010"])
+
+    def test_neither_the_provisional_nor_the_confirmed_final_run_reads_pass(self):
+        delta = self.run_on(HI_T, hi_rows(), final=False)
+        self.assertTrue(delta["provisional"])
+        self.assertNotRegex(delta["verdict"], r"^(provisional )?pass")
+        self.assertEqual(delta["gaps"]["pending"], ["00:04:00-00:04:01"])
+        final = og.finalize(self.run_on(HI_T, hi_rows()), delta)
+        self.assertTrue(final["confirmation"]["confirmed"])
+        self.assertEqual(final["verdict"], "fail")
+        self.assertEqual(final["gaps"]["pending"], ["00:04:00-00:04:01"])
+
+    def test_a_cited_range_with_no_whole_word_occurrence_matches_nothing(self):
+        index = og.CaptionIndex(HI_T, og.segment_inventory(HI_T))
+        for ts in ("00:00:10", "00:00:00-00:00:20", "00:02:00"):
+            self.assertEqual(index.match(HI_WARNING_WORDS, ts), {}, ts)
+        self.assertEqual(index.match(HI_WARNING_WORDS, "00:04:00"), {"cap-000240": [0, 1, 2, 3, 4]})
+        self.assertEqual(index.match(HI_WARNING_WORDS, "00:03:00-00:05:00"), {"cap-000240": [0, 1, 2, 3, 4]})
+        self.assertEqual(index.match(HI_WARNING_WORDS, None), {"cap-000240": [0, 1, 2, 3, 4]})  # no cited range
+
+    def test_a_repeated_whole_word_quote_binds_to_its_cited_occurrence(self):
+        t = "[00:00:10] dùng được cho người lớn\n[00:00:40] dùng được cho người lớn\n"
+        index = og.CaptionIndex(t, og.segment_inventory(t))
+        self.assertEqual(index.match("dùng được cho người lớn", "00:00:40"), {"cap-000040": [0, 1, 2, 3, 4]})
+        self.assertEqual(index.match("dùng được cho người lớn", "00:00:10"), {"cap-000010": [0, 1, 2, 3, 4]})
+        self.assertEqual(index.match("dùng được cho người lớn", None), {"cap-000010": [0, 1, 2, 3, 4]})
+        rows = sr_rows()
+        rows[0]["evidence"][0]["timestamp"] = "00:00:40"
+        g = self.run_on(t, rows)
+        self.assertEqual(g["captions_covered"], ["cap-000040"])
+        self.assertEqual(g["gaps"]["pending"], ["00:00:10-00:00:11"])
+
+    def test_a_caption_with_every_word_but_the_last_quoted_is_not_covered(self):
+        t = "[00:00:10] dùng được cho người lớn thôi\n"
+        g = self.run_on(t, sr_rows())
+        self.assertEqual(g["captions_covered"], [])
+        self.assertEqual(g["gaps"]["pending"], ["00:00:10-00:00:11"])
+        self.assertEqual([(p["covered_words"], p["of"], p["uncovered_words"]) for p in g["gaps"]["partly_covered"]],
+                         [(5, 6, "thôi")])
+        self.assertFalse(g["coverage_complete"])
+        self.assertEqual(g["verdict"], "fail")
+
+    def test_quotes_of_two_claims_union_to_cover_a_caption(self):
+        s = f"## [00:00:00] Một\n- Dùng được cho người lớn.\n- {ASSERTED}\n- Nhưng không dùng cho trẻ em.\n"
+        rows = sr_rows(s)
+        rows[2].update(status="pass", evidence=[{"chunk": 1, "timestamp": "00:00:10", "quote": SR_WARNING_WORDS}])
+        g = self.run_on(SB_T, rows, summary=s)
+        self.assertEqual([sorted(r["covered_words"].get("cap-000010", [])) for r in g["mapping"]
+                          if r["claim_id"] in ("c001", "c003")], [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9, 10]])
+        self.assertEqual(g["captions_covered"], ["cap-000010"])
+        self.assertEqual((g["gaps"]["pending"], g["gaps"]["partly_covered"]), ([], []))
+
+
+class FourthReviewSurvivors(Case):
+    """Fourth review, low survivors: each check below has a test that fails when it is removed."""
+
+    def put_base(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+
+    def test_confirmation_compares_pending_gaps_owner_asserted_and_coverage(self):
+        self.put_base()
+        delta, full = self.gate(final=False), self.gate()
+        self.assertTrue(og.confirm_full(delta, full)["confirmed"])
+        for field, change in (("gaps", lambda g: g["gaps"].update(pending=["00:09:00-00:09:01"])),
+                              ("gaps", lambda g: g["gaps"].update(computed=["00:09:00-00:09:01"])),
+                              ("owner_asserted", lambda g: g["owner_asserted"].pop()),
+                              ("coverage_complete", lambda g: g.update(coverage_complete=not g["coverage_complete"]))):
+            changed = copy.deepcopy(delta)
+            change(changed)
+            with self.subTest(field):
+                self.assertEqual([u["field"] for u in og.confirm_full(changed, full)["unresolved"]], [field])
+
+    def test_a_dropped_hedge_on_an_owner_asserted_claim_is_a_defect(self):
+        raw = {"c003": [{"id": "c003", "supported": False, "attributed": True, "qualifications_preserved": False,
+                         "contradicts": False, "finding": "bỏ mất điều kiện", "quote": "", "timestamp": None}]}
+        out = og._asserted_defects([{"claim_id": "c003", "ledger_ref": "a1"}], raw)
+        self.assertEqual([d["failed"] for d in out[0]["defects"]], [["qualifications_preserved"]])
+
+    def test_the_rules_fingerprint_covers_resolve_at(self):
+        client = lambda p: ""  # noqa: E731
+        base = review_summaries.gate_review_rules(client)
+        original = review_summaries._resolve_at
+
+        def _resolve_at(*args, **kwargs):  # same behaviour, different code
+            return original(*args, **kwargs)
+        with mock.patch.object(review_summaries, "_resolve_at", _resolve_at):
+            self.assertNotEqual(review_summaries.gate_review_rules(client), base)
+        self.assertEqual(review_summaries.gate_review_rules(client), base)
+
+    def test_a_claim_whose_covered_words_changed_is_remapped(self):
+        def record(words):
+            return {"claims": [{"hash": "h", "section": "S", "ordinal": 1, "segments": ["cap-000010"],
+                                "covered_words": {"cap-000010": words}}],
+                    "segments": {"cap-000010": {"sha256": "x"}}, "transcript_sha256": "t", "rules_hash": "r"}
+        same = og.plan_delta(record([0, 1]), record([0, 1]))
+        self.assertEqual((same["remapped"], same["reused_claims"]), ([], 1))
+        moved = og.plan_delta(record([0, 1]), record([0]))
+        self.assertEqual([r["hash"] for r in moved["remapped"]], ["h"])
+        self.assertEqual(moved["touched_segments"], ["cap-000010"])
+
+    def test_a_row_whose_evidence_was_tampered_is_not_reused(self):
+        self.put_base()
+        record = copy.deepcopy(self.gate(final=False)["record"])
+        mapping = record["claims"][0]["mapping"]
+        self.assertEqual(mapping["segments"], ["cap-000010"])
+        mapping["evidence"][0]["partial"] = ["cap-000010"]  # segments, covered words, quote and time unchanged
+        row = next(r for r in self.gate(baseline=record)["mapping"] if r["claim_id"] == "c001")
+        self.assertNotIn("reused", row)
+        self.assertIn("baseline_rejected", row)
+        self.assertEqual(row["evidence"][0]["partial"], [])
+
+
+class UnresolvedNote(Case):
+    """Fourth review: the note on a sticky unresolved result names what clears it."""
+
+    def test_the_note_says_only_an_input_or_rules_change_clears_it(self):
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
+        delta = self.gate(final=False)
+        unresolved = og.finalize(self.gate(Checker(contradicts={"a1"})), delta)
+        note = og.finalize(self.gate(), unresolved)["confirmation_note"]
+        self.assertNotIn("make a provisional run", note)
+        self.assertIn("only a change to an input", note)
+        self.assertIn("review rules", note)
 
 
 class BareQuestionLinesAreReviewed(Case):

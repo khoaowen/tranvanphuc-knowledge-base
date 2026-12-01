@@ -205,7 +205,9 @@ class CaptionIndex:
 
     def match(self, quote, timestamp):
         """({caption id: [indices of the caption's words the quote holds]}) for the occurrence of the quote at the
-        cited range (the first occurrence when none lies there). Empty when the quote is not found on whole words."""
+        cited range (the first occurrence when no range is cited). Empty when the quote is not found on whole words,
+        or when a range is cited and no whole-word occurrence lies in it (a quote never covers a caption it does not
+        cite)."""
         needle = squash(norm(quote)).split()
         if not needle:
             return {}
@@ -219,7 +221,9 @@ class CaptionIndex:
         if cited:
             lo, hi = to_seconds(cited.group(1)), to_seconds(cited.group(2) or cited.group(1))
             chosen = next((p for p in found if self.lines[self.owner[p][0]][0] <= hi
-                           and lo <= self.lines[self.owner[p + n - 1][0]][0]), chosen)
+                           and lo <= self.lines[self.owner[p + n - 1][0]][0]), None)
+            if chosen is None:
+                return {}
         out = {}
         for ci, wi in self.owner[chosen:chosen + n]:
             out.setdefault(self.ids[ci], []).append(wi)
@@ -963,8 +967,9 @@ def finalize(full_gate, previous_gate):
     elif bound and prior.get("verdict") == UNRESOLVED:
         full_gate["verdict"] = UNRESOLVED
         full_gate["unresolved"] = prior.get("unresolved") or []
-        full_gate["confirmation_note"] = ("an unresolved result is not cleared by another final run; change an input "
-                                          "or make a provisional run first")
+        full_gate["confirmation_note"] = ("an unresolved result is not cleared by another final run, and a provisional "
+                                          "run is skipped while it stands; only a change to an input (summary, "
+                                          "transcript, ledger or decisions) or to the review rules clears it")
     else:
         full_gate["unconfirmed_verdict"] = full_gate["verdict"]
         full_gate["verdict"] = UNCONFIRMED
