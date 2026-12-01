@@ -3,7 +3,7 @@ title: 'Gate honours owner-asserted annotations and decided omissions'
 type: feature
 ticket: 1
 created: '2026-11-27'
-status: built
+status: 'done'
 baseline_revision: '2866b57e57cab785cc1cd31c51a7ddcea2b953e2'
 route: full
 route_source: auto
