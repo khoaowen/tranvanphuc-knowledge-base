@@ -1,0 +1,81 @@
+{
+  "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+  "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4",
+  "entries": [
+    {
+      "id": "ann-001",
+      "anchor": "Ông so sánh với quy chuẩn tham chiếu của nhiều quốc gia phát triển như Nhật Bản (xác nhận của người duyệt; phiên âm không chứa), nơi giới hạn trên thường được mở rộng lên tới 1000 hoặc thậm chí 1500 pg/ml, và cho rằng con số của bác vẫn hoàn toàn nằm trong ngưỡng an toàn.",
+      "transcript_ref": "03:25:43-03:25:59",
+      "rationale": {
+        "basis": "audio-confirmed",
+        "text": "Owner listened at 03:25:43; the speaker says 'Nhật Bản' and the caption drops 'Nhật'."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-05T17:49:26+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
+    },
+    {
+      "id": "ann-002",
+      "anchor": "Bác có thể tập thở đơn giản theo \"1 1,5\", tức là cố gắng kéo dài thì thở ra một chút (bản ghi âm ghi \"thì sau ra\"; người duyệt xác nhận là thì thở ra) để đẩy khí cạn ra, tuyệt đối không cố gắng; và nếu nhịn được 15 giây, 10 giây thì chỉ giảm xuống độ 8, 9 giây để giữ an toàn (ghi chú của người tóm tắt: bản ghi dùng \"nhịn được\", còn người duyệt xác nhận kỹ thuật này là kéo dài thì thở ra, không phải nín thở; số giây giữ theo nguồn, chưa rõ nghĩa).",
+      "transcript_ref": "04:09:52-04:10:18",
+      "rationale": {
+        "basis": "audio-confirmed",
+        "text": "Owner listened at 04:09:55; the speaker says 'thì thở ra' (exhale), captions read 'thì sau ra'."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-05T17:49:26+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
+    },
+    {
+      "id": "ann-003",
+      "anchor": "Ông nêu bác Lương Trắc Nghiên (bác sĩ ở đây nói quê Hải Dương; hồ sơ bác đọc ở các phần trên ghi Hưng Yên) làm mẫu, với các xét nghiệm sắt, vitamin, chức năng máu cơ bản và CT.",
+      "transcript_ref": "04:14:58-04:15:14",
+      "rationale": {
+        "basis": "approved-paraphrase",
+        "text": "Both places are in the transcript: Hưng Yên at 02:54:22 and Hải Dương at 04:15:00; the note flags the discrepancy."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-05T17:49:26+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
+    },
+    {
+      "id": "ann-004",
+      "anchor": "Ghi chú: GSSG là xác nhận của người duyệt; phiên âm không chứa (phiên âm ghi \"GSGS\").",
+      "transcript_ref": "04:31:52-04:31:58",
+      "rationale": {
+        "basis": "audio-confirmed",
+        "text": "Owner listened at 04:31:52; the term is GSSG (oxidized glutathione), captions read 'GSGS'."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-05T17:49:26+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
+    },
+    {
+      "id": "ann-005",
+      "anchor": "Ghi chú: NADPH là xác nhận của người duyệt; phiên âm không ghi đúng \"NADPH\"; có \"NA\"/\"DPH\" ngắt dòng và \"NADH\".",
+      "transcript_ref": "04:32:24-04:32:39",
+      "rationale": {
+        "basis": "audio-confirmed",
+        "text": "Owner listened at 04:32:24; the term is NADPH, captions split it as 'NA'/'DPH' and later write 'NADH'."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-05T17:49:26+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
+    }
+  ]
+}
