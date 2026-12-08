@@ -149,3 +149,11 @@ Third candidate: `regenerated-2.9b/summary.md` (3 edits; folder named 2.9b becau
 Ledger now holds 11 entries, SHA-256 `1806561f404208c3507709d352bc702802eaea5d5076b512874cfc4559967fbd`, still bound to summary `94e1357d…685fe8`. Run 8 used the earlier 5-entry ledger (`1959aaef…`); its result is unchanged. c090 is still open (a real defect; a fix gives a new SHA, and every ledger entry must then be re-approved). Not applied, not unblocked; `videos/` unchanged.
 
 - c090 fix (owner, 2026-12-08): to be done in a fresh session. It produces a new candidate (2.9j) with its own SHA-256; every ledger entry must then be rebound and re-approved. c572 got its entry (ann-011) on the owner's yes of 2026-12-08.
+
+## 2.9 — c090 fix, candidate 2.9j (not gated), 2026-12-08
+
+- c090 (line 135, section [01:00:47]): **fix**. Reason: the 2.9i sentence added "ban đầu" and made the free radicals the ones that cannot fight back. The transcript (01:01:57–01:02:12) leaves "cái này" ambiguous, and it most plausibly means the sacrificial defenders. Run 7 passing c090 was a checker miss.
+- Owner chose option (a), a verbatim quote, over (b), reverting to the 2.9h text. New sentence: Bác sĩ nói “cái quá trình cảm tử này nó sẽ tạo thành một loạt gốc tự do. Tiếp nữa là bản thân gốc tự do tấn công nhưng cái này không đủ để chống trả lại”, và khi đó đến bước hai, đội đặc nhiệm. Verbatim check (caption line breaks joined): it matches inside 01:01:57–01:02:12 and occurs once in the transcript.
+- New candidate `regenerated-2.9j/summary.md`, SHA-256 `12ae791923a36d2c49ce91ec342817b693cee1972c244f3dd7cd9d30b6e148d7`. It is 2.9i with only line 135 changed. No other claim is changed. The quote is split into two claims, so later claim IDs move up by one (590 claims).
+- Ledger `regenerated-2.9j/annotations.json`: the same 11 entries, rebound to `12ae7919…48d7`. Owner yes (2026-12-08) to re-approve all 11 against the new SHA; `approved_at` is 2026-12-08T21:11:01+00:00. validate_ledger: 11 valid, 0 errors. Ledger SHA-256 `145864ca…d45f`.
+- No gate run. A future run needs its own owner yes and waits for story 3.3. Not applied, not unblocked; `videos/` stays at `8c910a25…0979`.
