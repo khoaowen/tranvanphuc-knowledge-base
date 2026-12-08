@@ -19,3 +19,14 @@ covers = ["E3-R1", "E3-R2"]
 after = [1]
 hitl = true
 refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Gate: reachable strict confirmation, paraphrase coverage, and an owner-release path to publishable"
+description = "Make strict confirmation reachable by comparing outcomes, not quote choice; count paraphrased content via time-window coverage and a summarised-by disposition; add an owner-release path to publishable for audio-confirmed assertions only."
+verify = "Same-outcome runs with different quotes confirm and any outcome difference reads unresolved; paraphrase coverage and summarised-by are tested; unledgered owner notes stop the run before model calls; publishable is true only with a matching dated owner release record and never for approved-paraphrase; every fix fails a test when reverted."
+covers = ["E3-R1", "E3-R2"]
+after = [2]
+hitl = true
+refine = true

@@ -76,6 +76,81 @@
         "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
         "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
       }
+    },
+    {
+      "id": "ann-006",
+      "anchor": "Hai glutathion hỏng sẽ tạm thời khóa vào nhau để các thành phần khác không đến làm hỏng thêm, tạo thành GSSG.",
+      "transcript_ref": "04:31:42-04:31:58",
+      "rationale": {
+        "basis": "audio-confirmed",
+        "text": "Owner listened at 04:31:52 (same listen as ann-004); the term is GSSG (oxidized glutathione), captions read 'GSGS'. The mechanism is in the captions at 04:31:05-04:31:12 and 04:31:46-04:31:55."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-06T21:39:47+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
+    },
+    {
+      "id": "ann-007",
+      "anchor": "Bác sĩ cũng kể trường hợp chị Ngân, điều dưỡng ở một bệnh viện lớn tại Hà Nội, có chồng bị tiểu đường (bác sĩ nói “chồng”; theo chủ sở hữu, ý là bố chồng): sau khi bổ sung vi chất, đường huyết giảm, và bác sĩ nói nhiều người không cần dùng thuốc đường huyết nữa.",
+      "transcript_ref": "04:54:54-04:55:09",
+      "rationale": {
+        "basis": "approved-paraphrase",
+        "text": "Owner correction: the doctor says 'chồng' at 04:55:01, but the case is the nurse Ngân's father-in-law ('bố chồng'), as her comment read at 01:11:52-01:11:57 says. Owner decision 2026-11-24: keep own annotations as reliable source."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-06T21:39:47+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
+    },
+    {
+      "id": "ann-008",
+      "anchor": "Bố chồng chị Ngân bổ sung vi chất và đường huyết giảm xuống (bác sĩ nói “chồng chị Ngân”; theo chủ sở hữu, ý là bố chồng chị Ngân).",
+      "transcript_ref": "02:10:54-02:11:09",
+      "rationale": {
+        "basis": "approved-paraphrase",
+        "text": "Owner correction: the doctor says 'chồng chị Ngân' at 02:10:54; the case is her father-in-law ('bố chồng'), as her comment read at 01:11:52-01:11:57 says. Owner decision 2026-11-24: keep own annotations as reliable source."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-08T09:39:13+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
+    },
+    {
+      "id": "ann-009",
+      "anchor": "Bác sĩ nói “chồng chị Ngân” sau khi uống thì đường huyết giảm trở lại bình thường (theo chủ sở hữu, bác sĩ nói lỡ, ý là bố chồng chị Ngân), còn chị Ngọc Thơ giải quyết được vàng da vàng mắt (lúc 02:14:12).",
+      "transcript_ref": "02:14:12-02:14:25",
+      "rationale": {
+        "basis": "approved-paraphrase",
+        "text": "Owner correction: the doctor says 'chồng chị Ngân' at 02:14:12 (a slip); the case is her father-in-law ('bố chồng'), as her comment read at 01:11:52-01:11:57 says. Owner decision 2026-11-24: keep own annotations as reliable source."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-08T09:39:13+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
+    },
+    {
+      "id": "ann-010",
+      "anchor": "Có người chỉ cần khoảng 500 đến 600 UI, có người lên tới 6.000 đến 7.000 UI (hai con số này là xác nhận của người duyệt; phiên âm chỉ ghi \"5 600\" và \"6 7000\"), nhưng đại đa số mọi người là con số trên dưới 2.000 UI.",
+      "transcript_ref": "02:49:13-02:49:20",
+      "rationale": {
+        "basis": "audio-confirmed",
+        "text": "Reviewer listened to the audio (decision c313): the speaker says 'năm sáu trăm' (500-600) and 6.000-7.000 UI; captions read '5 600' and '6 7000'. Owner decision 2026-11-24: keep own annotations as reliable source."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-08T09:39:13+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
     }
   ]
 }

@@ -129,3 +129,22 @@ Owner amended 2.9 to allow a third paid run (was: at most two). The story file's
 | omissions (catalase, Ngọc Thơ carotene, carbon alpha/beta) | keep | raised by one run only; out of scope |
 
 Third candidate: `regenerated-2.9b/summary.md` (3 edits; folder named 2.9b because `regenerated-2.9/` holds the second candidate). Run 3 needs its own owner yes.
+
+## 2.9 — owner decisions after gate run 8 (candidate 94e1357d…685fe8, provisional fail), 2026-12-06
+
+- No gate run 9 on 2.9i; the gate is fixed first (draft story 3.3, epic-summary-gate-reliability).
+- Owner-corrected claims rest on the owner's word and are not re-checked against the transcript (captions are sometimes wrong). This replaces the 2026-11-27 rule that an approved paraphrase never qualifies.
+- The whole-transcript contradiction check stays as a safety net for owner-asserted claims.
+- Two ledger entries added to `regenerated-2.9i/annotations.json` (owner yes, 2026-12-06), so the gate treats these as owner corrections:
+
+| Run-8 ID | Ledger | Basis | Reason |
+|---|---|---|---|
+| c496 | ann-006 | audio-confirmed | GSSG, same 04:31:52 listen as ann-004; captions read "GSGS" |
+| c536 | ann-007 | approved-paraphrase | "bố chồng": the doctor says "chồng" at 04:55:01; the nurse's comment at 01:11:52–01:11:57 says "bố chồng"; kept per the 2026-11-24 decision |
+| c224 | ann-008 | approved-paraphrase | "bố chồng" at 02:10:54 (owner yes 2026-12-08) |
+| c235 | ann-009 | approved-paraphrase | "bố chồng", "nói lỡ" at 02:14:12 (owner yes 2026-12-08) |
+| c315 | ann-010 | audio-confirmed | 500–600 and 6.000–7.000 UI, reviewer audio check recorded under c313 (owner yes 2026-12-08) |
+
+Ledger now holds 10 entries, SHA-256 `9321c6804607def558ede0ee56a3aa8bfe9c48e60e56b151404ad4847b458979`, still bound to summary `94e1357d…685fe8`. Run 8 used the earlier 5-entry ledger (`1959aaef…`); its result is unchanged. c090 is still open (a real defect; a fix gives a new SHA, and every ledger entry must then be re-approved). Not applied, not unblocked; `videos/` unchanged.
+
+- c090 fix (owner, 2026-12-08): to be done in a fresh session. It produces a new candidate (2.9j) with its own SHA-256; every ledger entry must then be rebound and re-approved. c572 (cystein, "xác nhận của người duyệt") also carries an owner note and has no ledger entry; not added, pending the owner's yes.
