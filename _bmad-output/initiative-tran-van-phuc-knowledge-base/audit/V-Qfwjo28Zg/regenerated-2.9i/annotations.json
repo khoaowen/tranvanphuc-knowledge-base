@@ -151,6 +151,21 @@
         "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
         "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
       }
+    },
+    {
+      "id": "ann-011",
+      "anchor": "Bác sĩ nói cystein (xác nhận của người duyệt; phiên âm ghi “Fittain”) khá hiếm trong đồ ăn thức uống; sau đó gọi “những các cái cơ chất này” có trong “da cầm” (thịt gà, thịt ngan, thịt vịt), trứng, sữa, rau cải xanh, các loại bì/da và nước xương hầm.",
+      "transcript_ref": "05:15:52-05:16:23",
+      "rationale": {
+        "basis": "audio-confirmed",
+        "text": "Reviewer listened at 05:15:52 (decision c568): the word is 'cystein'; captions read 'Fittain'."
+      },
+      "approval": {
+        "approved_by": "owner",
+        "approved_at": "2026-12-08T09:54:54+00:00",
+        "summary_sha256": "94e1357dbbbef00b7f3eae61c942f804d37effbc8ffe40bc47823c93f2685fe8",
+        "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      }
     }
   ]
 }

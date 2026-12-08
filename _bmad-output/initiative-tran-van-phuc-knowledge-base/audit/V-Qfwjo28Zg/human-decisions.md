@@ -144,7 +144,8 @@ Third candidate: `regenerated-2.9b/summary.md` (3 edits; folder named 2.9b becau
 | c224 | ann-008 | approved-paraphrase | "bố chồng" at 02:10:54 (owner yes 2026-12-08) |
 | c235 | ann-009 | approved-paraphrase | "bố chồng", "nói lỡ" at 02:14:12 (owner yes 2026-12-08) |
 | c315 | ann-010 | audio-confirmed | 500–600 and 6.000–7.000 UI, reviewer audio check recorded under c313 (owner yes 2026-12-08) |
+| c572 | ann-011 | audio-confirmed | "cystein", reviewer listen at 05:15:52 recorded under c568; captions read "Fittain" (owner yes 2026-12-08) |
 
-Ledger now holds 10 entries, SHA-256 `9321c6804607def558ede0ee56a3aa8bfe9c48e60e56b151404ad4847b458979`, still bound to summary `94e1357d…685fe8`. Run 8 used the earlier 5-entry ledger (`1959aaef…`); its result is unchanged. c090 is still open (a real defect; a fix gives a new SHA, and every ledger entry must then be re-approved). Not applied, not unblocked; `videos/` unchanged.
+Ledger now holds 11 entries, SHA-256 `1806561f404208c3507709d352bc702802eaea5d5076b512874cfc4559967fbd`, still bound to summary `94e1357d…685fe8`. Run 8 used the earlier 5-entry ledger (`1959aaef…`); its result is unchanged. c090 is still open (a real defect; a fix gives a new SHA, and every ledger entry must then be re-approved). Not applied, not unblocked; `videos/` unchanged.
 
-- c090 fix (owner, 2026-12-08): to be done in a fresh session. It produces a new candidate (2.9j) with its own SHA-256; every ledger entry must then be rebound and re-approved. c572 (cystein, "xác nhận của người duyệt") also carries an owner note and has no ledger entry; not added, pending the owner's yes.
+- c090 fix (owner, 2026-12-08): to be done in a fresh session. It produces a new candidate (2.9j) with its own SHA-256; every ledger entry must then be rebound and re-approved. c572 got its entry (ann-011) on the owner's yes of 2026-12-08.

@@ -114,3 +114,8 @@ The automated pipeline (detection, transcript fetch, summarization, repo organiz
 
 - Decision: 2026-11-30, the owner extended the 2026-11-27 scope exception to story 3.2 (the fix round for 3.1, epic-summary-gate-reliability). 3.2 may change `scripts/review_summaries.py` and `scripts/owner_gate.py`, add a draft-omissions helper (E3) and tests, and verify on synthetic fixtures only.
 - Everything the 2026-11-27 exception does not authorize still applies. 3.2 also may not edit `scripts/fidelity.py` or `scripts/queue_state.py`.
+
+## Scope exception extension — 2026-12-08
+
+- Decision: 2026-12-08, the owner extended the 2026-11-27 scope exception to story 3.3 (epic-summary-gate-reliability, "Gate: reachable strict confirmation, paraphrase coverage, and an owner-release path to publishable"). 3.3 may change `scripts/owner_gate.py`, `scripts/review_summaries.py`, `scripts/draft_omissions.py` and `scripts/queue_state.py` (a new, separate release-path function only; the plain-`pass` rule stays unchanged) and their tests, verified on synthetic fixtures only.
+- Everything the 2026-11-27 exception does not authorize still applies: no gate run on a real video, no changes to `videos/` or transcripts, no 2.9 criterion 2 amendment, no closing 2.9, no unblocking of V-Qfwjo28Zg, no release record for a real video, no publishing. `scripts/fidelity.py` stays unchanged.
