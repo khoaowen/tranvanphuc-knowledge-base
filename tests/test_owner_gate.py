@@ -340,7 +340,8 @@ class Deltas(Case):
         self.assertEqual(g["delta"]["contradiction_checks"]["reused"], [])
 
     def test_full_confirmation_binds_inputs_and_reports_disagreement(self):
-        first = self.base()
+        self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])  # no claim left unmatched
+        first = self.gate()
         delta = self.gate(baseline=first["record"])
         full = self.gate()
         ok = og.confirm_full(delta, full)
@@ -355,7 +356,7 @@ class Deltas(Case):
         self.assertEqual(same["binding"]["summary_sha256"], sha(SUMMARY))
         self.assertEqual(same["binding"]["ledger_sha256"], full["ledger_sha256"])
         tampered = copy.deepcopy(full)
-        tampered["gaps"]["computed"] = ["00:00:00-00:00:01"]
+        tampered["gaps"]["pending"] = ["00:00:00-00:00:01"]
         self.assertFalse(og.confirm_full(tampered, full)["confirmed"])
         with self.assertRaises(ValueError):
             og.confirm_full(full, delta)
@@ -1186,7 +1187,10 @@ class PerCaption(Case):
         rows[0]["evidence"][0]["timestamp"] = "00:00:00-00:05:00"  # a wide citation around both captions
         g = self.sr(rows=rows)
         self.assertEqual(next(r for r in g["mapping"] if r["claim_id"] == "c001")["segments"], ["cap-000010"])
-        self.assertEqual(g["gaps"]["pending"], ["00:00:40-00:00:41"])
+        # The wide citation covers nothing by quote beyond cap-000010; cap-000040 lies inside the passed claim's
+        # 60 s time window, so it is covered by time window and says so (story 3.3, req 3).
+        self.assertEqual(g["gaps"]["pending"], [])
+        self.assertEqual(g["coverage_basis"], {"cap-000010": "quote", "cap-000040": "time-window"})
 
     def test_quote_spanning_two_captions_covers_those_two_not_a_third(self):
         t = "[00:00:10] một hai\n[00:00:11] ba bốn\n[00:00:12] năm sáu\n"
@@ -1984,8 +1988,10 @@ class ConfirmationRules(Case):
         flipped["claims"][0]["status"] = "flag"
         self.assertEqual([u["field"] for u in og.confirm_full(flipped, full)["unresolved"]], ["claim_statuses"])
         fewer = copy.deepcopy(delta)
-        fewer["captions_covered"] = []
-        self.assertEqual([u["field"] for u in og.confirm_full(fewer, full)["unresolved"]], ["captions_covered"])
+        fewer["captions_covered"] = []  # quote-choice detail: reported, not compared (story 3.3, req 1)
+        out = og.confirm_full(fewer, full)
+        self.assertTrue(out["confirmed"])
+        self.assertEqual([i["field"] for i in out["informational_differences"]], ["captions_covered"])
         other = copy.deepcopy(delta)
         other["binding"]["decisions_sha256"] = "0" * 64
         self.assertEqual([u["field"] for u in og.confirm_full(other, full)["unresolved"]], ["binding"])
@@ -2230,8 +2236,7 @@ class FourthReviewSurvivors(Case):
         self.put_base()
         delta, full = self.gate(final=False), self.gate()
         self.assertTrue(og.confirm_full(delta, full)["confirmed"])
-        for field, change in (("gaps", lambda g: g["gaps"].update(pending=["00:09:00-00:09:01"])),
-                              ("gaps", lambda g: g["gaps"].update(computed=["00:09:00-00:09:01"])),
+        for field, change in (("undecided_ranges", lambda g: g["gaps"].update(pending=["00:09:00-00:09:01"])),
                               ("owner_asserted", lambda g: g["owner_asserted"].pop()),
                               ("coverage_complete", lambda g: g.update(coverage_complete=not g["coverage_complete"]))):
             changed = copy.deepcopy(delta)

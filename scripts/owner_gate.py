@@ -30,6 +30,7 @@ import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 
+from fidelity import extract_claims as fidelity_claims  # noqa: F401  (used by draft_omissions)
 from fidelity import (RANGE, TIMESTAMP_LINE, evidence_timestamp_matches, in_section_window,
                       resolve_quote, squash, stamp, to_seconds)
 
@@ -37,7 +38,7 @@ LEDGER_NAME = "annotations.json"
 DECISIONS_NAME = "omissions-decided.json"
 AMENDMENT_NAME = "criterion2-amendment.json"
 SEGMENT_RULE = "per-caption"
-RULES_VERSION = "owner-gate-3"
+RULES_VERSION = "owner-gate-4"
 # Contradiction prompt size limit in characters, per model (D4). The whole transcript must fit; an unlisted model
 # gets the conservative default. The owner sets these from the model's real context window.
 # The contradiction model is pinned by its exact ID, never an alias (an alias can move without changing the rules
@@ -46,7 +47,14 @@ CONTRADICTION_MODEL = "claude-sonnet-5-5"
 PROMPT_LIMITS = {"gpt-6.1-sol": 400_000, "sonnet": 400_000, CONTRADICTION_MODEL: 400_000}
 DEFAULT_PROMPT_LIMIT = 150_000
 BASES = {"audio-confirmed", "approved-paraphrase"}
-DISPOSITIONS = {"covered", "accepted-omitted", "to-add"}
+DISPOSITIONS = {"covered", "accepted-omitted", "to-add", "summarised-by"}
+# Limits confirmed by the owner (2026-12-08). A passed claim's verified evidence covers the captions inside its time
+# span, but no more than WINDOW_LIMIT_SECONDS per evidence item; a decided range is at most MAX_DECIDED_SECONDS long.
+WINDOW_LIMIT_SECONDS = 60
+MAX_DECIDED_SECONDS = 300
+# A claim holding one of these markers says the owner or a reviewer corrected it, so it needs a ledger entry. The
+# list is configurable: apply()/preflight() take `owner_markers`.
+OWNER_MARKERS = ("theo chủ sở hữu", "xác nhận của người duyệt", "người duyệt xác nhận")
 PROVISIONAL = "provisional "
 UNRESOLVED = "unresolved"
 UNCONFIRMED = "unconfirmed"
@@ -239,13 +247,44 @@ def _row_words(evidence, segments):
     return {sid: sorted(words[sid]) for sid in segments if sid in words}
 
 
-def covered_captions(segments, mapping):
-    """Ids of captions whose words are ALL covered by the union of verified quotes (across quotes and claims)."""
-    words = {}
+def window_segments(evidence, segments, passed, limit=None):
+    """Ids of the captions that lie wholly inside the time span of a PASSED claim's verified, in-window evidence.
+    Each evidence item spans at most `limit` seconds from its start (the rest stays a gap); the spans of one claim
+    are merged. A claim that did not pass, and an owner-asserted claim (no evidence rows), cover nothing this way."""
+    if not passed:
+        return []
+    limit = WINDOW_LIMIT_SECONDS if limit is None else limit
+    spans = []
+    for ev in evidence:
+        interval = _evidence_interval(ev.get("timestamp")) if ev.get("counted") and ev.get("segments") else None  # a quote matching no whole word is no evidence
+        if interval:
+            spans.append((interval[0], min(interval[1], interval[0] + limit)))
+    spans = merge(spans)
+    return [sid for sid, seg in segments.items()
+            if any(a <= seg["start"] and seg["end"] <= b for a, b in spans)]
+
+
+def coverage_basis(segments, mapping):
+    """{caption id: "quote" | "time-window"} for every covered caption: "quote" when the union of verified quotes
+    holds all its words, otherwise "time-window" when a passed claim's evidence span holds it and no verified quote
+    touches the caption in part."""
+    words, windowed = {}, set()
     for row in mapping:
         for sid, idx in (row.get("covered_words") or {}).items():
             words.setdefault(sid, set()).update(idx)
-    return [sid for sid, seg in segments.items() if seg["words"] and words.get(sid, set()) >= set(range(seg["words"]))]
+        windowed.update(row.get("window") or [])
+    out = {}
+    for sid, seg in segments.items():
+        if seg["words"] and words.get(sid, set()) >= set(range(seg["words"])):
+            out[sid] = "quote"
+        elif sid in windowed and not words.get(sid):
+            out[sid] = "time-window"  # never rescues a caption a verified quote holds only in part (story 3.2, E4)
+    return out
+
+
+def covered_captions(segments, mapping):
+    """Ids of captions covered by the union of verified quotes (all its words) or by a passed claim's time window."""
+    return list(coverage_basis(segments, mapping))
 
 
 def partly_covered(segments, mapping, transcript):
@@ -293,7 +332,7 @@ def _pairs(evidence):
     return sorted((str(e.get("timestamp")), str(e.get("quote"))) for e in evidence if isinstance(e, dict))
 
 
-def _reusable_row(base, claim, tn, index, asserted, fresh):
+def _reusable_row(base, claim, tn, index, asserted, fresh, segments=None, passed=False):
     """A baseline mapping row is reused only when it re-verifies against the current transcript AND agrees with
     the fresh ordinary evidence of this run (a cached mapping never overrules what the review found now)."""
     if not isinstance(base, dict) or base.get("claim_hash") != claim_hash(claim) or bool(base.get("note")) != asserted:
@@ -308,7 +347,8 @@ def _reusable_row(base, claim, tn, index, asserted, fresh):
     except AttributeError:
         return False
     return (again == evidence and sorted({sid for ev in again for sid in ev["segments"]}) == sorted(base.get("segments", []))
-            and _row_words(again, index.size) == base.get("covered_words"))
+            and _row_words(again, index.size) == base.get("covered_words")
+            and (segments is None or window_segments(again, segments, passed) == base.get("window", [])))
 
 
 def claim_mapping(claims, aggregated, transcript, segments, asserted_ids=(), reusable=None):
@@ -323,7 +363,8 @@ def claim_mapping(claims, aggregated, transcript, segments, asserted_ids=(), reu
     for claim in claims:
         fresh = (by_id.get(claim["id"]) or {}).get("evidence", [])
         base = (reusable or {}).get(claim["id"])
-        if base is not None and _reusable_row(base, claim, tn, index, claim["id"] in asserted_ids, fresh):
+        passed = (by_id.get(claim["id"]) or {}).get("status") == "pass"
+        if base is not None and _reusable_row(base, claim, tn, index, claim["id"] in asserted_ids, fresh, segments, passed):
             rows.append({**copy.deepcopy(base), "claim_id": claim["id"], "reused": True})
             continue
         row = {"claim_id": claim["id"], "claim_hash": claim_hash(claim), "section": claim["section"],
@@ -339,6 +380,7 @@ def claim_mapping(claims, aggregated, transcript, segments, asserted_ids=(), reu
                 row["segments"] += one["segments"]
         row["segments"] = [sid for sid in segments if sid in set(row["segments"])]
         row["covered_words"] = _row_words(row["evidence"], segments)
+        row["window"] = window_segments(row["evidence"], segments, passed)
         rows.append(row)
     return rows
 
@@ -695,6 +737,9 @@ def validate_decisions(data, segments):
         rng = parse_range(d.get("range"))
         if rng is None or "-" not in str(d.get("range")):
             problems.append("range must be HH:MM:SS-HH:MM:SS")
+        elif rng[1] - rng[0] > MAX_DECIDED_SECONDS:
+            problems.append(f"range is {rng[1] - rng[0]} s long, over the {MAX_DECIDED_SECONDS} s maximum; "
+                            "split it into shorter ranges")
         if d.get("disposition") not in DISPOSITIONS:
             problems.append(f"disposition must be one of {sorted(DISPOSITIONS)}")
         for key in ("source", "rationale"):
@@ -702,6 +747,14 @@ def validate_decisions(data, segments):
                 problems.append(f"missing {key} (a non-empty string)")
         if not is_calendar_date(d.get("date")):
             problems.append("missing or invalid date (a calendar date, YYYY-MM-DD)")
+        if d.get("disposition") == "summarised-by":
+            names, hashes = d.get("claims"), d.get("claim_hashes")
+            if (not isinstance(names, list) or not names
+                    or any(not isinstance(n, str) or not n.strip() for n in names) or len(set(names)) != len(names)):
+                problems.append("summarised-by needs claims (a non-empty list of distinct claim IDs)")
+            elif (not isinstance(hashes, dict) or set(hashes) != set(names)
+                  or any(not re.fullmatch(r"[0-9a-f]{64}", str(h)) for h in hashes.values())):
+                problems.append("summarised-by needs claim_hashes: the SHA-256 of the text of every named claim")
         ev = d.get("evidence")
         if not isinstance(ev, dict) or not isinstance(ev.get("segments"), dict) or not ev["segments"]:
             problems.append("missing transcript evidence (evidence.segments: {segment id: sha256})")
@@ -728,14 +781,36 @@ def validate_decisions(data, segments):
     return decisions
 
 
+def check_summarised_by(decisions, gate_claims):
+    """A `summarised-by` decision stands only while every claim it names exists, its text hash is unchanged and it is
+    not failing. Otherwise the gate blocks and names the decision (the owner re-decides; nothing is dropped)."""
+    by_id = {c["id"]: c for c in gate_claims}
+    errors = []
+    for d in decisions:
+        if d["disposition"] != "summarised-by":
+            continue
+        for cid in d["claims"]:
+            claim = by_id.get(cid)
+            if claim is None:
+                errors.append({"ref": d["id"], "error": f"summarised-by names claim {cid}, which does not exist"})
+            elif claim_hash(claim) != d["claim_hashes"][cid]:
+                errors.append({"ref": d["id"], "error": f"summarised-by names claim {cid}, whose text changed since "
+                                                        "the decision (its text hash differs)"})
+            elif claim["status"] not in ("pass", "owner_asserted"):
+                errors.append({"ref": d["id"], "error": f"summarised-by names claim {cid}, which is failing "
+                                                        f"(status {claim['status']})"})
+    if errors:
+        raise OwnerGateError(errors)
+
+
 def reconcile(gaps, decisions, content=None):
     """Match computed gaps to decisions by time overlap only (never topic or claim ID).
     `content(lo, hi)` returns the caption lines of a range so decided gaps can be read."""
     content = content or (lambda lo, hi: [])
     report = {"pending": [], "decided": [], "unmatched": [], "conflicts": [], "to_add": [],
               "covered_without_mapping": [], "changed_evidence": [], "unused_decisions": [],
-              "accepted_ranges": []}
-    used, stale_reported, accepted_all = set(), set(), []
+              "accepted_ranges": [], "summarised": [], "summarised_ranges": []}
+    used, stale_reported, accepted_all, summarised_all = set(), set(), [], []
     for gap in gaps:
         g = [gap]
         live, stale = [], []
@@ -758,10 +833,12 @@ def reconcile(gaps, decisions, content=None):
                     report["conflicts"].append({"range": fmt(both), "decisions": [d1["id"], d2["id"]],
                                                 "dispositions": [d1["disposition"], d2["disposition"]]})
         accepted = subtract(by["accepted-omitted"], conflict)
+        summarised = subtract(by["summarised-by"], conflict)
         accepted_all += accepted
+        summarised_all += summarised
         touched = merge([r for _, p in live for r in p])
         unmatched = subtract(g, touched + merge([r for _, p in stale for r in p]))
-        pending = subtract(g, accepted)
+        pending = subtract(g, accepted + summarised)
         if by["to-add"]:
             report["to_add"].append({"range": fmt(by["to-add"]), "note": "blocks until coverage is verified"})
         if by["covered"]:
@@ -776,12 +853,18 @@ def reconcile(gaps, decisions, content=None):
                 report["decided"].append({"decision": d["id"], "range": fmt(shown),
                                           "source": d["source"], "rationale": d["rationale"], "date": d["date"],
                                           "content": [line for a, b in shown for line in content(a, b)]})
+            if d["disposition"] == "summarised-by" and (shown := intersect(part, summarised)):
+                report["summarised"].append({"decision": d["id"], "range": fmt(shown), "claims": d["claims"],
+                                             "claim_hashes": d["claim_hashes"], "source": d["source"],
+                                             "rationale": d["rationale"], "date": d["date"],
+                                             "content": [line for a, b in shown for line in content(a, b)]})
     for d in decisions:
         if not d["evidence_current"] and d["id"] not in stale_reported:
             report["changed_evidence"].append({"decision": d["id"], "range": fmt([d["interval"]]),
                                                 "note": "transcript evidence changed since the decision; not applied"})
     report["unused_decisions"] = sorted(d["id"] for d in decisions if d["id"] not in used and d["evidence_current"])
     report["accepted_ranges"] = fmt(merge(accepted_all))  # distinct omitted ranges, not decision-gap pairs
+    report["summarised_ranges"] = fmt(merge(summarised_all))  # covered by named claims; never an accepted omission
     report["blocking"] = bool(report["pending"] or report["changed_evidence"])  # unused current decisions are listed, not blocking (owner, 2026-11-28)
     return report
 
@@ -836,6 +919,7 @@ def build_record(claims, mapping, segments, entries, cache, summary_sha, transcr
     for c, ident in zip(claims, claim_rows(claims)):
         row = by_claim[c["id"]]
         rows.append({**ident, "segments": row["segments"], "covered_words": row["covered_words"],
+                     "window": row.get("window", []),
                      "mapping": {k: v for k, v in row.items() if k != "reused"}})
     return {"version": 1, "rules_hash": rules, "summary_sha256": summary_sha, "transcript_sha256": transcript_sha,
             "ledger_sha256": ledger_sha, "claims": rows, "segments": {k: v["sha256"] for k, v in segments.items()},
@@ -864,11 +948,14 @@ def plan_delta(baseline, current):
                 left.append(row)
                 continue
             previous.remove(same)
-            if same.get("segments") != row["segments"] or same.get("covered_words") != row.get("covered_words"):
+            if (same.get("segments") != row["segments"] or same.get("covered_words") != row.get("covered_words")
+                    or same.get("window", []) != row.get("window", [])):
                 plan["remapped"].append({"hash": h, "at": [row["section"], row["ordinal"]],
                                          "from": same.get("segments"), "to": row["segments"]})
                 touched.update(same.get("segments") or [])
+                touched.update(same.get("window") or [])
                 touched.update(row["segments"])
+                touched.update(row.get("window") or [])
             else:
                 plan["reused_claims"] += 1
         for row in left:
@@ -915,53 +1002,141 @@ def _inputs(gate):
     return {k: binding.get(k) for k in INPUT_KEYS}
 
 
+def _overlap_equal(xs, ys):
+    """True when two lists of time ranges ("HH:MM:SS-HH:MM:SS", or None) match by time overlap in both directions:
+    every range of each list overlaps some range of the other. Only the place in the transcript is compared."""
+    def hit(a, b):
+        ra, rb = parse_range(a) if isinstance(a, str) else None, parse_range(b) if isinstance(b, str) else None
+        if ra is None or rb is None:
+            return a == b
+        return ra[0] < rb[1] and rb[0] < ra[1]
+    return (all(any(hit(x, y) for y in ys) for x in xs) and all(any(hit(y, x) for x in xs) for y in ys))
+
+
+def _undecided(gate):
+    """What is still undecided after the owner's decisions: pending, conflicting, to-add and changed-evidence ranges."""
+    gaps = gate.get("gaps") or {}
+    return {"pending": gaps.get("pending"),
+            "conflicts": [c.get("range") for c in gaps.get("conflicts") or []],
+            "to_add": [c.get("range") for c in gaps.get("to_add") or []],
+            "changed_evidence": [c.get("range") for c in gaps.get("changed_evidence") or []]}
+
+
+def _claim_by_id(gate):
+    return {c.get("id"): c for c in gate.get("claims", []) if isinstance(c, dict)}
+
+
+OWNER_CHOICES = ("fix", "annotate", "accept")
+
+
+def owner_decisions_needed(*runs):
+    """The owner-decision list over one or two named runs [(name, gate)]: every claim that is not owner-asserted and
+    whose transcript match fails in any run, or on whose status the runs disagree, and every owner-asserted claim
+    whose contradiction the owner has not reviewed. The choices: fix (change the summary), annotate (a dated ledger
+    entry) or accept (a dated ledger entry; owner decision 2026-12-08)."""
+    maps = [(name, _claim_by_id(g)) for name, g in runs]
+    out = []
+    for cid in sorted({cid for _, m in maps for cid in m}):
+        rows = [(name, m[cid]) for name, m in maps if cid in m]
+        statuses = {name: row.get("status") for name, row in rows}
+        failing = [n for n, row in rows if row.get("status") not in ("pass", "owner_asserted")]
+        disagree = len(set(statuses.values())) > 1 or len(rows) != len(maps)
+        if not failing and not disagree:
+            continue
+        shown = next(row for name, row in rows if name in failing) if failing else rows[0][1]
+        contradicted = any(row.get("ledger_ref") and row.get("status") == "fail" for _, row in rows)
+        out.append({"claim_id": cid, "claim_hash": claim_hash(shown), "claim": shown.get("claim"),
+                    "statuses": statuses,
+                    "reason": ("owner-asserted claim contradicted by the transcript and not reviewed in the ledger"
+                               if contradicted else "the runs disagree on this claim" if disagree
+                               else "transcript match fails"),
+                    "findings": [i.get("finding") for i in (shown.get("issues") or [])[:3] if isinstance(i, dict)],
+                    "choices": list(OWNER_CHOICES)})
+    return out
+
+
+def _informational(delta_gate, full_gate):
+    """What differs only because the model chose other quotes: reported, never compared."""
+    out = []
+    a, b = _claim_by_id(delta_gate), _claim_by_id(full_gate)
+    wording = sorted(cid for cid in a.keys() & b.keys()
+                     if _pairs(a[cid].get("evidence") or []) != _pairs(b[cid].get("evidence") or []))
+    if wording:
+        out.append({"field": "evidence_wording", "claims": wording})
+    ca, cb = delta_gate.get("captions_covered") or [], full_gate.get("captions_covered") or []
+    if ca != cb:
+        out.append({"field": "captions_covered", "only_in_provisional": sorted(set(ca) - set(cb)),
+                    "only_in_final": sorted(set(cb) - set(ca))})
+    ga, gb = (delta_gate.get("gaps") or {}).get("computed"), (full_gate.get("gaps") or {}).get("computed")
+    if ga != gb:
+        out.append({"field": "computed_gaps", "provisional_ranges": len(ga or []), "final_ranges": len(gb or [])})
+    return out
+
+
 def confirm_full(delta_gate, full_gate):
-    """Compare the last provisional result with a full run (no reuse) over the same snapshot. What is compared is
-    the RESULT (verdict, coverage, gaps, each claim's status, captions covered, owner-asserted claims, overrides),
-    never the model's wording of its evidence. Disagreement is reported as unresolved, never overwritten. The full
-    run stays bound to its own review inputs; only the four input hashes must match."""
+    """Compare the last provisional result with a full run (no reuse) over the same snapshot (owner decision
+    2026-12-08). The runs are bound to the same summary, transcript, ledger and decisions SHA-256 and every claim was
+    compared with the transcript in both. These must agree exactly: plain verdict, coverage_complete, each claim's
+    status, owner-asserted claims, overrides, material concerns and model omissions (by time overlap), and the
+    ranges still undecided. What depends only on the model's choice of quotes (evidence wording, caption IDs inside
+    ranges both runs cover) is reported as informational_differences and never compared. A disagreement reads
+    unresolved; the claims that fail or on which the runs disagree are listed for the owner and the result confirms
+    only when that list is empty. The full run stays bound to its own review inputs."""
     if full_gate.get("delta") is not None:
         raise ValueError("full confirmation must run without delta reuse")
     diffs = []
+
+    def differ(field, a, b):
+        diffs.append({"field": field, "delta": a, "full": b})
+
     # The delta's verdict carries a "provisional " label by design; compare the verdicts themselves.
     if plain_verdict(delta_gate.get("verdict")) != plain_verdict(full_gate.get("verdict")):
-        diffs.append({"field": "verdict", "delta": delta_gate.get("verdict"), "full": full_gate.get("verdict")})
+        differ("verdict", delta_gate.get("verdict"), full_gate.get("verdict"))
     if delta_gate.get("coverage_complete") != full_gate.get("coverage_complete"):
-        diffs.append({"field": "coverage_complete", "delta": delta_gate.get("coverage_complete"),
-                      "full": full_gate.get("coverage_complete")})
+        differ("coverage_complete", delta_gate.get("coverage_complete"), full_gate.get("coverage_complete"))
     asserted = lambda g: [(r["claim_id"], r["ledger_ref"]) for r in g.get("owner_asserted", [])]  # noqa: E731
     if asserted(delta_gate) != asserted(full_gate):
-        diffs.append({"field": "owner_asserted", "delta": asserted(delta_gate), "full": asserted(full_gate)})
+        differ("owner_asserted", asserted(delta_gate), asserted(full_gate))
     overrides = lambda g: [_override_key(r) for r in g.get("overrides", [])]  # noqa: E731
     if overrides(delta_gate) != overrides(full_gate):
-        diffs.append({"field": "overrides", "delta": overrides(delta_gate), "full": overrides(full_gate)})
-    gaps = lambda g: {k: (g.get("gaps") or {}).get(k) for k in ("computed", "pending")}  # noqa: E731
-    if gaps(delta_gate) != gaps(full_gate):
-        diffs.append({"field": "gaps", "delta": gaps(delta_gate), "full": gaps(full_gate)})
-    statuses = lambda g: {c.get("id"): c.get("status") for c in g.get("claims", [])}  # noqa: E731
+        differ("overrides", overrides(delta_gate), overrides(full_gate))
+    material = lambda g: [c.get("timestamp") for c in g.get("concerns") or [] if c.get("severity") == "material"]  # noqa: E731
+    if not _overlap_equal(material(delta_gate), material(full_gate)):
+        differ("material_concerns", material(delta_gate), material(full_gate))
+    omissions = lambda g: [o.get("timestamp") for o in (g.get("model_coverage") or {}).get("omissions") or []]  # noqa: E731
+    if not _overlap_equal(omissions(delta_gate), omissions(full_gate)):
+        differ("model_omissions", omissions(delta_gate), omissions(full_gate))
+    if _undecided(delta_gate) != _undecided(full_gate):
+        differ("undecided_ranges", _undecided(delta_gate), _undecided(full_gate))
+    statuses = lambda g: {cid: c.get("status") for cid, c in _claim_by_id(g).items()}  # noqa: E731
     if statuses(delta_gate) != statuses(full_gate):
-        diffs.append({"field": "claim_statuses", "delta": statuses(delta_gate), "full": statuses(full_gate)})
-    if delta_gate.get("captions_covered") != full_gate.get("captions_covered"):
-        diffs.append({"field": "captions_covered", "delta": delta_gate.get("captions_covered"),
-                      "full": full_gate.get("captions_covered")})
+        differ("claim_statuses", statuses(delta_gate), statuses(full_gate))
     binding = full_gate["binding"]
     if _inputs(delta_gate) != _inputs(full_gate):
-        diffs.append({"field": "binding", "delta": _inputs(delta_gate), "full": _inputs(full_gate)})
-    return {"mode": "full-confirmation", "confirmed": not diffs, "unresolved": diffs, "binding": binding}
+        differ("binding", _inputs(delta_gate), _inputs(full_gate))
+    needed = owner_decisions_needed(("provisional", delta_gate), ("final", full_gate))
+    return {"mode": "full-confirmation", "confirmed": not diffs and not needed, "unresolved": diffs,
+            "informational_differences": _informational(delta_gate, full_gate),
+            "owner_decisions_needed": needed, "binding": binding}
 
 
 def finalize(full_gate, previous_gate):
     """Mark a full run as the final one and compare it with the last provisional result (E5). A final run stands only
     when a provisional run bound to the same four input hashes agrees with it. With no such provisional run it reads
     `unconfirmed` (not publishable); when the two disagree it reads `unresolved`; and a final run can never clear an
-    `unresolved` result bound to the same inputs."""
+    `unresolved` result bound to the same inputs (a new pair, authorised by the owner, does; see apply). Claims that
+    fail the transcript match, or on which the runs disagree, are listed in `owner_decisions_needed` and the result
+    does not confirm until that list is empty."""
     full_gate["final"] = True
     full_gate["confirmation"] = None
     prior = previous_gate if isinstance(previous_gate, dict) else None
     bound = prior is not None and _inputs(prior) == _inputs(full_gate)
     if bound and prior.get("provisional"):
         full_gate["confirmation"] = confirm_full(prior, full_gate)
-        if not full_gate["confirmation"]["confirmed"]:
+        full_gate["owner_decisions_needed"] = full_gate["confirmation"]["owner_decisions_needed"]
+        if prior.get("supersedes"):
+            full_gate["supersedes"] = prior["supersedes"]  # the fresh pair keeps what it replaced on record
+        if full_gate["confirmation"]["unresolved"]:
             full_gate["verdict"] = UNRESOLVED
             full_gate["unresolved"] = full_gate["confirmation"]["unresolved"]
     elif bound and prior.get("verdict") == UNRESOLVED:
@@ -969,7 +1144,8 @@ def finalize(full_gate, previous_gate):
         full_gate["unresolved"] = prior.get("unresolved") or []
         full_gate["confirmation_note"] = ("an unresolved result is not cleared by another final run, and a provisional "
                                           "run is skipped while it stands; only a change to an input (summary, "
-                                          "transcript, ledger or decisions) or to the review rules clears it")
+                                          "transcript, ledger or decisions), a change to the review rules, or a new "
+                                          "pair the owner authorises (--new-pair on the provisional run) clears it")
     else:
         full_gate["unconfirmed_verdict"] = full_gate["verdict"]
         full_gate["verdict"] = UNCONFIRMED
@@ -988,7 +1164,7 @@ def _has_coverage_evidence(name, result):
     gaps = result.get("gaps") or {}
     if name == "omissions-decided.json":
         # A bare file hash proves nothing: the decisions must have been applied to gaps that now all stand decided.
-        return (bool(result.get("decisions_sha256")) and bool(gaps.get("decided"))
+        return (bool(result.get("decisions_sha256")) and bool(gaps.get("decided") or gaps.get("summarised"))
                 and not any(gaps.get(k) for k in ("pending", "unmatched", "conflicts", "changed_evidence")))
     if name == "segment-mapping":
         return bool(result.get("mapping")) and result.get("segment_coverage_complete") is True
@@ -1184,6 +1360,7 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
     partly = partly_covered(segments, mapping, transcript)
     recon = reconcile(gaps, decisions, lambda lo, hi: captions_in(transcript, lo, hi))
     recon["content"] = {r: captions_in(transcript, *parse_range(r)) for r in fmt(gaps)}
+    basis = coverage_basis(segments, mapping)
     # Claims: owner-asserted are labelled, never transcript-supported pass; contradictions fail with evidence.
     gate_claims = []
     for c in aggregated:
@@ -1199,6 +1376,7 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
                  "issues": [{"finding": "contradicted by the transcript", **e} for e in hit["evidence"]]
                  + [{"finding": hit["note"]}]}
         gate_claims.append(c)
+    check_summarised_by(decisions, gate_claims)
     seen = model_audit.get("candidates_seen")
     model_audit = {"coverage_complete": bool(model_audit["coverage_complete"]),
                    "omissions": list(model_audit.get("omissions", [])),
@@ -1236,7 +1414,8 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
         "owner_asserted": asserted, "overrides": overrides, "contradictions": contradictions,
         "segments": list(segments.values()), "mapping": mapping,
         "gaps": {"computed": fmt(gaps), "partly_covered": partly, **recon},
-        "captions_covered": covered_captions(segments, mapping),
+        "captions_covered": list(basis), "coverage_basis": basis,
+        "concerns": concerns, "owner_decisions_needed": owner_decisions_needed(("run", {"claims": gate_claims})),
         "caveats": _caveats(recon, partial, overrides, model_audit, delta, transcript, partly,
                             _asserted_defects(asserted, ordinary_findings)),
         "limit_note": None if final else PROVISIONAL_LIMIT_NOTE,
@@ -1249,19 +1428,58 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
     }
 
 
+def preflight(video_dir, summary_bytes, transcript_bytes, claims, owner_markers=None):
+    """Catch, before any paid model call, a claim that says the owner or a reviewer corrected it but has no ledger
+    entry (an unledgered note fails run after run). Does nothing when the owner gate is not engaged. Raises
+    OwnerGateError naming each such claim and its marker, and any defect of the ledger itself."""
+    video_dir = Path(video_dir)
+    if not engaged(video_dir):
+        return
+    markers = OWNER_MARKERS if owner_markers is None else owner_markers
+    entries, errors = [], []
+    ledger = video_dir / LEDGER_NAME
+    if ledger.is_file():
+        entries, errors = validate_ledger(load_json(ledger, "ledger"), summary_bytes, transcript_bytes, claims)
+    ledgered = {item["claim"]["id"] for item in entries}
+    for claim in claims:
+        text = norm(claim["claim"]).casefold()
+        marker = next((m for m in markers if norm(m).casefold() in text), None)
+        if marker is not None and claim["id"] not in ledgered:
+            errors.append({"ref": claim["id"], "error": (
+                f"the claim holds the owner marker {marker!r} but has no ledger entry; add an annotations.json entry "
+                "for it, or reword the claim, before any model call")})
+    if errors:
+        raise OwnerGateError(errors)
+
+
 def apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns, model_audit, ordinary_verdict_fn,
           checker=None, previous_gate=None, review_rules="", repo_root=None, ordinary_findings=None, final=False,
-          transcript_bytes=None):
+          transcript_bytes=None, new_pair=False):
     """Single entry point for review_summaries.py. Returns None when the video has no ledger and no
     decisions (the existing path stays untouched). `previous_gate` is the owner_gate block of the stored review:
     its record is the baseline of a provisional run (D3: trusted as committed; git history records edits); a final
-    run reuses nothing and is compared with it, disagreement reading `unresolved`."""
+    run reuses nothing and is compared with it, disagreement reading `unresolved`. `new_pair` is the owner's
+    authority to start a fresh pair over an `unresolved` result on unchanged inputs: the provisional run reuses
+    nothing, and its gate records what it supersedes (the old verdict, list and the SHA-256 of the old review.md)."""
+    if new_pair and final:
+        raise OwnerGateError([{"ref": "run", "error": "a new pair starts with a provisional run; --new-pair cannot "
+                                                      "be combined with --final"}])
     if not engaged(video_dir):
         return None
-    baseline = None if final or not isinstance(previous_gate, dict) else previous_gate.get("record")
+    superseded = new_pair and isinstance(previous_gate, dict) and previous_gate.get("verdict") == UNRESOLVED
+    baseline = (None if final or superseded or not isinstance(previous_gate, dict)
+                else previous_gate.get("record"))
     gate = evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns, model_audit,
                     ordinary_verdict_fn, checker, baseline, review_rules, repo_root, ordinary_findings, final,
                     transcript_bytes)
+    if superseded and _inputs(previous_gate) == _inputs(gate):
+        try:
+            old_review = sha256_bytes((Path(video_dir) / "review.md").read_bytes())
+        except OSError:
+            old_review = None
+        gate["supersedes"] = {"verdict": UNRESOLVED, "unresolved": previous_gate.get("unresolved") or [],
+                              "owner_decisions_needed": previous_gate.get("owner_decisions_needed") or [],
+                              "review_sha256": old_review, "binding": _inputs(previous_gate)}
     return finalize(gate, previous_gate) if final else gate
 
 
@@ -1274,7 +1492,7 @@ def previous_gate(video_dir):
     return gate if isinstance(gate, dict) else None
 
 
-def current_review(video_dir, review_rules, checker, final=False):
+def current_review(video_dir, review_rules, checker, final=False, new_pair=False):
     """Return the stored review when it is an owner-gate review bound to the current summary, transcript, ledger,
     decisions and review rules, else None. Checked BEFORE any plain-pass shortcut whenever a ledger or decisions
     file exists, so a new, changed or malformed sidecar is never skipped. queue_state does not count a qualified
@@ -1298,6 +1516,8 @@ def current_review(video_dir, review_rules, checker, final=False):
             return None
         if not final and gate.get("verdict") == UNCONFIRMED:
             return None  # an unconfirmed final run waits for a provisional run to compare with
+        if new_pair and not final and gate.get("verdict") == UNRESOLVED:
+            return None  # the owner authorised a fresh pair: the unresolved result is not skipped
         return data
     except (OSError, ValueError, AttributeError, TypeError):
         return None

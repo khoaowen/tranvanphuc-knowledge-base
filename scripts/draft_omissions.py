@@ -18,6 +18,55 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import owner_gate  # noqa: E402
 
 
+def group_ranges(pending, segments, limit=None):
+    """Group adjacent pending ranges into ranges of at most `limit` seconds (owner_gate.MAX_DECIDED_SECONDS). A group
+    spans from its first start to its last end; a single range over the limit is cut at caption boundaries.
+    Returns [(start, end)] half-open, in order."""
+    limit = owner_gate.MAX_DECIDED_SECONDS if limit is None else limit
+    pieces = []
+    for text in pending:
+        interval = owner_gate.parse_range(text)
+        if interval is None:
+            raise ValueError(f"cannot read the pending range {text!r}")
+        inside = sorted((s["start"], s["end"]) for s in segments.values()
+                        if s["start"] < interval[1] and interval[0] < s["end"])
+        if interval[1] - interval[0] <= limit or not inside:
+            pieces.append(interval)
+            continue
+        lo = hi = None
+        for a, b in inside:
+            if lo is not None and b - lo > limit:
+                pieces.append((lo, hi))
+                lo = None
+            lo = a if lo is None else lo
+            hi = b
+        pieces.append((lo, hi))
+    groups = []
+    for a, b in sorted(pieces):
+        if groups and b - groups[-1][0] <= limit:
+            groups[-1] = (groups[-1][0], max(groups[-1][1], b))
+        else:
+            groups.append((a, b))
+    return groups
+
+
+def candidates(video_dir, interval, review):
+    """`summarised-by` candidates: claims whose section holds the range and that did not fail in the stored review.
+    Only a suggestion; the disposition stays empty and the owner decides."""
+    try:
+        claims = owner_gate.fidelity_claims((Path(video_dir) / "summary.md").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    status = {c.get("id"): c.get("status") for c in review.get("claims", []) if isinstance(c, dict)}
+    out = []
+    for c in claims:
+        start, end = c.get("section_start"), c.get("section_end")
+        if (start is not None and start <= interval[0] and (end is None or interval[1] <= end)
+                and status.get(c["id"]) in ("pass", "owner_asserted")):
+            out.append({"claim_id": c["id"], "claim_hash": owner_gate.claim_hash(c), "section": c["section"]})
+    return out
+
+
 def draft(video_dir):
     """Return (exit code, message). Writes the draft only when the decisions file does not exist yet."""
     video_dir = Path(video_dir)
@@ -39,15 +88,18 @@ def draft(video_dir):
     transcript = transcript_bytes.decode("utf-8")
     segments = owner_gate.segment_inventory(transcript)
     entries = []
-    for number, text in enumerate(pending, 1):
-        interval = owner_gate.parse_range(text)
-        if interval is None:
-            return 1, f"cannot read the pending range {text!r}"
+    try:
+        groups = group_ranges(pending, segments)
+    except ValueError as exc:
+        return 1, str(exc)
+    for number, interval in enumerate(groups, 1):
+        text = owner_gate.fmt([interval])[0]
         inside = [s for s in segments.values() if s["start"] < interval[1] and interval[0] < s["end"]]
         entries.append({
             "id": f"draft-{number:03d}", "range": text, "disposition": "", "source": "", "rationale": "", "date": "",
             "evidence": {"segments": {s["id"]: s["sha256"] for s in inside}},
             "captions": owner_gate.captions_in(transcript, *interval),
+            "summarised_by_candidates": candidates(video_dir, interval, review),
         })
     if not entries:
         return 0, "no uncovered range; nothing written"

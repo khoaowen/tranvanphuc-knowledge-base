@@ -15,11 +15,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fidelity  # noqa: E402
+import owner_gate  # noqa: E402
 
 PENDING = "pending"
 TRANSCRIBED = "transcribed"
 SUMMARIZED = "summarized"
 REVIEW_PASS = "pass"
+RELEASE_NAME = "owner-release.json"
+QUALIFIED = __import__("re").compile(r"pass with (\d+ owner-asserted claims( and \d+ accepted omissions?)?|\d+ accepted omissions?)")
 
 
 def completed_review(video_dir):
@@ -87,16 +90,85 @@ def current_review(video_dir):
         return None
 
 
+def release_publishable(video_dir):
+    """The owner-release path (story 3.3, req 8). True only for a final, confirmed qualified result ("pass with N
+    owner-asserted claims and M accepted omissions") that the owner released in a dated `owner-release.json`
+    naming the summary, transcript, ledger and decisions SHA-256, the exact verdict and every owner-asserted claim
+    (ID and ledger ref). Every hash must match the current files and the stored review. An owner-asserted claim counts
+    on the owner's word whatever its basis, and its transcript support is not checked again (owner decision
+    2026-12-06); every other claim still needs verbatim transcript evidence. A provisional, unconfirmed or
+    unresolved result, a non-empty owner-decision list, a failing claim or a material concern is never released.
+    The plain-pass rule (current_review) is not touched by this function."""
+    video_dir = Path(video_dir)
+    try:
+        release = json.loads((video_dir / RELEASE_NAME).read_text(encoding="utf-8"))
+        review = json.loads((video_dir / "review.md").read_text(encoding="utf-8"))
+        summary, transcript_bytes = (video_dir / "summary.md").read_bytes(), (video_dir / "transcript.md").read_bytes()
+        if not isinstance(release, dict) or not isinstance(review, dict):
+            return False
+        gate = review.get("owner_gate")
+        if not isinstance(gate, dict) or not owner_gate.engaged(video_dir):
+            return False
+        verdict = gate.get("verdict")
+        if (not isinstance(verdict, str) or verdict != review.get("verdict") or not QUALIFIED.fullmatch(verdict)
+                or release.get("verdict") != verdict):
+            return False
+        if (release.get("recorded_by") != "owner" or not owner_gate.is_calendar_date(release.get("recorded_at"))):
+            return False
+        current = owner_gate.input_hashes(video_dir, summary, transcript_bytes)
+        binding = gate.get("binding") or {}
+        for key, value in current.items():
+            if release.get(key) != value or binding.get(key) != value:
+                return False
+        if review.get("summary_sha256") != current["summary_sha256"]:
+            return False
+        confirmation = gate.get("confirmation")
+        if (gate.get("final") is not True or gate.get("provisional") or not isinstance(confirmation, dict)
+                or confirmation.get("confirmed") is not True or gate.get("unresolved")
+                or gate.get("owner_decisions_needed") or confirmation.get("owner_decisions_needed")
+                or gate.get("coverage_complete") is not True or review.get("coverage_complete") is not True):
+            return False
+        if any(c.get("severity") == "material" for c in review.get("concerns") or [] if isinstance(c, dict)):
+            return False
+        expected = fidelity.extract_claims(summary.decode("utf-8"))
+        claims = review.get("claims")
+        if (not isinstance(claims, list) or len(claims) != len(expected)
+                or [(c.get("id"), c.get("claim")) for c in claims] != [(c["id"], c["claim"]) for c in expected]):
+            return False
+        asserted = sorted((c["id"], c.get("ledger_ref")) for c in claims if c.get("status") == "owner_asserted")
+        stored = sorted((r.get("claim_id"), r.get("ledger_ref")) for r in gate.get("owner_asserted") or [])
+        listed = release.get("owner_asserted")
+        if (not isinstance(listed, list) or not asserted or asserted != stored
+                or asserted != sorted((r.get("claim_id"), r.get("ledger_ref")) for r in listed if isinstance(r, dict))
+                or len(listed) != len(asserted)):
+            return False
+        text = transcript_bytes.decode("utf-8")
+        for claim in claims:
+            if claim.get("status") == "owner_asserted":
+                continue  # rests on the owner's word; the contradiction check already ran in the gate
+            if (claim.get("status") != "pass" or claim.get("issues") or not claim.get("evidence")
+                    or any(claim.get(k) is not True for k in ("supported", "attributed", "qualifications_preserved"))):
+                return False
+            for ev in claim["evidence"]:
+                if not fidelity.evidence_timestamp_matches(ev.get("quote"), ev.get("timestamp"), text):
+                    return False
+        return True
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        return False
+
+
 def publishable(video_dir):
-    """Publication requires a passing review of the exact current summary bytes."""
+    """Publication requires a passing review of the exact current summary bytes, or an owner release of a confirmed
+    qualified result (release_publishable)."""
     video_dir = Path(video_dir)
     try:
         summary_hash = __import__("hashlib").sha256((video_dir / "summary.md").read_bytes()).hexdigest()
     except OSError:
         return False
     review = current_review(video_dir)
-    return bool(review and review.get("summary_sha256") == summary_hash
-                and review.get("verdict") == REVIEW_PASS)
+    if review and review.get("summary_sha256") == summary_hash and review.get("verdict") == REVIEW_PASS:
+        return True
+    return release_publishable(video_dir)
 
 
 def video_state(video_dir):
