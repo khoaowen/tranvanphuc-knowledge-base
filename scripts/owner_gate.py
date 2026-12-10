@@ -351,11 +351,12 @@ def _reusable_row(base, claim, tn, index, asserted, fresh, segments=None, passed
             and (segments is None or window_segments(again, segments, passed) == base.get("window", [])))
 
 
-def claim_mapping(claims, aggregated, transcript, segments, asserted_ids=(), reusable=None):
+def claim_mapping(claims, aggregated, transcript, segments, asserted_ids=(), reusable=None, failed_ids=()):
     """Auditable claim-to-caption mapping from summary section timestamps and verified quote ranges.
     Only verbatim, in-window evidence counts and only for the captions it matches; a section timestamp alone
     and an owner annotation never do. `reusable` maps claim id -> baseline row (delta runs); a row is reused
-    only when it re-verifies and agrees with this run's evidence."""
+    only when it re-verifies and agrees with this run's evidence. A claim in `failed_ids` (the contradiction check
+    fails it) keeps its evidence rows on record but covers no caption, by quote or by time window."""
     tn = norm(transcript)
     index = CaptionIndex(tn, segments)
     by_id = {c["id"]: c for c in aggregated}
@@ -363,13 +364,14 @@ def claim_mapping(claims, aggregated, transcript, segments, asserted_ids=(), reu
     for claim in claims:
         fresh = (by_id.get(claim["id"]) or {}).get("evidence", [])
         base = (reusable or {}).get(claim["id"])
-        passed = (by_id.get(claim["id"]) or {}).get("status") == "pass"
-        if base is not None and _reusable_row(base, claim, tn, index, claim["id"] in asserted_ids, fresh, segments, passed):
+        failed = claim["id"] in failed_ids
+        passed = (by_id.get(claim["id"]) or {}).get("status") == "pass" and not failed
+        if base is not None and not failed and _reusable_row(base, claim, tn, index, claim["id"] in asserted_ids, fresh, segments, passed):
             rows.append({**copy.deepcopy(base), "claim_id": claim["id"], "reused": True})
             continue
         row = {"claim_id": claim["id"], "claim_hash": claim_hash(claim), "section": claim["section"],
                "section_start": claim.get("section_start"), "evidence": [], "segments": []}
-        if base is not None:
+        if base is not None and not failed:
             row["baseline_rejected"] = "baseline mapping disagrees with this run's evidence or no longer verifies"
         if claim["id"] in asserted_ids:
             row["note"] = "owner-asserted: annotation is not transcript evidence"
@@ -379,8 +381,10 @@ def claim_mapping(claims, aggregated, transcript, segments, asserted_ids=(), reu
                 row["evidence"].append(one)
                 row["segments"] += one["segments"]
         row["segments"] = [sid for sid in segments if sid in set(row["segments"])]
-        row["covered_words"] = _row_words(row["evidence"], segments)
+        row["covered_words"] = {} if failed else _row_words(row["evidence"], segments)
         row["window"] = window_segments(row["evidence"], segments, passed)
+        if failed:
+            row["coverage_excluded"] = "the contradiction check fails this claim: its evidence covers no caption"
         rows.append(row)
     return rows
 
@@ -1075,7 +1079,8 @@ def _informational(delta_gate, full_gate):
 
 def confirm_full(delta_gate, full_gate):
     """Compare the last provisional result with a full run (no reuse) over the same snapshot (owner decision
-    2026-12-08). The runs are bound to the same summary, transcript, ledger and decisions SHA-256 and every claim was
+    2026-12-08). The runs are bound to the same summary, transcript, ledger and decisions SHA-256 and the same review
+    rules hash (record.rules_hash; a mismatch reads unresolved under `rules_hash`), and every claim was
     compared with the transcript in both. These must agree exactly: plain verdict, coverage_complete, each claim's
     status, owner-asserted claims, overrides, material concerns and model omissions (by time overlap), and the
     ranges still undecided. What depends only on the model's choice of quotes (evidence wording, caption IDs inside
@@ -1114,10 +1119,14 @@ def confirm_full(delta_gate, full_gate):
     binding = full_gate["binding"]
     if _inputs(delta_gate) != _inputs(full_gate):
         differ("binding", _inputs(delta_gate), _inputs(full_gate))
+    # Requirement 1: the same review rules. A missing rules hash on either side is a difference, never skipped.
+    rules = lambda g: (g.get("record") or {}).get("rules_hash")  # noqa: E731
+    if not isinstance(rules(full_gate), str) or rules(delta_gate) != rules(full_gate):
+        differ("rules_hash", rules(delta_gate), rules(full_gate))
     needed = owner_decisions_needed(("provisional", delta_gate), ("final", full_gate))
     return {"mode": "full-confirmation", "confirmed": not diffs and not needed, "unresolved": diffs,
             "informational_differences": _informational(delta_gate, full_gate),
-            "owner_decisions_needed": needed, "binding": binding}
+            "owner_decisions_needed": needed, "binding": binding, "rules_hash": rules(full_gate)}
 
 
 def finalize(full_gate, previous_gate):
@@ -1355,7 +1364,7 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
     failed_ids = {r["claim_id"] for r in contradictions}
     ident = claim_rows(claims)
     reusable = reusable_rows(baseline, ident, claims, transcript_sha, rules)
-    mapping = claim_mapping(claims, aggregated, transcript, segments, asserted_ids, reusable)
+    mapping = claim_mapping(claims, aggregated, transcript, segments, asserted_ids, reusable, failed_ids)
     gaps = computed_gaps(segments, mapping)
     partly = partly_covered(segments, mapping, transcript)
     recon = reconcile(gaps, decisions, lambda lo, hi: captions_in(transcript, lo, hi))
@@ -1420,7 +1429,7 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
                             _asserted_defects(asserted, ordinary_findings)),
         "limit_note": None if final else PROVISIONAL_LIMIT_NOTE,
         "delta": delta, "provisional": not final, "final": final, "record": record,
-        "checker": checker_fingerprint(checker),
+        "checker": checker_fingerprint(checker), "rules_version": RULES_VERSION,
         "binding": {"summary_sha256": summary_sha, "transcript_sha256": transcript_sha,
                     "ledger_sha256": ledger_sha, "decisions_sha256": decisions_sha,
                     "review_inputs_sha256": sha256_json([[c["id"], c["status"], c.get("evidence")] for c in aggregated]

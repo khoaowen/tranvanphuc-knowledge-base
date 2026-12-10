@@ -116,3 +116,52 @@ Implement story 3.3 requirements 1-9 (refined 2026-12-08) in `scripts/owner_gate
 | 8 | release: summary of review unchecked | killed | test_the_stored_review_must_carry_the_same_hashes_and_verdict |
   - Builder choices the owner may veto: flag names `--new-pair` and `--record-dir` (needs `--limit 1`); release record file `owner-release.json` (`recorded_by: owner`, `recorded_at`, the four hashes, `verdict`, `owner_asserted: [{claim_id, ledger_ref}]`); a release record that exists on disk is only honoured with the full set of checks of requirement 8.
   - Left open for the owner: (1) `RULES_VERSION` bump and the changed source hash make every stored gate review non-current (a new provisional + final pair is needed before any release; none was run); (2) `queue_state` now imports `owner_gate` (one-way, no cycle); (3) no release record, 2.9 amendment or gate run was made; (4) independent read-only review including the mutation check is recommended before acceptance (risk high).
+- 2026-12-09 Fix round 2 (builder). This follows the independent read-only review of `dcd2c22..2cb6cdb`, which ended "accept after fixes". The commit sits on top of `2cb6cdb`. Only the review items below were done.
+  - M1 (requirement 1, same rules hash): done. `owner_gate.confirm_full` now also compares `record.rules_hash` of the two runs. A mismatch, or a hash missing on either side, is an unresolved difference under the field `rules_hash`. It is never ignored. The confirmation also reports `rules_hash`. Tests: different `review_rules` → not confirmed, with `rules_hash` as the only unresolved field; equal rules → confirmed; a missing hash on either side → unresolved; `finalize` with a stale-rules provisional run → `unresolved`, not confirmed.
+  - M2 (requirement 7, record only a review that happened): done. `run_batch` calls `keep_record` only after `review_video` has produced a review in this run. A skipped, already-current video is not recorded. Each `record.md` line now reads ``- video `<id>`, verdict `<verdict>`: review.md SHA-256 `<hash>` …``. `check_record_dir` raises `ReviewError` when `record.md` already names a different video id. `run_batch` runs that check before any model call, and `keep_record` runs it again. The `--record-dir` help text says this. Tests: two videos, one already current, run with `limit=1` and `record_dir`; `record.md` has exactly one line, for the video that ran, and the kept `review.md` is that video's. A record folder that names another video fails with no model call. `keep_record` refuses a folder that belongs to another video.
+  - M3 (real wiring end to end): done. New class `Wiring` goes through `review_video`, `run_batch` and `main` with a fake client. No test calls `og.apply`. The contradiction checker that the code builds is patched to the synthetic one, so no model is called. The class covers these cases:
+    - An unresolved stored result is skipped without `--new-pair` (review_video, run_batch and main make no model call, and `review.md` stays byte-identical).
+    - `main --new-pair` produces a fresh provisional run. Its `supersedes` holds the old verdict and the SHA-256 of the old `review.md`, and its delta is None.
+    - A following `main --final` confirms, with verdict `pass`, and keeps `supersedes`.
+    - `--new-pair` on a confirmed result changes nothing.
+    - `--new-pair --final` → `SystemExit`.
+    - `--record-dir` without `--limit 1`, or with `--limit 2` → `SystemExit`.
+    - `record_dir` is passed through `main` and `run_batch`, and `record.md` is written.
+
+    New class `MutationGaps` adds these direct unit tests:
+    - A flag claim gets no time window.
+    - A summarised-by decision with `claims: []` and `claim_hashes: {}` is rejected ("needs claims").
+    - Summarised-by ranges are not applied where decisions conflict.
+    - `group_ranges` allows exactly 300 s and cuts 301 s. A 300 s range is not cut even when a caption runs past its end.
+    - `candidates` honours the section end.
+    - Preflight is case-insensitive and raises on ledger errors.
+    - `supersedes` is set only over an unresolved result on the same inputs, and only with `new_pair`.
+    - `current_review(new_pair=True)` bypasses only `unresolved`.
+    - `RULES_VERSION` is pinned to `owner-gate-4`.
+    - `confirm_full` treats the conflicts, to_add and changed_evidence ranges as undecided.
+    - A single-run gate carries `owner_decisions_needed`, and `finalize` replaces it with the pair's list.
+  - L1 (requirement 3, a contradicted claim covers no caption): done. `evaluate` passes `failed_ids` (the claims the contradiction check fails) to `claim_mapping`. For such a claim the evidence rows stay on record, but `covered_words` is `{}`, the time window is empty (`passed` is false), baseline reuse is skipped, and `coverage_excluded` says why. Test: a ledgered claim has a passing quote over 00:00:10–00:00:40, and a checker reports a contradiction with verbatim evidence. `coverage_basis` and `captions_covered` are then empty, and all three captions stay inside `gaps.pending`. No 3.1 or 3.2 test encoded the old behaviour: the whole suite passed unchanged after the fix, before any new test was added.
+  - L2 (optional hardening of `release_publishable`): done, as a small change. `review["concerns"]` must be a list. The `owner_decisions_needed` key must be present, as a list, in both the gate and the confirmation. For the rules check the owner chose, in this session (2026-12-09), the option "gate stores rules_version". `evaluate` writes `rules_version = RULES_VERSION`. A release then requires `gate.rules_version == owner_gate.RULES_VERSION`, a string `record.rules_hash`, and `confirmation.rules_hash == record.rules_hash`. Forgery tests (`ReleaseForgery`) cover each check:
+    - `concerns` set to a string, a dict or None.
+    - `owner_decisions_needed` popped from the gate, then from the confirmation.
+    - An old rules version.
+    - No rules version.
+    - No record rules hash.
+    - No rules hash anywhere.
+    - A confirmation under other rules.
+  - Verification: `python3 -m unittest discover tests` ran 601 tests (573 before, so 28 new). Only `test_validate_summaries.RealVideos` fails (known).
+  - Mutation check: a temporary worktree at `/tmp/lane-b-mut-r2` (detached at `2cb6cdb`, with the fixed files copied in). There were 43 mutations: every fix reverted, and every path a new test pins broken. Each mutation was checked with `tests.test_gate_reachable` and `tests.test_owner_gate`. 42 were caught by a new test. One survived, and it is equivalent: putting the material-concern scan back to `review.get("concerns") or []` cannot be reached, because the new list check runs first. Two survivors from the first pass were closed by stronger tests: the 300 s single range that a caption crosses, and "no rules hash anywhere". The worktree was then removed, and `git worktree list` shows only the original two entries.
+| Item | Reverted fix / broken path | First new test that failed |
+|---|---|---|
+| M1 | rules_hash not compared | RulesHashConfirmation (3 tests) |
+| M2 | skipped video recorded again | test_a_skipped_current_video_is_not_recorded |
+| M2 | id/verdict dropped from the line | test_a_skipped_current_video_is_not_recorded, test_record_dir_is_passed_through_main_and_run_batch |
+| M2 | other-video check removed (keep_record / run_batch) | test_keep_record_refuses_a_folder_of_another_video / test_a_record_dir_naming_another_video_fails_before_any_model_call |
+| L1 | failed_ids not passed; quote coverage kept; window kept | test_a_contradicted_ledgered_claim_covers_nothing_by_quote_or_window (each) |
+| L2 | concerns list, gate list, confirmation list, rules_version, record hash, confirmation hash, gate field | ReleaseForgery (each) |
+| L2 | material scan back to `or []` | survived (equivalent) |
+| M3 | flag window, empty claims, conflict, 300/301 s (3 variants), section end, preflight case, preflight ledger errors | MutationGaps (each) |
+| M3 | supersedes over any verdict / other inputs; new_pair bypass widened / removed; RULES_VERSION; conflicts / to_add / changed_evidence; single-run list; finalize copy | MutationGaps and Wiring (each) |
+| M3 | finalize drops supersedes; run_batch / review_video / main drop new_pair; run_batch freshness ignores new_pair; main drops record_dir; CLI checks removed (2) | Wiring (each) |
+  - Run against `2cb6cdb`: the new test file was run against the unchanged `2cb6cdb` scripts, in the same worktree before it was removed. Results: 16 failures and 4 errors. The M1 tests (`RulesHashConfirmation`), the M2 tests (`KeptRecordOnlyForAReview`, and the record line in `Wiring`) and the L1 test (`ContradictedClaimCoverage`) all fail there, and so do the L2 forgery tests. The other M3 wiring tests pass there, because they pin behaviour that already existed.
+  - Left to the owner, not decided here: L3, L4 and L5 from the review. No gate was run on a real video, no model was called, and no release record or 2.9 amendment was written. The plain-pass rule in `queue_state.current_review` is unchanged. The new `rules_version` gate field and the new `rules_hash` confirmation field mean that a stored owner-gate review made before this commit cannot be released until a new pair is run. It already needed one, because of the source-hash change. The story is not marked accepted. An independent reviewer repeats the review.

@@ -1,10 +1,12 @@
 """Story 3.3: reachable strict confirmation, paraphrase coverage, the owner-release path. Synthetic text only."""
 import copy
 import json
+import re
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -43,8 +45,8 @@ class Base(tog.Case):
         (self.dir / "summary.md").write_text(summary, encoding="utf-8")
         (self.dir / "transcript.md").write_text(transcript, encoding="utf-8")
         return og.evaluate(self.dir, summary.encode(), transcript, claims, rows(claims, spec), kw.pop("concerns", []),
-                           kw.pop("audit", tog.AUDIT), tog.verdict, tog.Checker(), kw.pop("baseline", None), "rules-1",
-                           ROOT, None, final, transcript.encode())
+                           kw.pop("audit", tog.AUDIT), tog.verdict, kw.pop("checker", None) or tog.Checker(),
+                           kw.pop("baseline", None), kw.pop("rules", "rules-1"), ROOT, None, final, transcript.encode())
 
 
 class TimeWindowCoverage(Base):
@@ -628,6 +630,399 @@ class OwnerRelease(Base):
         self.release(final)
         self.assertIsNone(queue_state.current_review(self.dir))
         self.assertIsNone(queue_state.completed_review(self.dir))
+
+
+# ------------------------------------------------------------------ fix round 2 (review of dcd2c22..2cb6cdb)
+
+class RulesHashConfirmation(Base):
+    """M1: a pair confirms only under the same review rules."""
+
+    ALL = Confirmation.ALL
+
+    def test_a_pair_under_different_review_rules_does_not_confirm(self):
+        delta = self.run_gate(self.ALL, final=False, rules="rules-A")
+        full = self.run_gate(self.ALL, rules="rules-B")
+        out = og.confirm_full(delta, full)
+        self.assertFalse(out["confirmed"])
+        self.assertEqual([u["field"] for u in out["unresolved"]], ["rules_hash"])
+        self.assertEqual(out["unresolved"][0]["delta"], delta["record"]["rules_hash"])
+        self.assertEqual(out["unresolved"][0]["full"], full["record"]["rules_hash"])
+
+    def test_a_pair_under_equal_rules_still_confirms(self):
+        out = og.confirm_full(self.run_gate(self.ALL, final=False, rules="rules-A"), self.run_gate(self.ALL, rules="rules-A"))
+        self.assertTrue(out["confirmed"], out)
+        self.assertEqual(out["rules_hash"], og.rules_hash("rules-A", og.checker_fingerprint(tog.Checker())))
+
+    def test_a_missing_rules_hash_is_a_difference(self):
+        delta, full = self.run_gate(self.ALL, final=False), self.run_gate(self.ALL)
+        for gate in (delta, full):
+            changed = copy.deepcopy(gate)
+            del changed["record"]["rules_hash"]
+            a, b = (changed, full) if gate is delta else (delta, changed)
+            with self.subTest("provisional" if gate is delta else "final"):
+                self.assertIn("rules_hash", [u["field"] for u in og.confirm_full(a, b)["unresolved"]])
+
+    def test_finalize_with_a_stale_rules_provisional_run_reads_unresolved(self):
+        delta = self.run_gate(self.ALL, final=False, rules="rules-old")
+        done = og.finalize(self.run_gate(self.ALL, rules="rules-new"), delta)
+        self.assertEqual(done["verdict"], og.UNRESOLVED)
+        self.assertFalse(done["confirmation"]["confirmed"])
+        self.assertEqual([u["field"] for u in done["unresolved"]], ["rules_hash"])
+
+
+class ContradictedClaimCoverage(Base):
+    """L1: a claim the contradiction check fails covers no caption."""
+
+    class Contradicts(tog.Checker):
+        def check(self, claim_text, transcript_text, entry):
+            out = super().check(claim_text, transcript_text, entry)
+            out.update(contradicts=True, evidence=[{"quote": "mười một", "timestamp": "00:02:00"}])
+            return out
+
+    def ledger(self):
+        e = tog.entry(anchor="Câu đầu.", occurrence=None, transcript_ref="00:00:10-00:00:20",
+                      approval={"approved_by": "owner", "approved_at": tog.NOW, "summary_sha256": sha(S),
+                                "transcript_sha256": sha(T)})
+        (self.dir / "annotations.json").write_text(json.dumps(
+            {"summary_sha256": sha(S), "transcript_sha256": sha(T), "entries": [e]}), encoding="utf-8")
+
+    def test_a_contradicted_ledgered_claim_covers_nothing_by_quote_or_window(self):
+        spec = {"c001": ("pass", [("00:00:10-00:00:40", "một hai ba")])}
+        clean = self.run_gate(spec)  # the same claim without a ledger entry covers by quote and by window
+        self.assertEqual(sorted(clean["coverage_basis"]), ["cap-000010", "cap-000020", "cap-000030"])
+        self.ledger()
+        g = self.run_gate(spec, checker=self.Contradicts())
+        self.assertEqual(g["claims"][0]["status"], "fail")
+        self.assertEqual(g["coverage_basis"], {})
+        self.assertEqual(g["captions_covered"], [])
+        pending = [og.parse_range(r) for r in g["gaps"]["pending"]]
+        for seg in g["segments"]:
+            if seg["id"] in ("cap-000010", "cap-000020", "cap-000030"):
+                with self.subTest(seg["id"]):
+                    self.assertTrue(any(a <= seg["start"] and seg["end"] <= b for a, b in pending))
+        row = g["mapping"][0]
+        self.assertEqual((row["covered_words"], row["window"]), ({}, []))
+        self.assertTrue(row["evidence"])  # the evidence stays on record
+        self.assertIn("contradiction check", row["coverage_excluded"])
+
+
+class KeptRecordOnlyForAReview(Base):
+    """M2: --record-dir keeps only the record of a review that happened in this run."""
+
+    REPLY = json.dumps({"claims": [{"id": "c001", "status": "in_slice", "supported": True, "attributed": True,
+                                    "qualifications_preserved": True, "contradicts": False, "finding": "",
+                                    "quote": "Một hai."}], "concerns": [], "omitted_topics": []})
+
+    def video(self, name, vid):
+        d = self.dir / "videos" / name
+        d.mkdir(parents=True)
+        (d / "summary.md").write_text("## [00:00:01] P\n- Một hai.\n", encoding="utf-8")
+        (d / "transcript.md").write_text("[00:00:01] Một hai.\n", encoding="utf-8")
+        (d / "metadata.json").write_text(json.dumps({"video_id": vid}), encoding="utf-8")
+        return d
+
+    def batch(self, **kw):
+        return review_summaries.run_batch(self.dir / "videos", lambda p: self.REPLY, ROOT, commit=False,
+                                          log=lambda m: None, **kw)
+
+    def test_a_skipped_current_video_is_not_recorded(self):
+        self.video("2026-12-10-b", "vb")
+        older = self.video("2026-12-09-a", "va")
+        self.assertEqual(self.batch(limit=1)["done"], ["vb"])  # newest first: vb is now current
+        out = self.dir / "rec"
+        result = self.batch(limit=1, record_dir=out)
+        self.assertEqual((result["skipped"], result["done"]), (["vb"], ["va"]))
+        lines = [line for line in (out / "record.md").read_text(encoding="utf-8").splitlines() if line.startswith("- ")]
+        self.assertEqual(len(lines), 1, lines)
+        digest = og.sha256_bytes((older / "review.md").read_bytes())
+        self.assertIn("video `va`", lines[0])
+        self.assertIn("verdict `pass`", lines[0])
+        self.assertIn(digest, lines[0])
+        self.assertEqual((out / "review.md").read_bytes(), (older / "review.md").read_bytes())
+
+    def test_a_record_dir_naming_another_video_fails_before_any_model_call(self):
+        self.video("2026-12-09-a", "va")
+        out = self.dir / "rec"
+        out.mkdir()
+        (out / "record.md").write_text("# Gate run record\n\n- video `other`, verdict `pass`: review.md SHA-256 `x`\n",
+                                       encoding="utf-8")
+        calls = []
+        result = review_summaries.run_batch(self.dir / "videos", lambda p: calls.append(p) or self.REPLY, ROOT,
+                                            limit=1, commit=False, log=lambda m: None, record_dir=out)
+        self.assertEqual((result["failed"], result["done"], calls), (["va"], [], []))
+        self.assertFalse((out / "review.md").exists())
+
+    def test_keep_record_refuses_a_folder_of_another_video(self):
+        (self.dir / "review.md").write_text('{"video_id": "v1", "verdict": "pass"}\n', encoding="utf-8")
+        out = self.dir / "rec"
+        review_summaries.keep_record(self.dir, out)
+        self.assertIn("- video `v1`, verdict `pass`:", (out / "record.md").read_text(encoding="utf-8"))
+        with self.assertRaises(review_summaries.ReviewError) as ctx:
+            review_summaries.keep_record(self.dir, out, "v2")
+        self.assertIn("v1", str(ctx.exception))
+
+
+SV = "## [00:00:01] P\n- Một hai ba.\n- Bốn năm sáu.\n"
+TV = "[00:00:01] Một hai ba.\n[00:00:05] Bốn năm sáu.\n"
+
+
+class Wiring(Base):
+    """M3: the new-pair, final, record-dir paths through review_video, run_batch and main with a fake client."""
+
+    def setUp(self):
+        super().setUp()
+        self.vdir = self.dir / "videos" / "2026-12-09-v"
+        self.vdir.mkdir(parents=True)
+        (self.vdir / "summary.md").write_text(SV, encoding="utf-8")
+        (self.vdir / "transcript.md").write_text(TV, encoding="utf-8")
+        (self.vdir / "metadata.json").write_text('{"video_id": "v"}', encoding="utf-8")
+        (self.vdir / "annotations.json").write_text(json.dumps(
+            {"summary_sha256": sha(SV), "transcript_sha256": sha(TV), "entries": []}), encoding="utf-8")
+        self.calls = []
+        self.good = tog.model_client(self.calls)
+        # No model call: the contradiction checker every path builds is the synthetic one.
+        patcher = mock.patch.object(review_summaries.owner_gate, "ModelContradictionChecker",
+                                    lambda ask, *a, **k: tog.Checker())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def bad(self, prompt):
+        """Like the good client, but never finds the second claim (its status differs)."""
+        raw = self.good(prompt)
+        if "<candidates>" in prompt:
+            return raw
+        data = json.loads(raw)
+        data["claims"] = [c if c["id"] != "c002" else {"id": "c002", "status": "not_in_slice"} for c in data["claims"]]
+        return json.dumps(data, ensure_ascii=False)
+
+    def review(self, client, **kw):
+        return review_summaries.review_video(self.vdir, client, sleep=lambda s: None, log=lambda m: None, **kw)
+
+    def main(self, *argv, client=None):
+        return review_summaries.main(["--videos-dir", str(self.dir / "videos"), "--no-commit", *argv],
+                                     client=client or self.good)
+
+    def stored(self):
+        return json.loads((self.vdir / "review.md").read_text(encoding="utf-8"))["owner_gate"]
+
+    def unresolved(self):
+        self.assertTrue(self.review(self.good)["owner_gate"]["provisional"])
+        result = self.review(self.bad, final=True)
+        self.assertEqual(result["verdict"], og.UNRESOLVED)
+        self.assertIn("claim_statuses", [u["field"] for u in result["owner_gate"]["unresolved"]])
+        return (self.vdir / "review.md").read_bytes()
+
+    def test_an_unresolved_result_is_skipped_without_new_pair(self):
+        before = self.unresolved()
+        n = len(self.calls)
+        self.assertEqual(self.review(self.good)["verdict"], og.UNRESOLVED)
+        done = review_summaries.run_batch(self.dir / "videos", self.good, ROOT, commit=False, log=lambda m: None)
+        self.assertEqual((done["skipped"], done["done"]), (["v"], []))
+        self.assertEqual(self.main(), 0)
+        self.assertEqual(len(self.calls), n)  # no model call
+        self.assertEqual((self.vdir / "review.md").read_bytes(), before)
+
+    def test_new_pair_then_final_clears_unresolved_and_keeps_the_old_result_on_record(self):
+        before = self.unresolved()
+        self.assertEqual(self.main("--new-pair"), 0)
+        fresh = self.stored()
+        self.assertTrue(fresh["provisional"])
+        self.assertIsNone(fresh["delta"])  # nothing reused from the unresolved result
+        self.assertEqual(fresh["supersedes"]["verdict"], og.UNRESOLVED)
+        self.assertEqual(fresh["supersedes"]["review_sha256"], og.sha256_bytes(before))
+        self.assertEqual(self.main("--final"), 0)
+        final = self.stored()
+        self.assertTrue(final["confirmation"]["confirmed"], final["confirmation"])
+        self.assertEqual(final["verdict"], "pass")
+        self.assertEqual(final["supersedes"], fresh["supersedes"])
+
+    def test_new_pair_on_a_confirmed_result_changes_nothing(self):
+        self.review(self.good)
+        self.assertTrue(self.review(self.good, final=True)["owner_gate"]["confirmation"]["confirmed"])
+        before, n = (self.vdir / "review.md").read_bytes(), len(self.calls)
+        self.review(self.good, new_pair=True)
+        self.assertEqual(self.main("--new-pair"), 0)
+        self.assertEqual(len(self.calls), n)
+        self.assertEqual((self.vdir / "review.md").read_bytes(), before)
+
+    def test_new_pair_with_final_is_rejected_by_the_cli(self):
+        with self.assertRaises(SystemExit):
+            self.main("--new-pair", "--final")
+        self.assertEqual(self.calls, [])
+
+    def test_record_dir_without_limit_one_is_rejected(self):
+        for extra in ((), ("--limit", "2")):
+            with self.subTest(extra), self.assertRaises(SystemExit):
+                self.main("--record-dir", str(self.dir / "rec"), *extra)
+        self.assertEqual(self.calls, [])
+
+    def test_record_dir_is_passed_through_main_and_run_batch(self):
+        out = self.dir / "rec"
+        self.assertEqual(self.main("--limit", "1", "--record-dir", str(out)), 0)
+        text = (out / "record.md").read_text(encoding="utf-8")
+        self.assertIn("- video `v`, verdict `provisional pass`:", text)
+        self.assertIn(og.sha256_bytes((self.vdir / "review.md").read_bytes()), text)
+
+
+class MutationGaps(Base):
+    """Direct unit tests for code paths the mutation check of 3.3 showed nothing was catching."""
+
+    def test_claim_mapping_gives_no_time_window_to_a_flag_claim(self):
+        g = self.run_gate({"c001": ("flag", [("00:00:10-00:00:40", "một hai ba")])})
+        self.assertEqual(g["mapping"][0]["window"], [])
+        self.assertEqual(g["coverage_basis"], {"cap-000010": "quote"})
+
+    def test_summarised_by_with_an_empty_claims_list_is_rejected(self):
+        segs = og.segment_inventory(T)
+        d = SummarisedBy.decisions(self, claims=[], claim_hashes={})
+        with self.assertRaises(og.OwnerGateError) as ctx:
+            og.validate_decisions({"decisions": [d]}, segs)
+        self.assertIn("needs claims", ctx.exception.errors[0]["error"])
+
+    def test_summarised_by_ranges_are_not_applied_where_decisions_conflict(self):
+        segs = og.segment_inventory(T)
+        by = SummarisedBy.decisions(self)
+        acc = {**SummarisedBy.decisions(self, id="a1", disposition="accepted-omitted")}
+        acc.pop("claims"), acc.pop("claim_hashes")
+        decisions = og.validate_decisions({"decisions": [by, acc]}, segs)
+        out = og.reconcile([(120, 121)], decisions)
+        self.assertEqual(out["summarised_ranges"], [])
+        self.assertEqual(out["accepted_ranges"], [])
+        self.assertEqual(out["conflicts"][0]["decisions"], ["s1", "a1"])
+        self.assertEqual(out["pending"], ["00:02:00-00:02:01"])
+
+    def test_group_ranges_allows_exactly_300_seconds_and_cuts_301(self):
+        segs = {"a": {"start": 0, "end": 1}, "b": {"start": 150, "end": 151}, "c": {"start": 299, "end": 300},
+                "d": {"start": 300, "end": 301}}
+        g = draft_omissions.group_ranges
+        self.assertEqual(g(["00:00:00-00:00:01", "00:04:59-00:05:00"], segs), [(0, 300)])
+        self.assertEqual(g(["00:00:00-00:00:01", "00:05:00-00:05:01"], segs), [(0, 1), (300, 301)])
+        self.assertEqual(g(["00:00:00-00:05:00"], segs), [(0, 300)])
+        # a 300 s range is never cut, even when a caption runs past its end
+        self.assertEqual(g(["00:00:00-00:05:00"], {"a": {"start": 0, "end": 1}, "c": {"start": 295, "end": 302}}),
+                         [(0, 300)])
+        self.assertEqual(g(["00:00:00-00:05:01"], segs), [(0, 300), (300, 301)])
+
+    def test_candidates_honour_the_section_end(self):
+        (self.dir / "summary.md").write_text(S, encoding="utf-8")
+        review = {"claims": [{"id": c, "status": "pass"} for c in ("c001", "c002", "c003")]}
+        ids = lambda iv: [c["claim_id"] for c in draft_omissions.candidates(self.dir, iv, review)]  # noqa: E731
+        self.assertEqual(ids((120, 121)), ["c001", "c002"])
+        self.assertEqual(ids((290, 310)), [])  # crosses the end of section 1 (00:05:00) and starts before section 2
+        self.assertEqual(ids((300, 310)), ["c003"])
+
+    def test_preflight_is_case_insensitive_and_raises_on_ledger_errors(self):
+        summary = "## [00:00:00] Một\n- THEO CHỦ SỞ HỮU, câu này đúng.\n"
+        claims = fidelity.extract_claims(summary)
+        ledger = self.dir / "annotations.json"
+        ledger.write_text(json.dumps({"summary_sha256": sha(summary), "transcript_sha256": sha(T), "entries": []}),
+                          encoding="utf-8")
+        with self.assertRaises(og.OwnerGateError) as ctx:
+            og.preflight(self.dir, summary.encode(), T.encode(), claims)
+        self.assertEqual(ctx.exception.errors[0]["ref"], "c001")
+        plain = "## [00:00:00] Một\n- Câu thường.\n"
+        ledger.write_text(json.dumps({"summary_sha256": "0" * 64, "transcript_sha256": sha(T), "entries": []}),
+                          encoding="utf-8")  # bound to another summary: a ledger error, no marker involved
+        with self.assertRaises(og.OwnerGateError):
+            og.preflight(self.dir, plain.encode(), T.encode(), fidelity.extract_claims(plain))
+
+    def apply_over(self, previous, new_pair=True):
+        claims = fidelity.extract_claims(S)
+        return og.apply(self.dir, S.encode(), T, claims, rows(claims, Confirmation.ALL), [], tog.AUDIT, tog.verdict,
+                        tog.Checker(), previous, "rules-1", ROOT, None, final=False, transcript_bytes=T.encode(),
+                        new_pair=new_pair)
+
+    def test_supersedes_only_over_an_unresolved_result_on_the_same_inputs(self):
+        (self.dir / "summary.md").write_text(S, encoding="utf-8")
+        (self.dir / "transcript.md").write_text(T, encoding="utf-8")
+        (self.dir / "annotations.json").write_text(json.dumps(
+            {"summary_sha256": sha(S), "transcript_sha256": sha(T), "entries": []}), encoding="utf-8")
+        binding = og.input_hashes(self.dir, S.encode(), T.encode())
+        old = {"verdict": og.UNRESOLVED, "unresolved": [{"field": "verdict"}], "binding": binding}
+        self.assertEqual(self.apply_over(old)["supersedes"]["verdict"], og.UNRESOLVED)
+        for name, previous in {"not unresolved": {**old, "verdict": "pass"},
+                               "other inputs": {**old, "binding": {**binding, "ledger_sha256": "0" * 64}}}.items():
+            with self.subTest(name):
+                self.assertNotIn("supersedes", self.apply_over(previous))
+        self.assertNotIn("supersedes", self.apply_over(old, new_pair=False))
+
+    def test_current_review_with_new_pair_bypasses_only_unresolved(self):
+        full = self.run_gate(Confirmation.ALL)
+        (self.dir / "annotations.json").write_text("{}", encoding="utf-8")
+        rules = og.rules_hash("rules-1", og.checker_fingerprint(tog.Checker()))
+        for verdict, skipped in ((og.UNRESOLVED, False), ("pass", True), ("provisional pass", True)):
+            gate = {**full, "verdict": verdict, "binding": og.input_hashes(self.dir, S.encode(), T.encode()),
+                    "record": {**full["record"], "rules_hash": rules}}
+            (self.dir / "review.md").write_text(json.dumps(
+                {"verdict": verdict, "summary_sha256": sha(S), "owner_gate": gate}), encoding="utf-8")
+            with self.subTest(verdict):
+                self.assertEqual(og.current_review(self.dir, "rules-1", tog.Checker(), new_pair=True) is not None,
+                                 skipped)
+
+    def test_the_rules_version_is_pinned(self):
+        self.assertEqual(og.RULES_VERSION, "owner-gate-4")
+        self.assertEqual(self.run_gate(Confirmation.ALL)["rules_version"], "owner-gate-4")
+
+    def test_conflicts_to_add_and_changed_evidence_ranges_are_undecided(self):
+        delta = self.run_gate(Confirmation.ALL, final=False)
+        full = self.run_gate(Confirmation.ALL)
+        self.assertTrue(og.confirm_full(delta, full)["confirmed"])
+        for key in ("conflicts", "to_add", "changed_evidence"):
+            changed = copy.deepcopy(delta)
+            changed["gaps"][key] = [{"range": ["00:00:10-00:00:11"]}]
+            with self.subTest(key):
+                out = og.confirm_full(changed, full)
+                self.assertEqual([u["field"] for u in out["unresolved"]], ["undecided_ranges"])
+                self.assertEqual(out["unresolved"][0]["delta"][key], [["00:00:10-00:00:11"]])
+
+    def test_a_single_run_carries_the_owner_list_and_finalize_replaces_it_with_the_pairs(self):
+        spec = dict(Confirmation.ALL, c002=("fail", []))
+        single = self.run_gate(spec)
+        self.assertEqual([(i["claim_id"], i["statuses"]) for i in single["owner_decisions_needed"]],
+                         [("c002", {"run": "fail"})])
+        done = og.finalize(single, self.run_gate(spec, final=False))
+        self.assertEqual(done["owner_decisions_needed"], done["confirmation"]["owner_decisions_needed"])
+        self.assertEqual(done["owner_decisions_needed"][0]["statuses"], {"provisional": "fail", "final": "fail"})
+
+
+class ReleaseForgery(Base):
+    """L2: release_publishable rejects a review edited to dodge its checks."""
+
+    SUM, TR = OwnerRelease.SUM, OwnerRelease.TR
+    build, store, release = OwnerRelease.build, OwnerRelease.store, OwnerRelease.release
+
+    def edit(self, change):
+        review = json.loads((self.dir / "review.md").read_text(encoding="utf-8"))
+        change(review)
+        (self.dir / "review.md").write_text(json.dumps(review, ensure_ascii=False), encoding="utf-8")
+
+    def forged(self, change):
+        final = self.build()
+        self.release(final)
+        self.assertTrue(queue_state.release_publishable(self.dir))
+        self.edit(change)
+        return queue_state.release_publishable(self.dir)
+
+    def test_concerns_must_be_a_list(self):
+        for bad in ("material", {"severity": "material"}, None):
+            with self.subTest(bad):
+                self.assertFalse(self.forged(lambda r: r.update(concerns=bad)))
+
+    def test_the_owner_lists_must_be_present_in_gate_and_confirmation(self):
+        self.assertFalse(self.forged(lambda r: r["owner_gate"].pop("owner_decisions_needed")))
+        self.assertFalse(self.forged(lambda r: r["owner_gate"]["confirmation"].pop("owner_decisions_needed")))
+
+    def test_the_rules_version_and_the_rules_hash_must_match(self):
+        cases = {"old rules version": lambda r: r["owner_gate"].update(rules_version="owner-gate-3"),
+                 "no rules version": lambda r: r["owner_gate"].pop("rules_version"),
+                 "no record rules hash": lambda r: r["owner_gate"]["record"].pop("rules_hash"),
+                 "no rules hash anywhere": lambda r: (r["owner_gate"]["record"].pop("rules_hash"),
+                                                      r["owner_gate"]["confirmation"].pop("rules_hash")),
+                 "confirmation under other rules":
+                     lambda r: r["owner_gate"]["confirmation"].update(rules_hash="0" * 64)}
+        for name, change in cases.items():
+            with self.subTest(name):
+                self.assertFalse(self.forged(change))
 
 
 if __name__ == "__main__":

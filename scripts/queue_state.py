@@ -98,6 +98,7 @@ def release_publishable(video_dir):
     on the owner's word whatever its basis, and its transcript support is not checked again (owner decision
     2026-12-06); every other claim still needs verbatim transcript evidence. A provisional, unconfirmed or
     unresolved result, a non-empty owner-decision list, a failing claim or a material concern is never released.
+    The gate must carry the current owner_gate.RULES_VERSION, and its confirmation the same rules hash as its record.
     The plain-pass rule (current_review) is not touched by this function."""
     video_dir = Path(video_dir)
     try:
@@ -123,12 +124,20 @@ def release_publishable(video_dir):
         if review.get("summary_sha256") != current["summary_sha256"]:
             return False
         confirmation = gate.get("confirmation")
+        if (not isinstance(confirmation, dict) or not isinstance(review.get("concerns"), list)
+                or not isinstance(gate.get("owner_decisions_needed"), list)
+                or not isinstance(confirmation.get("owner_decisions_needed"), list)):
+            return False  # the lists must be present (an absent key is not an empty list)
+        rules = (gate.get("record") or {}).get("rules_hash")
+        if (gate.get("rules_version") != owner_gate.RULES_VERSION or not isinstance(rules, str)
+                or confirmation.get("rules_hash") != rules):
+            return False  # produced and confirmed under the current gate rules version and one rules hash
         if (gate.get("final") is not True or gate.get("provisional") or not isinstance(confirmation, dict)
                 or confirmation.get("confirmed") is not True or gate.get("unresolved")
                 or gate.get("owner_decisions_needed") or confirmation.get("owner_decisions_needed")
                 or gate.get("coverage_complete") is not True or review.get("coverage_complete") is not True):
             return False
-        if any(c.get("severity") == "material" for c in review.get("concerns") or [] if isinstance(c, dict)):
+        if any(c.get("severity") == "material" for c in review["concerns"] if isinstance(c, dict)):
             return False
         expected = fidelity.extract_claims(summary.decode("utf-8"))
         claims = review.get("claims")
