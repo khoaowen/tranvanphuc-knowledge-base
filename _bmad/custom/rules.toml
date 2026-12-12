@@ -1,0 +1,19 @@
+# Deferred-work ownership stamping (team rule)
+
+[[rules]]
+id = "deferred-work-owner-stamp"
+match = ["bmad-build", "bmad-code-review"]
+
+[rules.workflow]
+persistent_facts = [
+  "Deferred-work stamping: when a run appends NEW entries to deferred-work.md (the initiative's _bmad-output/**/deferred-work.md), then before finishing, launch a context-free subagent. It reads the ticket tree (epic and story files under the initiative's tickets/ folder) and, for each entry added in THIS run only, appends one line `owner: <epic-or-story-id>` for the open epic or story whose scope owns the cleanup, or `owner: none` if no open epic or story does. It must never edit, re-stamp, or reorder entries that existed before this run, and must not change any other text in the file.",
+]
+
+[[rules]]
+id = "deferred-work-surface-in-plan"
+match = "bmad-build"
+
+[rules.workflow]
+persistent_facts = [
+  "Deferred-work surfacing: when planning an epic or story, read deferred-work.md and collect entries stamped `owner:` with that epic's or story's id (for an epic, include entries owned by its child stories). Show them in the plan under a 'Deferred items to fold in' section, listing each entry's summary and evidence, so the user can decide to fold them into scope. Only after the user folds an item in and the work is verified, stamp that entry `resolved: <ticket-id>`. Never fold in or resolve an entry silently, and ignore `owner: none` and unstamped entries.",
+]
