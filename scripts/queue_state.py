@@ -124,7 +124,11 @@ def release_publishable(video_dir):
         if review.get("summary_sha256") != current["summary_sha256"]:
             return False
         confirmation = gate.get("confirmation")
+        gate_concerns = gate.get("concerns")
         if (not isinstance(confirmation, dict) or not isinstance(review.get("concerns"), list)
+                or not isinstance(gate_concerns, list)
+                or not all(isinstance(c, dict) for c in review["concerns"] + gate_concerns)
+                or confirmation.get("unresolved") != []
                 or not isinstance(gate.get("owner_decisions_needed"), list)
                 or not isinstance(confirmation.get("owner_decisions_needed"), list)):
             return False  # the lists must be present (an absent key is not an empty list)
@@ -137,7 +141,7 @@ def release_publishable(video_dir):
                 or gate.get("owner_decisions_needed") or confirmation.get("owner_decisions_needed")
                 or gate.get("coverage_complete") is not True or review.get("coverage_complete") is not True):
             return False
-        if any(c.get("severity") == "material" for c in review["concerns"] if isinstance(c, dict)):
+        if any(c.get("severity") == "material" for c in review["concerns"] + gate_concerns):
             return False
         expected = fidelity.extract_claims(summary.decode("utf-8"))
         claims = review.get("claims")

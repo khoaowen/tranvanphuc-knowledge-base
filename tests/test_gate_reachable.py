@@ -2,6 +2,7 @@
 import copy
 import json
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -441,8 +442,9 @@ class KeptRecord(Base):
             self.assertEqual(kept, b'{"verdict": "pass"}\n')
             self.assertEqual(digest, og.sha256_bytes(kept))
             self.assertIn(digest, (Path(out) / "gate-run9" / "record.md").read_text(encoding="utf-8"))
-            review_summaries.keep_record(self.dir, Path(out) / "gate-run9")
-            self.assertEqual((Path(out) / "gate-run9" / "record.md").read_text(encoding="utf-8").count(digest), 2)
+            with self.assertRaises(review_summaries.ReviewError):  # one folder per run (owner decision Q4)
+                review_summaries.keep_record(self.dir, Path(out) / "gate-run9")
+            self.assertEqual((Path(out) / "gate-run9" / "record.md").read_text(encoding="utf-8").count(digest), 1)
 
     def test_run_batch_keeps_the_record_of_each_run(self):
         videos = self.dir / "videos" / "2026-12-09-x"
@@ -662,6 +664,13 @@ class RulesHashConfirmation(Base):
             with self.subTest("provisional" if gate is delta else "final"):
                 self.assertIn("rules_hash", [u["field"] for u in og.confirm_full(a, b)["unresolved"]])
 
+    def test_a_rules_hash_missing_on_both_sides_is_a_difference(self):
+        delta, full = self.run_gate(self.ALL, final=False), self.run_gate(self.ALL)
+        del delta["record"]["rules_hash"], full["record"]["rules_hash"]
+        out = og.confirm_full(delta, full)
+        self.assertFalse(out["confirmed"])
+        self.assertEqual([u["field"] for u in out["unresolved"]], ["rules_hash"])
+
     def test_finalize_with_a_stale_rules_provisional_run_reads_unresolved(self):
         delta = self.run_gate(self.ALL, final=False, rules="rules-old")
         done = og.finalize(self.run_gate(self.ALL, rules="rules-new"), delta)
@@ -704,6 +713,18 @@ class ContradictedClaimCoverage(Base):
         self.assertEqual((row["covered_words"], row["window"]), ({}, []))
         self.assertTrue(row["evidence"])  # the evidence stays on record
         self.assertIn("contradiction check", row["coverage_excluded"])
+
+    def test_a_contradicted_claim_is_not_reused_from_a_baseline_that_did_not_contradict_it(self):
+        """M-1: the `and not failed` reuse guard. Same checker class in both runs, so the rules hash is equal."""
+        spec = {"c001": ("flag", [("00:00:10", "một hai ba")])}
+        first = self.run_gate(spec, checker=self.Contradicts())  # no ledger entry: nothing to contradict yet
+        self.assertEqual(sorted(first["coverage_basis"]), ["cap-000010"])
+        self.ledger()
+        g = self.run_gate(spec, final=False, baseline=first["record"], checker=self.Contradicts())
+        self.assertIsNone(g["delta"]["reuse_blocked"])
+        self.assertNotIn("c001", g["delta"]["mapping"]["reused"])
+        self.assertEqual(g["coverage_basis"], {})
+        self.assertIn("00:00:10-00:00:11", g["gaps"]["pending"])  # cap-000010 is pending
 
 
 class KeptRecordOnlyForAReview(Base):
@@ -760,6 +781,65 @@ class KeptRecordOnlyForAReview(Base):
         with self.assertRaises(review_summaries.ReviewError) as ctx:
             review_summaries.keep_record(self.dir, out, "v2")
         self.assertIn("v1", str(ctx.exception))
+
+    def failing_batch(self, out, **kw):
+        self.video("2026-12-09-a", "va")
+        calls = []
+        result = review_summaries.run_batch(self.dir / "videos", lambda p: calls.append(p) or self.REPLY, ROOT,
+                                            limit=1, commit=False, log=lambda m: None, record_dir=out, **kw)
+        return result, calls
+
+    def test_an_unusable_record_dir_fails_before_any_model_call(self):
+        file_path = self.dir / "afile"
+        file_path.write_text("x", encoding="utf-8")
+        bad_text = self.dir / "badtext"
+        bad_text.mkdir()
+        (bad_text / "record.md").write_bytes(b"\xff\xfe\x00bad")
+        unreadable = self.dir / "unreadable"
+        (unreadable / "record.md").mkdir(parents=True)  # reading it raises an OSError
+        held = self.dir / "held"
+        held.mkdir()
+        (held / "review.md").write_text("{}", encoding="utf-8")
+        for name, path in (("a file", file_path), ("not UTF-8", bad_text), ("unreadable record.md", unreadable),
+                           ("holds a review.md", held)):
+            with self.subTest(name):
+                shutil.rmtree(self.dir / "videos", ignore_errors=True)
+                result, calls = self.failing_batch(path)
+                self.assertEqual((result["failed"], result["done"], calls), (["va"], [], []))
+        with self.assertRaisesRegex(review_summaries.ReviewError, "not a directory"):
+            review_summaries.check_record_dir(file_path, "va")
+
+    def test_a_keep_record_failure_is_failed_uncommitted_and_logged(self):
+        self.video("2026-12-09-a", "va")
+        logs = []
+        for exc in (review_summaries.ReviewError("disk full"), OSError("disk full")):
+            with self.subTest(type(exc).__name__), mock.patch.object(review_summaries, "keep_record", side_effect=exc), \
+                    mock.patch.object(review_summaries, "commit_review") as commit:
+                logs.clear()
+                result = review_summaries.run_batch(self.dir / "videos", lambda p: self.REPLY, ROOT, limit=1,
+                                                    log=logs.append, record_dir=self.dir / "rec")
+                self.assertEqual((result["failed"], result["done"]), (["va"], []))
+                commit.assert_not_called()
+                self.assertIn("va: review.md written but NOT recorded or committed (disk full); record it by hand "
+                              "or delete review.md to rerun", logs)
+                self.assertTrue((self.dir / "videos" / "2026-12-09-a" / "review.md").exists())
+                (self.dir / "videos" / "2026-12-09-a" / "review.md").unlink()
+
+    def test_keep_record_turns_an_os_error_into_a_review_error(self):
+        (self.dir / "review.md").write_text('{"video_id": "v1"}\n', encoding="utf-8")
+        out = self.dir / "rec"
+        out.mkdir()
+        (out / "record.md").mkdir()  # appending to it fails after review.md was copied
+        with mock.patch.object(review_summaries, "check_record_dir"), \
+                self.assertRaises(review_summaries.ReviewError):
+            review_summaries.keep_record(self.dir, out)
+
+    def test_a_video_id_with_a_backtick_or_a_newline_is_refused(self):
+        (self.dir / "review.md").write_text('{"verdict": "pass"}\n', encoding="utf-8")
+        for vid in ("a`b", "a\nb"):
+            with self.subTest(repr(vid)), self.assertRaises(review_summaries.ReviewError):
+                review_summaries.keep_record(self.dir, self.dir / "rec", vid)
+        self.assertFalse((self.dir / "rec").exists())
 
 
 SV = "## [00:00:01] P\n- Một hai ba.\n- Bốn năm sáu.\n"
@@ -1023,6 +1103,24 @@ class ReleaseForgery(Base):
         for name, change in cases.items():
             with self.subTest(name):
                 self.assertFalse(self.forged(change))
+
+    def test_a_non_dict_concern_is_rejected(self):
+        for bad in ("material", 1, None, ["material"]):
+            with self.subTest(bad):
+                self.assertFalse(self.forged(lambda r: r.update(concerns=[bad])))
+
+    def test_a_non_empty_or_missing_confirmation_unresolved_is_rejected(self):
+        self.assertFalse(self.forged(lambda r: r["owner_gate"]["confirmation"].pop("unresolved")))
+        self.assertFalse(self.forged(lambda r: r["owner_gate"]["confirmation"].update(unresolved=None)))
+        self.assertFalse(self.forged(lambda r: r["owner_gate"]["confirmation"].update(
+            unresolved=[{"field": "verdict", "delta": "a", "full": "b"}])))
+
+    def test_a_material_concern_in_the_gate_alone_is_rejected(self):
+        self.assertFalse(self.forged(lambda r: r["owner_gate"].update(concerns=[{"severity": "material"}])))
+        self.assertFalse(self.forged(lambda r: r["owner_gate"].pop("concerns")))
+
+    def test_a_missing_confirmation_rules_hash_alone_is_rejected(self):
+        self.assertFalse(self.forged(lambda r: r["owner_gate"]["confirmation"].pop("rules_hash")))
 
 
 if __name__ == "__main__":

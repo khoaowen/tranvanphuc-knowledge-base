@@ -548,40 +548,56 @@ RECORD_LINE = re.compile(r"^- video `([^`]*)`", re.M)
 
 
 def check_record_dir(record_dir, video_id):
-    """Raise ReviewError when the record folder's record.md already names a video other than `video_id`: the folder
-    holds one video's record."""
-    record = Path(record_dir) / "record.md"
+    """Raise ReviewError, before any model call, when the record folder cannot take this run's record: the path
+    exists and is not a directory; record.md is unreadable or not UTF-8; record.md already names a video other than
+    `video_id` (the folder holds one video's record); the folder already holds a review.md (one folder per run); or
+    the video id has a backtick or a newline (it would break the record line)."""
+    video_id = str(video_id)
+    if "`" in video_id or "\n" in video_id or "\r" in video_id:
+        raise ReviewError("video id with a backtick or a newline cannot be written into record.md")
+    folder = Path(record_dir)
+    if folder.exists() and not folder.is_dir():
+        raise ReviewError(f"--record-dir {record_dir} exists and is not a directory")
+    record = folder / "record.md"
     try:
         named = set(RECORD_LINE.findall(record.read_text(encoding="utf-8")))
-    except OSError:
-        return
-    other = sorted(named - {str(video_id)})
+    except FileNotFoundError:
+        named = set()
+    except (OSError, UnicodeError) as exc:
+        raise ReviewError(f"--record-dir {record_dir}: record.md is unreadable ({exc})") from exc
+    other = sorted(named - {video_id})
     if other:
         raise ReviewError(f"--record-dir {record_dir} already holds the record of video {', '.join(other)}; "
                           f"use a new folder for {video_id}")
+    if (folder / "review.md").exists() or (folder / "review.md").is_symlink():
+        raise ReviewError(f"--record-dir {record_dir} already holds a review.md; each run needs a new folder")
 
 
 def keep_record(video_dir, record_dir, video_id=None):
     """Keep the review.md this run produced in the run's record folder and write the video id, the verdict and its
-    SHA-256 into record.md (a run's review was once lost). record.md is appended to, never overwritten, and names one
-    video only: a record folder of another video is refused (ReviewError)."""
+    SHA-256 into record.md (a run's review was once lost). Each run needs a new folder: a folder that already holds
+    a review.md, or the record of another video, is refused. Any failure is a ReviewError (never an OSError or a
+    UnicodeError), so the batch never crashes."""
     video_dir, record_dir = Path(video_dir), Path(record_dir)
-    data = (video_dir / "review.md").read_bytes()
     try:
-        review = json.loads(data.decode("utf-8"))
-    except ValueError:
-        review = {}
-    review = review if isinstance(review, dict) else {}
-    video_id = video_id or review.get("video_id") or video_dir.name
-    check_record_dir(record_dir, video_id)
-    record_dir.mkdir(parents=True, exist_ok=True)
-    summarize.write_atomic(record_dir / "review.md", data.decode("utf-8"))
-    digest = hashlib.sha256(data).hexdigest()
-    record = record_dir / "record.md"
-    head = "" if record.exists() else "# Gate run record\n\n"
-    with open(record, "a", encoding="utf-8") as handle:
-        handle.write(f"{head}- video `{video_id}`, verdict `{review.get('verdict')}`: review.md SHA-256 `{digest}` "
-                     f"({len(data)} bytes), kept as `review.md` in this folder.\n")
+        data = (video_dir / "review.md").read_bytes()
+        try:
+            review = json.loads(data.decode("utf-8"))
+        except ValueError:
+            review = {}
+        review = review if isinstance(review, dict) else {}
+        video_id = video_id or review.get("video_id") or video_dir.name
+        check_record_dir(record_dir, video_id)
+        record_dir.mkdir(parents=True, exist_ok=True)
+        summarize.write_atomic(record_dir / "review.md", data.decode("utf-8"))
+        digest = hashlib.sha256(data).hexdigest()
+        record = record_dir / "record.md"
+        head = "" if record.exists() else "# Gate run record\n\n"
+        with open(record, "a", encoding="utf-8") as handle:
+            handle.write(f"{head}- video `{video_id}`, verdict `{review.get('verdict')}`: review.md SHA-256 "
+                         f"`{digest}` ({len(data)} bytes), kept as `review.md` in this folder.\n")
+    except (OSError, UnicodeError) as exc:
+        raise ReviewError(f"cannot keep the record in {record_dir}: {exc}") from exc
     return digest
 
 
@@ -604,7 +620,13 @@ def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=T
                 check_record_dir(record_dir, entry["video_id"])  # before any model call
             review_video(entry["dir"], client, log=log, max_retries=max_retries, final=final, new_pair=new_pair)
             if record_dir:
-                keep_record(entry["dir"], record_dir, entry["video_id"])
+                try:
+                    keep_record(entry["dir"], record_dir, entry["video_id"])
+                except (ReviewError, OSError, UnicodeError) as exc:
+                    log(f"{entry['video_id']}: review.md written but NOT recorded or committed ({exc}); "
+                        f"record it by hand or delete review.md to rerun")
+                    result["failed"].append(entry["video_id"])
+                    continue
             if commit:
                 commit_review(entry["dir"], entry["video_id"], repo_root)
             result["done"].append(entry["video_id"])
@@ -637,7 +659,8 @@ def main(argv=None, client=None):
     parser.add_argument("--record-dir", help="keep the review.md this run produced here and write the video id, "
                                              "verdict and SHA-256 into record.md; a skipped, already current video "
                                              "is not recorded (needs --limit 1: the folder holds one video's "
-                                             "record)")
+                                             "record; each run needs a new folder, one that already holds a "
+                                             "review.md is refused)")
     args = parser.parse_args(argv)
     if args.record_dir and args.limit != 1:
         parser.error("--record-dir needs --limit 1")
