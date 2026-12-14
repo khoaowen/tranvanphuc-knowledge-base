@@ -45,3 +45,7 @@
 
 ## Deferred from: code review of story-full-source-grounded-audit-of-v-qfwjo28zg-554-claims-plan (2026-11-06)
 - c275/c279 speaker attribution (doctor vs host/Nhung) in additional-corrections.json: needs an audio check; human-decisions.md records it as reviewer-confirmed, unverified (would be medium).
+
+## Deferred from: code review of story-gate-reachable-confirmation-paraphrase-coverage-and-owner-release-path-plan (2026-12-14)
+- `tests/test_weekly_sync.py:684` (`SecretsTest.test_workflow_scopes_key_and_forbids_claude_and_raw_check`) expects 3 workflow files and finds 4 since the merge of main added `.github/workflows/codeql.yml`. The full suite therefore has a second failure besides `RealVideos`.
+  owner: epic-video-knowledge-pipeline

@@ -475,17 +475,19 @@ class OwnerRelease(Base):
     SUM = ("## [00:00:00] Một\n- Câu đầu.\n- Câu hai chủ sở hữu.\n## [00:05:00] Hai\n- Câu ba.\n")
     TR = T
 
-    def build(self, basis="audio-confirmed", decisions=True, anchor="Câu hai chủ sở hữu."):
+    def build(self, basis="audio-confirmed", decisions=True, anchor="Câu hai chủ sở hữu.", more_anchors=()):
         """A real provisional + final pair through the gate, stored the way review_video stores it."""
         d = self.dir
         (d / "summary.md").write_text(self.SUM, encoding="utf-8")
         (d / "transcript.md").write_text(self.TR, encoding="utf-8")
-        e = tog.entry(anchor=anchor, occurrence=None, rationale={"basis": basis, "text": "owner"},
-                      transcript_ref="00:00:10-00:00:20",
-                      approval={"approved_by": "owner", "approved_at": tog.NOW, "summary_sha256": sha(self.SUM),
-                                "transcript_sha256": sha(self.TR)})
+        entries = [tog.entry(id=f"a{n}", anchor=a, occurrence=None, rationale={"basis": basis, "text": "owner"},
+                             transcript_ref="00:00:10-00:00:20",
+                             approval={"approved_by": "owner", "approved_at": tog.NOW,
+                                       "summary_sha256": sha(self.SUM), "transcript_sha256": sha(self.TR)})
+                   for n, a in enumerate((anchor, *more_anchors), 1)]
         (d / "annotations.json").write_text(json.dumps(
-            {"summary_sha256": sha(self.SUM), "transcript_sha256": sha(self.TR), "entries": [e]}), encoding="utf-8")
+            {"summary_sha256": sha(self.SUM), "transcript_sha256": sha(self.TR), "entries": entries}),
+            encoding="utf-8")
         segs = {k: v["sha256"] for k, v in og.segment_inventory(self.TR).items()}
         dec = {"id": "d1", "range": "00:02:00-00:03:01", "disposition": "accepted-omitted", "source": "owner",
                "rationale": "off topic", "date": "2026-12-09",
@@ -540,6 +542,16 @@ class OwnerRelease(Base):
                 self.assertFalse(queue_state.release_publishable(self.dir))
         self.release(final, owner_asserted=[{**item, "partial_seen": True}])
         self.assertTrue(queue_state.release_publishable(self.dir))
+
+    def test_every_partial_claim_must_be_marked_as_seen(self):
+        final = self.build(anchor="Câu hai", more_anchors=("ba.",))
+        self.assertEqual([r["partial"] for r in final["owner_asserted"]], [True, True])
+        items = [{k: r[k] for k in ("claim_id", "ledger_ref")} for r in final["owner_asserted"]]
+        for marked in ((0,), (1,), (0, 1)):
+            with self.subTest(marked):
+                self.release(final, owner_asserted=[{**item, "partial_seen": True} if n in marked else item
+                                                    for n, item in enumerate(items)])
+                self.assertEqual(queue_state.release_publishable(self.dir), marked == (0, 1))
 
     def test_a_stored_partial_flag_cannot_waive_the_acknowledgement(self):
         final = self.build(anchor="Câu hai")
@@ -857,9 +869,8 @@ class KeptRecordOnlyForAReview(Base):
                 self.assertEqual((result["failed"], result["done"]), (["va"], []))
                 commit.assert_not_called()
                 kept = self.dir / "videos" / "2026-12-09-a" / "review.md"
-                self.assertIn("va: review.md written but NOT recorded or committed (disk full); record it by hand, "
-                              f"or delete the video's review.md ({kept}) and rerun with a new --record-dir; "
-                              "batch stopped", logs)
+                self.assertIn("va: review.md written but NOT recorded or committed (disk full); record and commit "
+                              f"it by hand; keep {kept} in place (later runs compare with it); batch stopped", logs)
                 self.assertTrue((self.dir / "videos" / "2026-12-09-a" / "review.md").exists())
                 (self.dir / "videos" / "2026-12-09-a" / "review.md").unlink()
 
@@ -886,6 +897,25 @@ class KeptRecordOnlyForAReview(Base):
                 result, calls = self.failing_batch(path)
                 self.assertEqual((result["failed"], result["done"], calls), (["va"], [], []))
                 with self.assertRaises(review_summaries.ReviewError):
+                    review_summaries.check_record_dir(path, "va")
+
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs a user that permissions apply to")
+    def test_an_unwritable_record_dir_fails_before_any_model_call(self):
+        read_only = self.dir / "readonly"
+        read_only.mkdir()
+        read_only.chmod(0o500)
+        self.addCleanup(read_only.chmod, 0o700)
+        locked_record = self.dir / "lockedrecord"
+        locked_record.mkdir()
+        (locked_record / "record.md").write_text("# Gate run record\n\n", encoding="utf-8")
+        (locked_record / "record.md").chmod(0o400)
+        for name, path in (("the folder", read_only), ("a missing folder under it", read_only / "a" / "rec"),
+                           ("record.md", locked_record)):
+            with self.subTest(name):
+                shutil.rmtree(self.dir / "videos", ignore_errors=True)
+                result, calls = self.failing_batch(path)
+                self.assertEqual((result["failed"], result["done"], calls), (["va"], [], []))
+                with self.assertRaisesRegex(review_summaries.ReviewError, "not writable"):
                     review_summaries.check_record_dir(path, "va")
 
     def test_a_dangling_symlink_review_md_is_refused(self):

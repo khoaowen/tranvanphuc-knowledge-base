@@ -551,8 +551,8 @@ def check_record_dir(record_dir, video_id):
     """Raise ReviewError, before any model call, when the record folder cannot take this run's record: the path
     exists and is not a directory; record.md is unreadable or not UTF-8; record.md already names a video other than
     `video_id` (the folder holds one video's record); the folder already holds a review.md (one folder per run);
-    the folder cannot be inspected (e.g. a permission error); or the video id has a backtick or a newline (it would
-    break the record line)."""
+    the folder cannot be inspected (e.g. a permission error) or written to (the folder, or its nearest existing
+    parent, or record.md); or the video id has a backtick or a newline (it would break the record line)."""
     video_id = str(video_id)
     if "`" in video_id or "\n" in video_id or "\r" in video_id:
         raise ReviewError("video id with a backtick or a newline cannot be written into record.md")
@@ -573,6 +573,12 @@ def check_record_dir(record_dir, video_id):
                               f"use a new folder for {video_id}")
         if (folder / "review.md").exists() or (folder / "review.md").is_symlink():
             raise ReviewError(f"--record-dir {record_dir} already holds a review.md; each run needs a new folder")
+        target = folder
+        while not target.exists():
+            target = target.parent  # keep_record creates the missing folders here
+        if (not target.is_dir() or not os.access(target, os.W_OK | os.X_OK)
+                or (record.exists() and not os.access(record, os.W_OK))):
+            raise ReviewError(f"--record-dir {record_dir} is not writable")
     except OSError as exc:
         raise ReviewError(f"--record-dir {record_dir} cannot be checked ({exc})") from exc
 
@@ -628,8 +634,8 @@ def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=T
                     keep_record(entry["dir"], record_dir, entry["video_id"])
                 except (ReviewError, OSError, UnicodeError) as exc:
                     log(f"{entry['video_id']}: review.md written but NOT recorded or committed ({exc}); "
-                        f"record it by hand, or delete the video's review.md ({entry['dir'] / 'review.md'}) and "
-                        f"rerun with a new --record-dir; batch stopped")
+                        f"record and commit it by hand; keep {entry['dir'] / 'review.md'} in place (later runs "
+                        f"compare with it); batch stopped")
                     result["failed"].append(entry["video_id"])
                     break  # the record folder is not usable: no further paid review in this batch
             if commit:

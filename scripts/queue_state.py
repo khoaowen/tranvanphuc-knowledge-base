@@ -95,8 +95,9 @@ def release_publishable(video_dir):
     owner-asserted claims and M accepted omissions") that the owner released in a dated `owner-release.json`
     naming the summary, transcript, ledger and decisions SHA-256, the exact verdict and every owner-asserted claim
     (ID and ledger ref). Every hash must match the current files and the stored review, and `decisions_sha256` must be
-    written in the record (null when there is no decisions file). A claim whose ledger anchor covers only part of it
-    also needs `"partial_seen": true` in its `owner_asserted` item. An owner-asserted claim counts
+    written in the record (null when there is no decisions file, or its `decisions` list is empty). A claim whose
+    ledger anchor covers only part of it also needs `"partial_seen": true` in its `owner_asserted` item. An
+    owner-asserted claim counts
     on the owner's word whatever its basis, and its transcript support is not checked again (owner decision
     2026-12-06); every other claim still needs verbatim transcript evidence. A provisional, unconfirmed or
     unresolved result, a non-empty owner-decision list, a failing claim or a material concern is never released.

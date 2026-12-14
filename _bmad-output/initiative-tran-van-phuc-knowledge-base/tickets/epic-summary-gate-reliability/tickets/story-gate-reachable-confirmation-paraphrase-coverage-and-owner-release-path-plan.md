@@ -187,3 +187,33 @@ Implement story 3.3 requirements 1-9 (refined 2026-12-08) in `scripts/owner_gate
   - `owner_gate.py` changed, so the gate source hash changed: a stored gate result is not reused by a delta run. `RULES_VERSION` was not bumped.
   - Verification: `python3 -m unittest discover tests` ran 620 tests (614 before) with the same 2 failures as round 3. Mutation check in a temporary worktree (removed): 9 reverted fixes, all killed by a new or updated test.
   - Not done: no gate run, no model call, no release record, no 2.9 amendment, no independent review of this round.
+- 2026-12-14 Owner decisions on L3, L4 and L5, asked again and confirmed (answered by the owner in this session). No decision changed. No code was changed in this step; the story is NOT marked accepted.
+  - L3: **keep blocked**.
+  - L4: **keep the acknowledgement** (`"partial_seen": true` for each partial claim), implemented in `f8c9b6c`.
+  - L5: **keep as is**: the decisions hash is required (implemented in `f8c9b6c`); the other two points are unchanged.
+- 2026-12-14 Review patches after fix round 4 (builder, a later session). The five `patch` items under "Code Review" were already in the working tree, uncommitted; this session checked them and committed them without changing any of them. The story is NOT marked accepted.
+  - Verified, all five applied: (1) failed-record message, `scripts/review_summaries.py` `run_batch`; (2) writability pre-check, `check_record_dir`; (3) `test_every_partial_claim_must_be_marked_as_seen`; (4) the 2026-12-14 line in the story ticket's Notes; (5) the `release_publishable` docstring. The statements in (4) and (5) match `owner_gate.input_hashes` and `owner_gate.is_partial`.
+  - Verified by reading the code, not by running it: the reason for patch 1. With no stored `review.md`, `owner_gate.finalize` reads a final run as `unconfirmed`, and `owner_gate.apply` records no `supersedes`.
+  - `python3 -m unittest discover tests` ran 622 tests with 2 failures: `test_validate_summaries.RealVideos` and `test_weekly_sync.SecretsTest` (the deferred item).
+  - Mutation check in a temporary worktree (removed): the old message, the removed writability check, and one `partial_seen` covering every partial claim each made the matching test fail. With the `HEAD` test file, no test caught the `partial_seen` mutant. Patches 4 and 5 are text only and have no test.
+  - Not verified: the five rejected items; who ran the code review; no gate run, no model call, no release record, no 2.9 amendment, no independent review of these patches.
+
+## Code Review
+
+### 2026-12-14
+
+**Code review complete** of `9646a37..f8c9b6c` (fix round 4). 0 `decision-needed`, 5 `patch`, 1 `defer`, 5 rejected.
+
+- [x] [Review][Patch] The failed-record message says to delete the video's `review.md`. Following it makes a rerun of `--final` read `unconfirmed`, and clears an `unresolved` block without `--new-pair` or a `supersedes` record (medium) [scripts/review_summaries.py:630]
+- [x] [Review][Patch] A read-only record folder passes `check_record_dir`, so the paid review runs before the record write fails (medium) [scripts/review_summaries.py:550]
+- [x] [Review][Patch] No release test has two partial claims, so one `partial_seen` covering all of them would not be caught (medium) [tests/test_gate_reachable.py:531]
+- [x] [Review][Patch] The `partial_seen` and `decisions_sha256` release rules are not in the story ticket; an owner following it would write a record that is refused (low) [story-gate-reachable-confirmation-paraphrase-coverage-and-owner-release-path.md, Notes]
+- [x] [Review][Patch] The docstring says `decisions_sha256` is null when there is no decisions file; it is also null when the file's `decisions` list is empty (low) [scripts/queue_state.py:98]
+- [x] [Review][Defer] The full suite has a second failing test: `SecretsTest` expects 3 workflow files and finds 4 [tests/test_weekly_sync.py:684] — deferred: pre-existing, came in with the merge of main (`codeql.yml`), not this diff
+
+Rejected:
+- Batch continues after a commit failure or a folder-wide pre-check failure (low): only extra log lines and no paid call; the other case is unchanged, documented pre-check behaviour.
+- Records are kept only with `--record-dir` (false): recorded design choice in the ticket Notes, unchanged by this diff.
+- Omission-only verdicts can never be released (false): owner decision L3 keeps them blocked.
+- `partial_seen` is not in the story text, as a code defect (false): owner decision L4; the documentation side is patch 4.
+- The "no decisions file" test hand-edits the stored binding (low): test technique only, and a fix would add a new fixture path.
