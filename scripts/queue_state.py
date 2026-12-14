@@ -94,7 +94,9 @@ def release_publishable(video_dir):
     """The owner-release path (story 3.3, req 8). True only for a final, confirmed qualified result ("pass with N
     owner-asserted claims and M accepted omissions") that the owner released in a dated `owner-release.json`
     naming the summary, transcript, ledger and decisions SHA-256, the exact verdict and every owner-asserted claim
-    (ID and ledger ref). Every hash must match the current files and the stored review. An owner-asserted claim counts
+    (ID and ledger ref). Every hash must match the current files and the stored review, and `decisions_sha256` must be
+    written in the record (null when there is no decisions file). A claim whose ledger anchor covers only part of it
+    also needs `"partial_seen": true` in its `owner_asserted` item. An owner-asserted claim counts
     on the owner's word whatever its basis, and its transcript support is not checked again (owner decision
     2026-12-06); every other claim still needs verbatim transcript evidence. A provisional, unconfirmed or
     unresolved result, a non-empty owner-decision list, a failing claim or a material concern is never released.
@@ -116,6 +118,8 @@ def release_publishable(video_dir):
             return False
         if (release.get("recorded_by") != "owner" or not owner_gate.is_calendar_date(release.get("recorded_at"))):
             return False
+        if "decisions_sha256" not in release:
+            return False  # an omitted hash is not the same as "no decisions file" (null)
         current = owner_gate.input_hashes(video_dir, summary, transcript_bytes)
         binding = gate.get("binding") or {}
         for key, value in current.items():
@@ -154,6 +158,13 @@ def release_publishable(video_dir):
         if (not isinstance(listed, list) or not asserted or asserted != stored
                 or asserted != sorted((r.get("claim_id"), r.get("ledger_ref")) for r in listed if isinstance(r, dict))
                 or len(listed) != len(asserted)):
+            return False
+        # Partial claims are read from the hash-bound ledger, not from a flag stored in review.md.
+        ledger = json.loads((video_dir / owner_gate.LEDGER_NAME).read_text(encoding="utf-8"))
+        anchors = {e["id"]: e["anchor"] for e in ledger["entries"]}
+        seen = {r.get("claim_id") for r in listed if r.get("partial_seen") is True}
+        if any(c["id"] not in seen and owner_gate.is_partial(anchors[c.get("ledger_ref")], c["claim"])
+               for c in claims if c.get("status") == "owner_asserted"):
             return False
         text = transcript_bytes.decode("utf-8")
         for claim in claims:

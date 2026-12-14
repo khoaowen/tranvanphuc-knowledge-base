@@ -480,6 +480,11 @@ def _owner_approval_problems(approval, what, summary_sha, transcript_sha):
     return []
 
 
+def is_partial(anchor, claim_text):
+    """True when a ledger anchor covers only part of its claim; the whole claim still becomes owner-asserted."""
+    return norm(anchor).replace("**", "").strip() != norm(claim_text).replace("**", "").strip()
+
+
 def validate_ledger(ledger, summary_bytes, transcript_bytes, claims):
     """Return (entries, errors). Entries are never dropped or rebound: every defect is an error
     naming the entry or the ledger. entries holds the valid ones with their bound claim."""
@@ -563,7 +568,7 @@ def validate_ledger(ledger, summary_bytes, transcript_bytes, claims):
             errors += [{"ref": ref, "error": p} for p in problems]
         elif owner_index is not None:
             claim = claims[owner_index]
-            partial = needle.strip() != norm(claim["claim"]).replace("**", "").strip()
+            partial = is_partial(anchor, claim["claim"])
             entries.append({"id": ref, "entry": entry, "claim": claim, "sha256": sha256_json(entry),
                             "partial": partial, "reviewed": reviewed, "review_approval": review_approval})
     return entries, errors

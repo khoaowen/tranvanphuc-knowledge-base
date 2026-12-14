@@ -1,6 +1,7 @@
 """Story 3.3: reachable strict confirmation, paraphrase coverage, the owner-release path. Synthetic text only."""
 import copy
 import json
+import os
 import re
 import shutil
 import sys
@@ -474,12 +475,12 @@ class OwnerRelease(Base):
     SUM = ("## [00:00:00] Một\n- Câu đầu.\n- Câu hai chủ sở hữu.\n## [00:05:00] Hai\n- Câu ba.\n")
     TR = T
 
-    def build(self, basis="audio-confirmed", decisions=True):
+    def build(self, basis="audio-confirmed", decisions=True, anchor="Câu hai chủ sở hữu."):
         """A real provisional + final pair through the gate, stored the way review_video stores it."""
         d = self.dir
         (d / "summary.md").write_text(self.SUM, encoding="utf-8")
         (d / "transcript.md").write_text(self.TR, encoding="utf-8")
-        e = tog.entry(anchor="Câu hai chủ sở hữu.", occurrence=None, rationale={"basis": basis, "text": "owner"},
+        e = tog.entry(anchor=anchor, occurrence=None, rationale={"basis": basis, "text": "owner"},
                       transcript_ref="00:00:10-00:00:20",
                       approval={"approved_by": "owner", "approved_at": tog.NOW, "summary_sha256": sha(self.SUM),
                                 "transcript_sha256": sha(self.TR)})
@@ -526,6 +527,41 @@ class OwnerRelease(Base):
         self.release(final)
         self.assertTrue(queue_state.release_publishable(self.dir))
         self.assertTrue(queue_state.publishable(self.dir))
+
+    def test_a_partial_claim_must_be_marked_as_seen(self):
+        final = self.build(anchor="Câu hai")
+        self.assertTrue(final["owner_asserted"][0]["partial"])
+        self.release(final)
+        self.assertFalse(queue_state.release_publishable(self.dir))
+        item = {k: final["owner_asserted"][0][k] for k in ("claim_id", "ledger_ref")}
+        for bad in (False, "true", 1, None):
+            with self.subTest(bad):
+                self.release(final, owner_asserted=[{**item, "partial_seen": bad}])
+                self.assertFalse(queue_state.release_publishable(self.dir))
+        self.release(final, owner_asserted=[{**item, "partial_seen": True}])
+        self.assertTrue(queue_state.release_publishable(self.dir))
+
+    def test_a_stored_partial_flag_cannot_waive_the_acknowledgement(self):
+        final = self.build(anchor="Câu hai")
+        gate = copy.deepcopy(final)
+        for row in gate["owner_asserted"] + [c for c in gate["claims"] if c["status"] == "owner_asserted"]:
+            row["partial"] = False
+        self.store(gate)
+        self.release(gate)
+        self.assertFalse(queue_state.release_publishable(self.dir))
+
+    def test_an_omitted_decisions_hash_is_refused_also_without_a_decisions_file(self):
+        final = self.build()
+        (self.dir / "omissions-decided.json").unlink()
+        gate = copy.deepcopy(final)
+        gate["binding"]["decisions_sha256"] = None
+        self.store(gate)
+        self.release(gate)  # writes "decisions_sha256": null
+        self.assertTrue(queue_state.release_publishable(self.dir))
+        record = json.loads((self.dir / "owner-release.json").read_text(encoding="utf-8"))
+        del record["decisions_sha256"]
+        (self.dir / "owner-release.json").write_text(json.dumps(record), encoding="utf-8")
+        self.assertFalse(queue_state.release_publishable(self.dir))
 
     def test_both_bases_count_on_the_owners_word(self):
         for basis in ("audio-confirmed", "approved-paraphrase"):
@@ -820,10 +856,47 @@ class KeptRecordOnlyForAReview(Base):
                                                     log=logs.append, record_dir=self.dir / "rec")
                 self.assertEqual((result["failed"], result["done"]), (["va"], []))
                 commit.assert_not_called()
-                self.assertIn("va: review.md written but NOT recorded or committed (disk full); record it by hand "
-                              "or delete review.md to rerun", logs)
+                kept = self.dir / "videos" / "2026-12-09-a" / "review.md"
+                self.assertIn("va: review.md written but NOT recorded or committed (disk full); record it by hand, "
+                              f"or delete the video's review.md ({kept}) and rerun with a new --record-dir; "
+                              "batch stopped", logs)
                 self.assertTrue((self.dir / "videos" / "2026-12-09-a" / "review.md").exists())
                 (self.dir / "videos" / "2026-12-09-a" / "review.md").unlink()
+
+    def test_a_failed_record_write_stops_the_batch(self):
+        self.video("2026-12-10-b", "vb")
+        older = self.video("2026-12-09-a", "va")
+        calls = []
+        with mock.patch.object(review_summaries, "keep_record", side_effect=review_summaries.ReviewError("full")):
+            result = review_summaries.run_batch(self.dir / "videos", lambda p: calls.append(p) or self.REPLY, ROOT,
+                                                limit=1, commit=False, log=lambda m: None,
+                                                record_dir=self.dir / "rec")
+        self.assertEqual((result["failed"], result["done"], len(calls)), (["vb"], [], 1))
+        self.assertFalse((older / "review.md").exists())
+
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs a user that permissions apply to")
+    def test_a_permission_error_on_the_record_dir_is_a_review_error_before_any_model_call(self):
+        locked = self.dir / "locked"
+        locked.mkdir()
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o700)
+        for name, path in (("the folder", locked), ("its parent", locked / "rec")):
+            with self.subTest(name):
+                shutil.rmtree(self.dir / "videos", ignore_errors=True)
+                result, calls = self.failing_batch(path)
+                self.assertEqual((result["failed"], result["done"], calls), (["va"], [], []))
+                with self.assertRaises(review_summaries.ReviewError):
+                    review_summaries.check_record_dir(path, "va")
+
+    def test_a_dangling_symlink_review_md_is_refused(self):
+        out = self.dir / "rec"
+        out.mkdir()
+        (out / "review.md").symlink_to(self.dir / "nowhere")
+        result, calls = self.failing_batch(out)
+        self.assertEqual((result["failed"], result["done"], calls), (["va"], [], []))
+        with self.assertRaisesRegex(review_summaries.ReviewError, "already holds a review.md"):
+            review_summaries.check_record_dir(out, "va")
+        self.assertFalse((self.dir / "nowhere").exists())
 
     def test_keep_record_turns_an_os_error_into_a_review_error(self):
         (self.dir / "review.md").write_text('{"video_id": "v1"}\n', encoding="utf-8")
@@ -836,7 +909,7 @@ class KeptRecordOnlyForAReview(Base):
 
     def test_a_video_id_with_a_backtick_or_a_newline_is_refused(self):
         (self.dir / "review.md").write_text('{"verdict": "pass"}\n', encoding="utf-8")
-        for vid in ("a`b", "a\nb"):
+        for vid in ("a`b", "a\nb", "a\rb"):
             with self.subTest(repr(vid)), self.assertRaises(review_summaries.ReviewError):
                 review_summaries.keep_record(self.dir, self.dir / "rec", vid)
         self.assertFalse((self.dir / "rec").exists())

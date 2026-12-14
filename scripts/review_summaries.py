@@ -550,27 +550,31 @@ RECORD_LINE = re.compile(r"^- video `([^`]*)`", re.M)
 def check_record_dir(record_dir, video_id):
     """Raise ReviewError, before any model call, when the record folder cannot take this run's record: the path
     exists and is not a directory; record.md is unreadable or not UTF-8; record.md already names a video other than
-    `video_id` (the folder holds one video's record); the folder already holds a review.md (one folder per run); or
-    the video id has a backtick or a newline (it would break the record line)."""
+    `video_id` (the folder holds one video's record); the folder already holds a review.md (one folder per run);
+    the folder cannot be inspected (e.g. a permission error); or the video id has a backtick or a newline (it would
+    break the record line)."""
     video_id = str(video_id)
     if "`" in video_id or "\n" in video_id or "\r" in video_id:
         raise ReviewError("video id with a backtick or a newline cannot be written into record.md")
-    folder = Path(record_dir)
-    if folder.exists() and not folder.is_dir():
-        raise ReviewError(f"--record-dir {record_dir} exists and is not a directory")
-    record = folder / "record.md"
     try:
-        named = set(RECORD_LINE.findall(record.read_text(encoding="utf-8")))
-    except FileNotFoundError:
-        named = set()
-    except (OSError, UnicodeError) as exc:
-        raise ReviewError(f"--record-dir {record_dir}: record.md is unreadable ({exc})") from exc
-    other = sorted(named - {video_id})
-    if other:
-        raise ReviewError(f"--record-dir {record_dir} already holds the record of video {', '.join(other)}; "
-                          f"use a new folder for {video_id}")
-    if (folder / "review.md").exists() or (folder / "review.md").is_symlink():
-        raise ReviewError(f"--record-dir {record_dir} already holds a review.md; each run needs a new folder")
+        folder = Path(record_dir)
+        if folder.exists() and not folder.is_dir():
+            raise ReviewError(f"--record-dir {record_dir} exists and is not a directory")
+        record = folder / "record.md"
+        try:
+            named = set(RECORD_LINE.findall(record.read_text(encoding="utf-8")))
+        except FileNotFoundError:
+            named = set()
+        except (OSError, UnicodeError) as exc:
+            raise ReviewError(f"--record-dir {record_dir}: record.md is unreadable ({exc})") from exc
+        other = sorted(named - {video_id})
+        if other:
+            raise ReviewError(f"--record-dir {record_dir} already holds the record of video {', '.join(other)}; "
+                              f"use a new folder for {video_id}")
+        if (folder / "review.md").exists() or (folder / "review.md").is_symlink():
+            raise ReviewError(f"--record-dir {record_dir} already holds a review.md; each run needs a new folder")
+    except OSError as exc:
+        raise ReviewError(f"--record-dir {record_dir} cannot be checked ({exc})") from exc
 
 
 def keep_record(video_dir, record_dir, video_id=None):
@@ -624,9 +628,10 @@ def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=T
                     keep_record(entry["dir"], record_dir, entry["video_id"])
                 except (ReviewError, OSError, UnicodeError) as exc:
                     log(f"{entry['video_id']}: review.md written but NOT recorded or committed ({exc}); "
-                        f"record it by hand or delete review.md to rerun")
+                        f"record it by hand, or delete the video's review.md ({entry['dir'] / 'review.md'}) and "
+                        f"rerun with a new --record-dir; batch stopped")
                     result["failed"].append(entry["video_id"])
-                    continue
+                    break  # the record folder is not usable: no further paid review in this batch
             if commit:
                 commit_review(entry["dir"], entry["video_id"], repo_root)
             result["done"].append(entry["video_id"])
