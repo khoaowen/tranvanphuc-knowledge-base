@@ -260,9 +260,12 @@ class AggregationTests(unittest.TestCase):
 
     def test_timestamp_is_computed_from_quote_not_trusted(self):
         e = entry("c001", "Có thể hỗ trợ sức khỏe.")
-        e["timestamp"] = "00:09:09"
+        e["timestamp"] = "00:00:02"  # a cited place only selects the occurrence; the recorded one is computed
         data = review_summaries.parse_model_review(resp([e]), TRANSCRIPT, {"c001"})
         self.assertEqual(data["claims"][0]["timestamp"], "00:00:02")
+        e["timestamp"] = "00:09:09"  # a quote that is not verbatim at the cited place does not count (owner, 2026-11-30)
+        with self.assertRaises(review_summaries.ReviewError):
+            review_summaries.parse_model_review(resp([e]), TRANSCRIPT, {"c001"})
 
     def test_material_concern_fails_minor_flags(self):
         for sev, verdict in (("material", "fail"), ("minor", "flag")):
@@ -438,6 +441,44 @@ class ReviewTests(unittest.TestCase):
             self.assertFalse(queue_state.publishable(d))  # new claim has no evidence -> fail
             self.assertEqual(json.loads((d / "review.md").read_text(encoding="utf-8"))["summary_sha256"],
                              review_summaries.summary_hash((d / "summary.md").read_bytes()))
+
+
+class QuoteTimestamps(unittest.TestCase):
+    """Story 3.2 req 7 (owner, 2026-11-30): an optional HH:MM:SS timestamp binds a quote to the cited occurrence."""
+
+    T = "[00:00:10] lặp lại câu này\n[00:05:10] lặp lại câu này\n"
+
+    def parse(self, quote_fields):
+        e = entry("c001", "lặp lại câu này", **quote_fields)
+        body = json.loads(resp([e], [{"severity": "minor", "finding": "f", "quote": "lặp lại câu này", **quote_fields}],
+                               [{"topic": "t", "quote": "lặp lại câu này", **quote_fields}]))
+        return review_summaries.parse_model_review(json.dumps(body, ensure_ascii=False), self.T, {"c001"})
+
+    def test_a_cited_timestamp_binds_every_quote_field_to_that_occurrence(self):
+        data = self.parse({"timestamp": "00:05:10"})
+        self.assertEqual([data["claims"][0]["timestamp"], data["concerns"][0]["timestamp"],
+                          data["omitted_topics"][0]["timestamp"]], ["00:05:10"] * 3)
+        data = self.parse({"timestamp": "00:00:10"})
+        self.assertEqual(data["claims"][0]["timestamp"], "00:00:10")
+
+    def test_without_a_timestamp_the_first_occurrence_is_kept(self):
+        data = self.parse({})
+        self.assertEqual([data["claims"][0]["timestamp"], data["concerns"][0]["timestamp"],
+                          data["omitted_topics"][0]["timestamp"]], ["00:00:10"] * 3)
+
+    def test_a_quote_not_verbatim_at_the_cited_place_does_not_count(self):
+        for bad in ("00:03:00", "xx", 7):
+            with self.subTest(bad), self.assertRaises(review_summaries.ReviewError):
+                self.parse({"timestamp": bad})
+        salvaged = review_summaries.parse_model_review(
+            resp([entry("c001", "lặp lại câu này", timestamp="00:03:00", supported=False, finding="x")]),
+            self.T, {"c001"}, salvage=True)
+        self.assertTrue(salvaged["claims"][0]["unverified_quote"])  # a defect is kept, never counted as evidence
+
+    def test_the_prompt_offers_the_timestamp_field(self):
+        prompt = review_summaries.prompt_for_review([], "", "claim review", 1, 1)
+        self.assertIn('"quote": string,\n"timestamp": string (optional), "support_scope"', prompt)  # claims
+        self.assertGreaterEqual(prompt.count('"timestamp": string'), 3)  # claims, concerns, omitted_topics
 
 
 if __name__ == "__main__":

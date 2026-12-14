@@ -1,0 +1,32 @@
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c001\",\"status\":\"in_slice\",\"supported\":true,\"attribute", "tail": "trong cái công cuộc phòng chống\"}\n]}\n```", "cost": 0.24534879999999998}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c003\",\"status\":\"not_in_slice\"},\n{\"id\":\"c010\",\"status\"", "tail": "ân ra làm 1s gì 2, 2s2 và 2p gì\"}\n]}\n```", "cost": 0.311423}
+{"changed": true, "head": "```json\n{\n  \"claims\": [\n    {\"id\": \"c001\", \"status\": \"not_in_slice\"},\n    {\"id\":", "tail": " của tôi là vì thiếu các cái\"}\n  ]\n}\n```", "cost": 1.1256784}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c002\",\"status\":\"not_in_slice\"},\n{\"id\":\"c012\",\"status\"", "tail": "ợc hơn 2 năm rưỡi gần 3 năm rồi\"}\n]}\n```", "cost": 0.7151704}
+{"changed": true, "head": "```json\n{\n  \"claims\": [\n    {\"id\": \"c009\", \"status\": \"not_in_slice\"},\n    {\"id\":", "tail": "tổn thương dây thần kinh bảy\"}\n  ]\n}\n```", "cost": 0.9040664}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c009\",\"status\":\"not_in_slice\"},\n{\"id\":\"c014\",\"status\"", "tail": "luôn có một khuôn mặt buồn giầu\"}\n]}\n```", "cost": 0.9039503999999999}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c003\",\"status\":\"not_in_slice\"},\n{\"id\":\"c007\",\"status\"", "tail": "Năm 1990\\nkhi mới tròn 37 tuổi,\"}\n]}\n```", "cost": 0.9966024}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c001\",\"status\":\"not_in_slice\"},\n{\"id\":\"c002\",\"status\"", "tail": " mạn tính, tựa như ngọn đèn dầu\"}\n]}\n```", "cost": 0.9430624000000001}
+{"changed": true, "head": "```json\n{\n  \"claims\": [\n    {\"id\": \"c005\", \"status\": \"not_in_slice\"},\n    {\"id\":", "tail": "u. Đó là tứ đại đồng\\n đường\"}\n  ]\n}\n```", "cost": 0.8576784}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c005\",\"status\":\"not_in_slice\"},{\"id\":\"c006\",\"status\":", "tail": "ời bác lương trắc nghiên sao mà\"}\n]}\n```", "cost": 0.8952703999999999}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c004\",\"status\":\"in_slice\",\"supported\":true,\"attribute", "tail": "hính là\\nmột cái tài sản vô giá\"}\n]}\n```", "cost": 0.9068704}
+{"changed": false, "head": "You've hit your 5-hour limit · resets 12pm (UTC)", "tail": "it your 5-hour limit · resets 12pm (UTC)", "cost": 0}
+{"changed": false, "head": "You've hit your 5-hour limit · resets 12pm (UTC)", "tail": "it your 5-hour limit · resets 12pm (UTC)", "cost": 0}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c004\",\"status\":\"not_in_slice\"},\n{\"id\":\"c005\",\"status\"", "tail": " giãn phế quản từ giãn phế nang\"}\n]}\n```", "cost": 0.9988703999999999}
+{"changed": false, "head": "{\"claims\":[{\"id\":\"c001\",\"status\":\"not_in_slice\"},{\"id\":\"c002\",\"status\":\"not_in_s", "tail": " chất mà\\n[05:01:57] tự ăn thịt mình\"}]}", "cost": 0.8725504}
+{"changed": false, "head": "{\"claims\":[{\"id\":\"c001\",\"status\":\"not_in_slice\"},{\"id\":\"c002\",\"status\":\"not_in_s", "tail": " cuộc cho hiến tự nguyện mà nó không\"}]}", "cost": 0.9286344}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c004\",\"status\":\"not_in_slice\"},\n{\"id\":\"c006\",\"status\"", "tail": "chủ được sức khỏe của chúng ta.\"}\n]}\n```", "cost": 0.6222304}
+{"changed": false, "head": "{\"coverage_complete\": false, \"omissions\": [{\"topic\": \"About 6000 chemical reacti", "tail": "a bên ngoài này nó lại còn tập trung\"}]}", "cost": 0.6471184}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c001\",\"status\":\"in_slice\",\"supported\":true,\"attribute", "tail": "\\nkhông có chuyện gì xảy ra cả.\"}\n]}\n```", "cost": 0.6664544000000001}
+{"changed": true, "head": "```json\n{\n  \"claims\": [\n    {\"id\": \"c003\", \"status\": \"not_in_slice\"},\n    {\"id\":", "tail": "ì ạ? Là nó tạo ra gốc tự do.\"}\n  ]\n}\n```", "cost": 0.6640424}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c001\",\"status\":\"not_in_slice\"},\n{\"id\":\"c003\",\"status\"", "tail": "ôi là vì thiếu các cái vi chất,\"}\n]}\n```", "cost": 1.3391184}
+{"changed": true, "head": "```json\n{\n  \"claims\": [\n    {\"id\": \"c002\", \"status\": \"not_in_slice\"},\n    {\"id\":", "tail": "5000\\ntừ, 7000 từ, 10.000 từ\"}\n  ]\n}\n```", "cost": 0.7090504}
+{"changed": true, "head": "```json\n{\n  \"claims\": [\n    {\"id\": \"c009\", \"status\": \"not_in_slice\"},\n    {\"id\":", "tail": "u\\nkhông muốn tiếp xúc ai cả\"}\n  ]\n}\n```", "cost": 0.8492464}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c003\",\"status\":\"not_in_slice\"},\n{\"id\":\"c007\",\"status\"", "tail": "n he was 37.\",\"quote\":\"Năm 1990\"}\n]}\n```", "cost": 1.0312624}
+{"changed": true, "head": "```json\n{\n  \"claims\": [\n    {\"id\": \"c001\", \"status\": \"not_in_slice\"},\n    {\"id\":", "tail": "ng [âm nhạc] tế bào lại đói.\"}\n  ]\n}\n```", "cost": 0.8704424}
+{"changed": true, "head": "```json\n{\n  \"claims\": [\n    {\"id\": \"c005\", \"status\": \"not_in_slice\"},\n    {\"id\":", "tail": "ng đúng\\n[04:05:19] của tôi.\"}\n  ]\n}\n```", "cost": 0.8808984}
+{"changed": false, "head": "You've hit your 5-hour limit · resets 2pm (UTC)", "tail": "hit your 5-hour limit · resets 2pm (UTC)", "cost": 0}
+{"changed": false, "head": "{\"claims\":[{\"id\":\"c005\",\"status\":\"not_in_slice\"},{\"id\":\"c006\",\"status\":\"not_in_s", "tail": "y là con cháu không ở cùng với bố mẹ\"}]}", "cost": 0.8600284}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c004\",\"status\":\"in_slice\",\"supported\":true,\"attribute", "tail": "chính là một cái tài sản vô giá\"}\n]}\n```", "cost": 1.0132704}
+{"changed": true, "head": "```json\n{\"claims\":[\n{\"id\":\"c001\",\"status\":\"not_in_slice\"},\n{\"id\":\"c002\",\"status\"", "tail": "một cái chất mà tự ăn thịt mình\"}\n]}\n```", "cost": 0.9113104000000001}
+{"changed": true, "head": "```json\n{\n  \"claims\": [\n    {\"id\": \"c004\", \"status\": \"not_in_slice\"},\n    {\"id\":", "tail": " không tốn\\nkém tiền bạc gì.\"}\n  ]\n}\n```", "cost": 0.6335304}
+{"changed": true, "head": "```json\n{\"coverage_complete\": false, \"omissions\": [{\"topic\": \"About 6000 chemica", "tail": "hỗ tí nào nó cũng trung hòa nốt.\"}]}\n```", "cost": 0.6564424}

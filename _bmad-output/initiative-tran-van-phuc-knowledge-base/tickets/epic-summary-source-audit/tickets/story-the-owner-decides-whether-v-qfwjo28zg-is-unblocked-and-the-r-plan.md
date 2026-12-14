@@ -1,0 +1,63 @@
+---
+title: '2.9 Owner-gated review of the V-Qfwjo28Zg 2.8 candidate'
+type: chore
+ticket: 'story-the-owner-decides-whether-v-qfwjo28zg-is-unblocked-and-the-r'
+created: '2026-11-22'
+status: ready-for-dev
+baseline_revision: 'a6ca012d91ba53b5b72eee9ed9e3fef77219fe81'
+route: oneshot
+route_source: auto
+risk: high
+review: ''
+review_source: ''
+lenses_ran: []
+review_loop_iteration: 0
+context: []
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** V-Qfwjo28Zg is blocked: the applied 2.7 summary (SHA-256 `8c910a25…0979`) failed four gate runs. The 2.8 candidate `regenerated-2.8/summary.md` (SHA-256 `e5db3498…4944`, committed in `eb2cd89`) has never been gated.
+
+**Approach:** Run the review gate on the candidate in a temporary folder outside `videos/`, one owner-permitted paid run at a time, at most two (amended by the owner 2026-11-24 to three: a third run on `regenerated-2.9b/summary.md`). The gate's own verdict is the only pass. Applying to `videos/` and unblocking are two further separate owner yeses. All acceptance criteria are in the ticket story file and are not restated here.
+
+## Boundaries & Constraints
+
+**Always:** every step that spends quota, changes `videos/`, or unblocks waits for the owner's explicit yes, recorded with the date. Every gate record names the SHA-256 of the summary and of the transcript it reviewed. A fix goes into a new `regenerated-2.9/summary.md`, committed (owner yes) before the second run.
+
+**Never:** edit `regenerated-2.8/`, `scripts/`, transcripts, existing reviews, other tickets, or q7uDJG8YQ5c. Never call a keep, accept or owner confirmation a pass. Never publish. No public-facing wording.
+
+</frozen-after-approval>
+
+## Implementation Notes
+
+Oneshot: the work is an operator-run procedure plus records, with no code change.
+
+- Gate run 1 (owner yes given): candidate SHA `e5db3498…4944`, verdict **fail** (9 failing claims, 2 concerns, 2 omissions, `coverage_complete` false). Record and output: `audit/V-Qfwjo28Zg/regenerated-2.9/gate-run1/`. New wording passed. Next: owner decides fix/keep/accept per failure (criterion 4); one more run allowed. `videos/` untouched, still blocked.
+- Gate run 2 (owner yes given) on 2.9 candidate `0a027bba…d8e8` (commit 80c0df3): verdict **fail** (6 failing claims, 3 omissions, `coverage_complete` false). Record: `audit/V-Qfwjo28Zg/regenerated-2.9/gate-run2/`. Owner amended on 2026-11-24: a third run is allowed on `regenerated-2.9b/summary.md` (SHA `0b754140…f476`). V-Qfwjo28Zg stays blocked; applying and unblocking are not reached.
+- Gate run 3 (owner yes given) on `regenerated-2.9b/summary.md` (SHA `0b754140…f476`): verdict **fail** (583 claims, 579 pass, 4 fail: c384, c386, c491, c494; 0 concerns, 9 omissions, `coverage_complete` false). c314, c490, c530 edits all pass. Record: `audit/V-Qfwjo28Zg/regenerated-2.9b/gate-run3/`. Not applied, not unblocked.
+
+
+## Verification
+
+**Commands:**
+- `sha256sum _bmad-output/initiative-tran-van-phuc-knowledge-base/audit/V-Qfwjo28Zg/regenerated-2.8/summary.md` -- expected: `e5db3498c1fa5329d98c4845cc07eff2aeb88df3fba9daf602450980487f4944`
+- `git status --short videos scripts` -- expected: no change unless the owner approved applying
+
+**Manual checks:**
+- Each gate run record names both SHA-256 values, and the new-wording table from the ticket Notes has a verdict per item.
+- `videos/…/summary.md` is either still `8c910a25…0979` or byte-identical to the gated file; `review.md` is there only after the unblock yes.
+- Owner amendment (2026-11-24): run-3 failures c384, c386, c491, c494 count as pass; raw gate verdict stays fail; omissions (9) and `coverage_complete` false remain open. Not applied, not unblocked.
+- Owner decision (2026-11-24): run-3 omissions 2–7 accepted; items 1, 8, 9 added in new candidate `regenerated-2.9c/summary.md` (SHA `825c0ab6…8c54`), committed, not gated. A fourth run needs a separate owner yes. Not applied, not unblocked.
+- Gate run 4 (owner yes given) on `regenerated-2.9c/summary.md` (SHA `825c0ab6…8c54`): verdict **fail** (587 claims, 582 pass, 5 fail: c015, c384, c454, c495, c498; 3 concerns, 6 omissions, `coverage_complete` false). Of these, c384/c495/c498 are covered by the owner amendment; c015 and c454 are not. Record: `audit/V-Qfwjo28Zg/regenerated-2.9c/gate-run4/`. Not applied, not unblocked.
+- Owner chose fix-and-rerun (2026-11-24): candidate `regenerated-2.9d/summary.md` (SHA `502a4855…2460`) fixes c015 and c454; fifth gate run authorised.
+- Gate run 5 (owner yes given) on `regenerated-2.9d/summary.md` (SHA `502a4855…2460`): verdict **fail** (587 claims, 584 pass, 3 fail: c384, c393, c495; 1 concern, 8 omissions, `coverage_complete` false). c384/c495 are covered by the owner amendment; c393 is not. c015 and c454 fixes pass. Record: `audit/V-Qfwjo28Zg/regenerated-2.9d/gate-run5/`. Not applied, not unblocked.
+- Owner chose fix-and-rerun again (2026-11-24): candidate `regenerated-2.9e/summary.md` (SHA `60e863b7…0b68`) fixes c393; sixth gate run authorised.
+- Gate run 6 (owner yes given) on `regenerated-2.9e/summary.md` (SHA `60e863b7…0b68`): verdict **fail** (587 claims, 578 pass, 9 fail: c190, c223, c384, c408, c419, c421, c459, c495, c498; 2 minor concerns, 3 omissions, `coverage_complete` false). c393 fix passes. Record: `audit/V-Qfwjo28Zg/regenerated-2.9e/gate-run6/`. Not applied, not unblocked.
+- Owner stopped gate runs after run 6 (2026-11-24): accepted run-6 failures/omissions; raw verdict fail. Ungated candidate `regenerated-2.9f/summary.md` (SHA `666403c2…ffa4`) restores the c190 hedge. Not applied, not unblocked.
+- Owner decision (2026-11-24): keep all owner annotations as reliable source. Ungated candidate `regenerated-2.9g/summary.md` (SHA `7083ad73…e930`) = 2.9f with annotations restored (c223, c314/c435, c651, GSSG, c530-adjacent). Not applied, not unblocked.
+- Ungated candidate `regenerated-2.9h/summary.md` (SHA `e29c15c9…1aae51`, commit ce32e14) = 2.9g with attribution fixes c386, c408, c419, c421 ("Bác sĩ" → "Phần nhận xét", because Khánh Lành read the doctor's written review aloud); 2.9g owner annotations kept. No gate run covers this file (gate runs stopped after run 6). Not applied, not unblocked (`queue_state.publishable` false).
+- Owner decisions (2026-11-27): (1) the candidate for criterion 6 is the new `regenerated-2.9i/summary.md` (SHA `94e1357d…685fe8`) = 2.9h plus the three run-6 omissions at 01:01:54, 04:26:01 and 04:31:09; (2) the run cap is amended to allow a gate run 7 on 2.9i only; (3) advance yes to apply to `videos/` (criterion 6) and unblock (criterion 7), but only after a passing gate on the exact 2.9i bytes, with the owner confirming again after seeing the result and the diff. If the gate does not pass, `videos/` stays at `8c910a25…0979` and V-Qfwjo28Zg stays blocked. Raw verdicts are recorded as the gate gives them.
+- Gate run 7 (owner yes given, 2026-11-27) on `regenerated-2.9i/summary.md` (SHA `94e1357d…685fe8`): verdict **fail** (589 claims, 584 pass, 5 fail: c385, c460, c474, c497, c500, all owner-kept or reviewer-confirmed annotations; 0 concerns, 8 omissions, `coverage_complete` false). The three added omissions (c090, c486, c496) and the c386/c408/c419/c421 attribution fixes pass. Record: `audit/V-Qfwjo28Zg/regenerated-2.9i/gate-run7/`. The advance yes for criteria 6 and 7 is not triggered by a fail: not applied, not unblocked, `videos/` unchanged.

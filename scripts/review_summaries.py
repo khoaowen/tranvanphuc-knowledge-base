@@ -3,13 +3,19 @@
 
 import argparse
 import hashlib
+import inspect
 import json
 import os
+import re
+import shlex
 import subprocess
 import sys
+import time
+import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import owner_gate  # noqa: E402
 import queue_state  # noqa: E402
 import review_batch  # noqa: E402
 import summarize  # noqa: E402
@@ -20,10 +26,14 @@ DEFAULT_CHUNK_CHARS = 40000
 OVERLAP_CHARS = 4000
 INVALID_RESPONSE_ATTEMPTS = 5
 PROGRESS_NAME = ".review-progress.json"
-PROGRESS_VERSION = 5
+PROGRESS_VERSION = 6  # 6: quote fields take an optional timestamp
 
 class ReviewError(Exception):
     """Review inputs or model response cannot safely produce a review."""
+
+
+def _nfc(text):
+    return unicodedata.normalize("NFC", text) if isinstance(text, str) else text
 
 
 def summary_hash(content):
@@ -75,7 +85,7 @@ Return exactly one JSON object with keys: claims, concerns, omitted_topics. No p
 claims: array with one object per listed claim: {{"id": "cNNN", "status": "not_in_slice"}} or
 {{"id": "cNNN", "status": "in_slice", "supported": bool, "attributed": bool,
 "qualifications_preserved": bool, "contradicts": bool, "finding": string, "quote": string,
-"support_scope": "full"|"partial"}}.
+"timestamp": string (optional), "support_scope": "full"|"partial"}}.
 Use support_scope=full when this slice discusses the entire claim. Use partial ONLY when it
 supports some details but does not discuss the rest; explain which details are absent in finding.
 For partial, supported=true means all details actually discussed here are supported, NOT that the
@@ -96,10 +106,13 @@ qualifications_preserved: hedges/ranges/conditions (may, about, 4:1-5:1, only in
 hardened or dropped. contradicts: the quote says something opposite or materially different (wrong numbers,
 years, units). finding: empty string only for full support with no unfavourable checks; otherwise a
 short explanation is required, including for clean partial support (explain the absent details).
-Timestamps are computed by the tool; do not provide them.
-concerns: array of {{"severity": "minor"|"material", "finding": string, "quote": string}} for localized
-problems you find in this part (exact quote required). Do not invent concerns.
-omitted_topics: array of {{"topic": string, "quote": string}} for substantive source topics in THIS part
+timestamp is OPTIONAL on every quote field (claims, concerns, omitted_topics): the HH:MM:SS of the transcript line
+where the quote starts. Give it when the same words occur more than once in this part, so the tool binds the
+quote to that occurrence; leave it out otherwise (the first occurrence is used). A quote that is not verbatim at
+the timestamp you cite is rejected. The tool computes the timestamps it records.
+concerns: array of {{"severity": "minor"|"material", "finding": string, "quote": string, "timestamp": string
+(optional)}} for localized problems you find in this part (exact quote required). Do not invent concerns.
+omitted_topics: array of {{"topic": string, "quote": string, "timestamp": string (optional)}} for substantive source topics in THIS part
 that the summary (claims below) does not cover at all; quote is exact transcript text. Ignore small talk,
 ads, greetings and repetition.
 This is {mode} {index}/{total}.
@@ -136,6 +149,19 @@ def _loads_object(text, what):
 def _nonempty(obj, key, what):
     if not isinstance(obj.get(key), str) or not obj[key].strip():
         raise ReviewError(f"{what} missing {key}")
+
+
+def _resolve_at(quote, transcript, timestamp=None):
+    """Timestamp range of a verbatim quote, computed from the transcript. With a cited `timestamp` (HH:MM:SS) the
+    quote binds to the occurrence there, and a quote that is not verbatim at the cited place resolves to nothing;
+    without one the first occurrence is used."""
+    if not isinstance(quote, str) or not quote.strip():
+        return None
+    if timestamp is None or timestamp == "":
+        return resolve_quote(_nfc(quote), _nfc(transcript))
+    if not isinstance(timestamp, str) or not evidence_timestamp_matches(_nfc(quote), timestamp, _nfc(transcript)):
+        return None
+    return resolve_quote(_nfc(quote), _nfc(transcript), timestamp)
 
 
 def parse_model_review(text, transcript, valid_ids, salvage=False):
@@ -189,11 +215,11 @@ def parse_model_review(text, transcript, valid_ids, salvage=False):
                 continue
             finding = "(model gave no explanation for the failed check)"
         quote = entry.get("quote") if isinstance(entry.get("quote"), str) else ""
-        resolved = resolve_quote(quote, transcript) if quote.strip() else None
+        resolved = _resolve_at(quote, transcript, entry.get("timestamp"))
         item = {"id": cid, **{k: entry[k] for k in flags}, "finding": finding.strip(), "quote": quote,
                 "support_scope": scope, "timestamp": resolved}  # computed from the transcript, never trusted from the model
         if not resolved:
-            errors.append(f"{cid}: quote is not verbatim transcript text: {quote[:80]!r}")
+            errors.append(f"{cid}: quote is not verbatim transcript text (at the cited timestamp, if any): {quote[:80]!r}")
             if not (salvage and defective):
                 continue
             item["unverified_quote"] = True
@@ -205,7 +231,7 @@ def parse_model_review(text, transcript, valid_ids, salvage=False):
             errors.append("malformed concern (needs severity minor|material and finding)")
             continue
         quote = concern.get("quote") if isinstance(concern.get("quote"), str) else ""
-        resolved = resolve_quote(quote, transcript) if quote.strip() else None
+        resolved = _resolve_at(quote, transcript, concern.get("timestamp"))
         item = {"severity": concern["severity"], "finding": concern["finding"], "quote": quote, "timestamp": resolved}
         if not resolved:
             errors.append(f"concern quote is not verbatim transcript text: {quote[:80]!r}")
@@ -216,7 +242,7 @@ def parse_model_review(text, transcript, valid_ids, salvage=False):
     omitted = []
     for topic in data["omitted_topics"]:
         quote = topic.get("quote") if isinstance(topic, dict) and isinstance(topic.get("quote"), str) else ""
-        resolved = resolve_quote(quote, transcript) if quote.strip() else None
+        resolved = _resolve_at(quote, transcript, topic.get("timestamp") if isinstance(topic, dict) else None)
         if (not isinstance(topic, dict) or not isinstance(topic.get("topic"), str) or not topic["topic"].strip()
                 or not resolved):
             errors.append(f"omitted topic is malformed or its quote is not verbatim: {quote[:80]!r}")
@@ -240,7 +266,7 @@ def parse_coverage_audit(text, transcript):
             raise ReviewError("malformed omission")
         for key in ("topic", "quote"):
             _nonempty(item, key, "omission")
-        resolved = resolve_quote(item["quote"], transcript)
+        resolved = resolve_quote(_nfc(item["quote"]), _nfc(transcript))
         if not resolved:
             raise ReviewError(f"omission quote is not verbatim transcript text: {item['quote'][:80]!r}")
         omissions.append({"topic": item["topic"], "quote": item["quote"], "timestamp": resolved})
@@ -295,6 +321,80 @@ def determine_verdict(claims, concerns, coverage_complete):
     return "pass"
 
 
+def _source_digest(*functions):
+    return hashlib.sha256("\n".join(inspect.getsource(f) for f in functions).encode("utf-8")).hexdigest()
+
+
+def gate_review_rules(client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, max_retries=5):
+    """Everything on the review side that decides a gate result: prompts, parser and aggregator code, chunking,
+    retry limits, model."""
+    digest = lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest()  # noqa: E731
+    return json.dumps({"progress": PROGRESS_VERSION, "chunk": chunk_chars, "overlap": overlap_chars,
+                       "attempts": INVALID_RESPONSE_ATTEMPTS, "max_retries": max_retries,
+                       "model": repr(_client_model(client) or getattr(client, "_argv", None)),
+                       "review_prompt": digest(prompt_for_review([], "", "claim review", 1, 1)),
+                       "coverage_prompt": digest(prompt_for_coverage_audit([], [])),
+                       "code": _source_digest(parse_model_review, parse_coverage_audit, aggregate_claim,
+                                              determine_verdict, _ask, chunk_overlapping, _claims_block, _nfc,
+                                              _resolve_at, summarize.render_chunk, summarize.parse_transcript)},
+                      sort_keys=True)
+
+
+def _client_model(client):
+    model = getattr(client, "_model", None)
+    if model:
+        return model
+    argv = getattr(client, "_argv", None) or []
+    return argv[argv.index("--model") + 1] if "--model" in argv[:-1] else None
+
+
+def contradiction_checker_for(client, max_retries=5, sleep=None, log=lambda m: None, override=None):
+    """The checker a gate run uses: the caller's, else the model adapter on a Claude client pinned to the exact model
+    ID `owner_gate.CONTRADICTION_MODEL` (E1; never an alias), whatever provider ran the review, with the size limit
+    configured for that model (D4). The model ID is part of the checker's fingerprint."""
+    if override is not None:
+        return override
+    model = owner_gate.CONTRADICTION_MODEL
+    checker_client = _contradiction_client(client)
+    return owner_gate.ModelContradictionChecker(
+        lambda prompt: summarize.call_with_retry(checker_client, prompt, max_retries=max_retries, sleep=sleep,
+                                                 log=log)[0],
+        owner_gate.prompt_limit(model), model)
+
+
+def _contradiction_client(client):
+    """A ClaudeClient on the contradiction model. It reuses the review client's command when that is a Claude client,
+    else REVIEW_SUMMARIES_CLAUDE or `claude`."""
+    argv = getattr(client, "_argv", None)
+    if isinstance(client, review_batch.ClaudeClient) and argv and "-p" in argv:
+        command = shlex.join(argv[:argv.index("-p")])
+    else:
+        command = os.environ.get("REVIEW_SUMMARIES_CLAUDE", "claude")
+    return review_batch.ClaudeClient(command, owner_gate.CONTRADICTION_MODEL)
+
+
+def gate_review_current(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, final=False,
+                        max_retries=5, contradiction_checker=None, new_pair=False):
+    """The stored review when it is an up-to-date owner-gate review (see owner_gate.current_review), else None."""
+    return owner_gate.current_review(video_dir, gate_review_rules(client, chunk_chars, overlap_chars, max_retries),
+                                     contradiction_checker_for(client, max_retries, None, override=contradiction_checker),
+                                     final, new_pair)
+
+
+def current_stored_review(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, final=False,
+                          max_retries=5, contradiction_checker=None, new_pair=False):
+    """The stored review that makes a fresh review unnecessary, or None. When a ledger or decisions file exists
+    the gate's freshness check comes FIRST and alone: an old plain-pass review bound only to the summary text
+    must never hide a new, changed or malformed sidecar. Without them the legacy hash-bound check applies."""
+    if owner_gate.engaged(video_dir):
+        return gate_review_current(video_dir, client, chunk_chars, overlap_chars, final, max_retries,
+                                   contradiction_checker, new_pair)
+    existing = queue_state.completed_review(video_dir)
+    if existing and existing.get("summary_sha256") == summary_hash((Path(video_dir) / "summary.md").read_bytes()):
+        return existing
+    return None
+
+
 def _ask(client, prompt, parse, label, log, max_retries, sleep):
     """parse(raw, salvage) must raise ReviewError on invalid output; the final attempt is parsed
     with salvage=True (conservative handling of bad entries) before giving up."""
@@ -311,18 +411,22 @@ def _ask(client, prompt, parse, label, log, max_retries, sleep):
             feedback = f"\n\nYour previous answer was rejected: {exc}. Re-do it; every quote must be copied exactly from the transcript above."
 
 
-def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, sleep=None, log=lambda m: None, max_retries=5):
+def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, sleep=None, log=lambda m: None, max_retries=5, contradiction_checker=None, final=False,
+                 new_pair=False):
     video_dir = Path(video_dir)
     try:
         summary_bytes = (video_dir / "summary.md").read_bytes()
+        transcript_bytes = (video_dir / "transcript.md").read_bytes()
         transcript = (video_dir / "transcript.md").read_text(encoding="utf-8")
     except OSError as exc:
         raise ReviewError(f"cannot read summary/transcript: {exc}") from exc
     digest = summary_hash(summary_bytes)
-    existing = queue_state.completed_review(video_dir)
-    if existing and existing.get("summary_sha256") == digest:
-        log(f"{video_dir.name}: current hash-bound review; skipping")
-        return existing
+    checker = contradiction_checker_for(client, max_retries, sleep, log, contradiction_checker)
+    up_to_date = current_stored_review(video_dir, client, chunk_chars, overlap_chars, final, max_retries, checker,
+                                       new_pair)
+    if up_to_date:
+        log(f"{video_dir.name}: current {'gate' if 'owner_gate' in up_to_date else 'hash-bound'} review; skipping")
+        return up_to_date
     entries = summarize.parse_transcript(transcript)
     if not entries:
         raise ReviewError("transcript has no timestamped lines")
@@ -330,6 +434,10 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
     claims = extract_claims(summary)
     if not claims:
         raise ReviewError("summary has no reviewable claims")
+    try:
+        owner_gate.preflight(video_dir, summary_bytes, transcript_bytes, claims)  # before any model call
+    except owner_gate.OwnerGateError as exc:
+        raise ReviewError(f"owner gate blocked before any model call: {exc}") from exc
     chunks = chunk_overlapping(entries, chunk_chars, overlap_chars)
     rendered_chunks = [summarize.render_chunk(chunk) for chunk in chunks]
     chosen = candidate_chunks(claims, rendered_chunks)
@@ -344,6 +452,8 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
     except (OSError, ValueError, AttributeError):
         progress = {}
     cached = progress.get("chunks", {}) if isinstance(progress, dict) else {}
+    if final:
+        cached = {}  # D3: a final run reuses no progress cache (chunk reviews and coverage audit are redone)
     def save():
         summarize.write_atomic(progress_path, json.dumps(
             {"summary_sha256": digest, "version": PROGRESS_VERSION, "chunks": cached}, ensure_ascii=False))
@@ -369,8 +479,10 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
         save()
         log(f"{video_dir.name}: reviewed chunk {i}/{len(chunks)}")
     # Final whole-summary coverage audit over the omissions the chunk reviewers proposed.
+    # With a ledger or decisions file the audit ALWAYS runs, even when the chunks nominated no omissions: it is the
+    # model's check of the whole summary and segment coverage is added on top, never in its place.
     candidates = [t for r in reviews for t in r["omitted_topics"]]
-    if candidates:
+    if candidates or owner_gate.engaged(video_dir):
         key = "coverage:" + hashlib.sha256(json.dumps(candidates, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         if key in cached:
             audit = cached[key]
@@ -399,6 +511,21 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
         "coverage_complete": audit["coverage_complete"],
         "omissions": audit["omissions"],
     }
+    try:
+        # Every run without --final is provisional and works from the stored review; the final run reuses nothing
+        # and is compared with it. The gate hashes the raw transcript bytes (owner_gate.apply).
+        gate = owner_gate.apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
+                                {"coverage_complete": audit["coverage_complete"], "omissions": audit["omissions"],
+                                 "candidates_seen": len(candidates)},
+                                determine_verdict, checker, owner_gate.previous_gate(video_dir),
+                                gate_review_rules(client, chunk_chars, overlap_chars, max_retries),
+                                Path(__file__).resolve().parent.parent, by_claim, final, transcript_bytes, new_pair)
+    except owner_gate.OwnerGateError as exc:
+        raise ReviewError(f"owner gate blocked: {exc}") from exc
+    if gate:
+        result.update({"verdict": gate["verdict"], "claims": gate["claims"],
+                       "coverage_complete": gate["coverage_complete"], "omissions": audit["omissions"],
+                       "owner_gate": gate})
     # Re-check before writing to avoid binding a review to a concurrent summary edit.
     if summary_hash((video_dir / "summary.md").read_bytes()) != digest:
         raise ReviewError("summary changed during review; result not recorded")
@@ -417,7 +544,75 @@ def commit_review(video_dir, video_id, repo_root):
         raise ReviewError(f"git commit failed: {(done.stderr or done.stdout).strip()}")
 
 
-def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=True, log=summarize.log_stderr):
+RECORD_LINE = re.compile(r"^- video `([^`]*)`", re.M)
+
+
+def check_record_dir(record_dir, video_id):
+    """Raise ReviewError, before any model call, when the record folder cannot take this run's record: the path
+    exists and is not a directory; record.md is unreadable or not UTF-8; record.md already names a video other than
+    `video_id` (the folder holds one video's record); the folder already holds a review.md (one folder per run);
+    the folder cannot be inspected (e.g. a permission error) or written to (the folder, or its nearest existing
+    parent, or record.md); or the video id has a backtick or a newline (it would break the record line)."""
+    video_id = str(video_id)
+    if "`" in video_id or "\n" in video_id or "\r" in video_id:
+        raise ReviewError("video id with a backtick or a newline cannot be written into record.md")
+    try:
+        folder = Path(record_dir)
+        if folder.exists() and not folder.is_dir():
+            raise ReviewError(f"--record-dir {record_dir} exists and is not a directory")
+        record = folder / "record.md"
+        try:
+            named = set(RECORD_LINE.findall(record.read_text(encoding="utf-8")))
+        except FileNotFoundError:
+            named = set()
+        except (OSError, UnicodeError) as exc:
+            raise ReviewError(f"--record-dir {record_dir}: record.md is unreadable ({exc})") from exc
+        other = sorted(named - {video_id})
+        if other:
+            raise ReviewError(f"--record-dir {record_dir} already holds the record of video {', '.join(other)}; "
+                              f"use a new folder for {video_id}")
+        if (folder / "review.md").exists() or (folder / "review.md").is_symlink():
+            raise ReviewError(f"--record-dir {record_dir} already holds a review.md; each run needs a new folder")
+        target = folder
+        while not target.exists():
+            target = target.parent  # keep_record creates the missing folders here
+        if (not target.is_dir() or not os.access(target, os.W_OK | os.X_OK)
+                or (record.exists() and not os.access(record, os.W_OK))):
+            raise ReviewError(f"--record-dir {record_dir} is not writable")
+    except OSError as exc:
+        raise ReviewError(f"--record-dir {record_dir} cannot be checked ({exc})") from exc
+
+
+def keep_record(video_dir, record_dir, video_id=None):
+    """Keep the review.md this run produced in the run's record folder and write the video id, the verdict and its
+    SHA-256 into record.md (a run's review was once lost). Each run needs a new folder: a folder that already holds
+    a review.md, or the record of another video, is refused. Any failure is a ReviewError (never an OSError or a
+    UnicodeError), so the batch never crashes."""
+    video_dir, record_dir = Path(video_dir), Path(record_dir)
+    try:
+        data = (video_dir / "review.md").read_bytes()
+        try:
+            review = json.loads(data.decode("utf-8"))
+        except ValueError:
+            review = {}
+        review = review if isinstance(review, dict) else {}
+        video_id = video_id or review.get("video_id") or video_dir.name
+        check_record_dir(record_dir, video_id)
+        record_dir.mkdir(parents=True, exist_ok=True)
+        summarize.write_atomic(record_dir / "review.md", data.decode("utf-8"))
+        digest = hashlib.sha256(data).hexdigest()
+        record = record_dir / "record.md"
+        head = "" if record.exists() else "# Gate run record\n\n"
+        with open(record, "a", encoding="utf-8") as handle:
+            handle.write(f"{head}- video `{video_id}`, verdict `{review.get('verdict')}`: review.md SHA-256 "
+                         f"`{digest}` ({len(data)} bytes), kept as `review.md` in this folder.\n")
+    except (OSError, UnicodeError) as exc:
+        raise ReviewError(f"cannot keep the record in {record_dir}: {exc}") from exc
+    return digest
+
+
+def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=True, log=summarize.log_stderr,
+              final=False, new_pair=False, record_dir=None):
     result = {"done": [], "skipped": [], "failed": [], "stopped_reset": None}
     newly_completed = 0
     entries = [e for e in queue_state.list_videos(videos_dir) if e["state"] == queue_state.SUMMARIZED]
@@ -425,13 +620,24 @@ def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=T
         if limit is not None and newly_completed >= limit:
             break
         try:
-            existing = queue_state.completed_review(entry["dir"])
-            current_digest = summary_hash((entry["dir"] / "summary.md").read_bytes())
-            if existing and existing.get("summary_sha256") == current_digest:
-                log(f"{entry['dir'].name}: current hash-bound review; skipping")
+            stored = current_stored_review(entry["dir"], client, final=final, max_retries=max_retries,
+                                           new_pair=new_pair)
+            if stored:
+                log(f"{entry['dir'].name}: current {'gate' if 'owner_gate' in stored else 'hash-bound'} review; skipping")
                 result["skipped"].append(entry["video_id"])
-                continue
-            review_video(entry["dir"], client, log=log, max_retries=max_retries)
+                continue  # no review happened in this run: nothing is recorded
+            if record_dir:
+                check_record_dir(record_dir, entry["video_id"])  # before any model call
+            review_video(entry["dir"], client, log=log, max_retries=max_retries, final=final, new_pair=new_pair)
+            if record_dir:
+                try:
+                    keep_record(entry["dir"], record_dir, entry["video_id"])
+                except (ReviewError, OSError, UnicodeError) as exc:
+                    log(f"{entry['video_id']}: review.md written but NOT recorded or committed ({exc}); "
+                        f"record and commit it by hand; keep {entry['dir'] / 'review.md'} in place (later runs "
+                        f"compare with it); batch stopped")
+                    result["failed"].append(entry["video_id"])
+                    break  # the record folder is not usable: no further paid review in this batch
             if commit:
                 commit_review(entry["dir"], entry["video_id"], repo_root)
             result["done"].append(entry["video_id"])
@@ -456,7 +662,21 @@ def main(argv=None, client=None):
     parser.add_argument("--limit", type=int)
     parser.add_argument("--max-retries", type=int, default=5)
     parser.add_argument("--no-commit", action="store_true")
+    parser.add_argument("--final", action="store_true",
+                        help="final full gate run with no delta reuse, compared with the last delta result")
+    parser.add_argument("--new-pair", action="store_true",
+                        help="owner-authorised fresh provisional run over an unresolved result on unchanged inputs; "
+                             "follow it with a --final run; the old result stays on record")
+    parser.add_argument("--record-dir", help="keep the review.md this run produced here and write the video id, "
+                                             "verdict and SHA-256 into record.md; a skipped, already current video "
+                                             "is not recorded (needs --limit 1: the folder holds one video's "
+                                             "record; each run needs a new folder, one that already holds a "
+                                             "review.md is refused)")
     args = parser.parse_args(argv)
+    if args.record_dir and args.limit != 1:
+        parser.error("--record-dir needs --limit 1")
+    if args.new_pair and args.final:
+        parser.error("--new-pair starts with a provisional run; it cannot be combined with --final")
     if client is None:
         command = args.command or args.claude_cmd
         if args.provider == "codex":
@@ -466,7 +686,8 @@ def main(argv=None, client=None):
             client = review_batch.ClaudeClient(command or os.environ.get("REVIEW_SUMMARIES_CLAUDE", "claude"),
                                                args.model)
     result = run_batch(args.videos_dir, client, Path(__file__).resolve().parent.parent,
-                       args.limit, args.max_retries, not args.no_commit)
+                       args.limit, args.max_retries, not args.no_commit, final=args.final, new_pair=args.new_pair,
+                       record_dir=args.record_dir)
     print(f"reviewed {len(result['done'])}, failed {len(result['failed'])}")
     if result["stopped_reset"]:
         print(f"stopped at usage limit; resets: {result['stopped_reset']}")

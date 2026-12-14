@@ -60,7 +60,7 @@ The automated pipeline (detection, transcript fetch, summarization, repo organiz
 - Non-goal: Applying any correction or regenerating summaries.
 - Non-goal: Producing a new pass/flag/fail verdict or refreshing `review.md`.
 - Non-goal: Medical validation of the doctor's statements.
-- Non-goal: Auditing other videos or changing the review tool (`scripts/review_summaries.py`, `fidelity.py`).
+- Non-goal: Auditing other videos or changing the review tool (`scripts/review_summaries.py`, `fidelity.py`). Exception: stories 3.1 and 3.2 only, per the Decisions in Notes.
 - Non-goal: Unblocking or publishing either video.
 - Non-goal: No GPT Action or hosted search API for live, upload-free synchronization (Option B rejected) — a short manual upload step after each pipeline run is accepted.
 - Non-goal: No paid LLM services, no hosted worker, and no digest/email channel beyond the repo itself.
@@ -104,3 +104,18 @@ The automated pipeline (detection, transcript fetch, summarization, repo organiz
 - Open: human acceptance is still needed for ticket 2.1 (audit of q7uDJG8YQ5c). Ticket 1.11 was accepted 2026-10-29 through the owner-approved local recovery flow instead of a live GitHub `workflow_dispatch`; see the story's acceptance note. This does not claim a live Actions run.
 - Decision: The next implementation ticket is 2.2 (audit of V-Qfwjo28Zg, read-only, ready-for-dev). Ticket 1.4 is ready per `tickets.py next` but is gated in substance on 1.11's acceptance.
 - Decision: 2026-10-26, owner accepted ticket 2.1 as done. On 2026-10-29, owner accepted ticket 1.11 against the agreed local-flow alternative; the live Actions run criterion was explicitly waived for this acceptance.
+
+## Scope exception — 2026-11-27
+
+- Decision: 2026-11-27, the owner approved a narrow scope exception to the review-tooling non-goal: story 3.1 ("Gate honours owner-asserted annotations and decided omissions", epic-summary-gate-reliability, ticket commit `f279e80`) may change review tooling and verify it on test fixtures only. All other initiative Boundaries remain in effect.
+- The exception does not authorize: running a gate on a real video, changes to `videos/` or transcripts, amending 2.9 criterion 2, closing 2.9, unblocking V-Qfwjo28Zg, or publishing. The choice between a later 2.9 rerun and an owner-accepted release of 2.9i remains open.
+
+## Scope exception extension — 2026-11-30
+
+- Decision: 2026-11-30, the owner extended the 2026-11-27 scope exception to story 3.2 (the fix round for 3.1, epic-summary-gate-reliability). 3.2 may change `scripts/review_summaries.py` and `scripts/owner_gate.py`, add a draft-omissions helper (E3) and tests, and verify on synthetic fixtures only.
+- Everything the 2026-11-27 exception does not authorize still applies. 3.2 also may not edit `scripts/fidelity.py` or `scripts/queue_state.py`.
+
+## Scope exception extension — 2026-12-08
+
+- Decision: 2026-12-08, the owner extended the 2026-11-27 scope exception to story 3.3 (epic-summary-gate-reliability, "Gate: reachable strict confirmation, paraphrase coverage, and an owner-release path to publishable"). 3.3 may change `scripts/owner_gate.py`, `scripts/review_summaries.py`, `scripts/draft_omissions.py` and `scripts/queue_state.py` (a new, separate release-path function only; the plain-`pass` rule stays unchanged) and their tests, verified on synthetic fixtures only.
+- Everything the 2026-11-27 exception does not authorize still applies: no gate run on a real video, no changes to `videos/` or transcripts, no 2.9 criterion 2 amendment, no closing 2.9, no unblocking of V-Qfwjo28Zg, no release record for a real video, no publishing. `scripts/fidelity.py` stays unchanged.

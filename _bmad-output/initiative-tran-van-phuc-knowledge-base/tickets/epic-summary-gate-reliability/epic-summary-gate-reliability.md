@@ -1,0 +1,46 @@
+---
+type: epic
+title: "Summary gate reliability"
+parent: initiative-tran-van-phuc-knowledge-base
+covers: []
+risk: high
+---
+
+# Summary gate reliability
+
+## Description
+
+Track a follow-up to the source audit: retain the distinction between transcript evidence and owner assertions, and make transcript coverage decisions repeatable across review iterations.
+
+## Outcome
+
+The owner can tell what the transcript supports, what the owner asserted, and which transcript gaps still need action, without treating a qualified result as release approval.
+
+## Requirements
+
+- E3-R1 (source: 2.9 criterion 2 and follow-up brief): The gate keeps owner assertions distinct from transcript-supported claims and rejects stale approvals, and contradictions the owner has not reviewed (amended 2026-11-28, owner; see story 3.1 Notes).
+- E3-R2 (source: follow-up brief): The gate calculates coverage from stable transcript segments and recorded omission dispositions. Delta results are confirmed by one full run before they count as final.
+
+## Done when
+
+- The story's acceptance checks establish accurate evidence labels, reproducible coverage, and a full confirmation on approved test inputs.
+- A qualified result cannot authorize release. No 2.9 rerun or acceptance is needed to show the new gate works.
+
+## Boundaries
+
+- The source-audit epic keeps ownership of its evidence and historical records. The pipeline retains its existing publication checks; no new release eligibility is authorized here.
+- The initiative's current Boundaries exclude changes to review tooling. This epic records proposed work; do not start implementation until the owner explicitly records the scope exception. Approval to commit this ticket is not that exception.
+- No changes to `videos/` or transcripts, no medical validation, and no unblocking, applying or publishing a summary.
+
+## References
+
+- parent — `_bmad-output/initiative-tran-van-phuc-knowledge-base/initiative-tran-van-phuc-knowledge-base.md`, Boundaries
+- source — `_bmad-output/initiative-tran-van-phuc-knowledge-base/tickets/epic-summary-source-audit/epic-summary-source-audit.md`, Boundaries
+- source — `_bmad-output/initiative-tran-van-phuc-knowledge-base/tickets/epic-summary-source-audit/tickets/story-the-owner-decides-whether-v-qfwjo28zg-is-unblocked-and-the-r.md`, Requirements and Notes
+
+## Notes
+
+- Decision (2026-11-27, owner): any release decision on a qualified result is for V-Qfwjo28Zg only, for now, recorded on 2.9 when it is made. No standing rule for releasing qualified results and no release ticket is written; revisit only after 3.1 passes on test fixtures.
+- Decision (2026-11-27, owner): the choice between one 2.9 rerun with the new gate and an owner-accepted release of 2.9i is deferred until 3.1 passes on test fixtures. The owner leans toward one rerun; this neither authorizes a run nor amends 2.9 criterion 2, which still needs its own dated owner amendment before a qualified result can count.
+- Decision (2026-11-27, owner): if a standing release rule is ever proposed, an owner-approved paraphrase with no transcript support never qualifies; an audio-confirmed claim may qualify only through a separate, explicit eligibility check that leaves the plain-`pass` rule in `queue_state.current_review` unchanged. That work needs its own ticket and scope exception.
+- Amendment (2026-12-08, owner): story 3.3 may add one release path. A qualified result that is final and confirmed can make `queue_state.publishable` true only with a dated owner release record bound to the exact summary, transcript, ledger and decisions SHA-256 and the exact verdict (3.3 requirement 8). This replaces, for that path only, "A qualified result cannot authorize release" (Done when) and "no new release eligibility is authorized here" (Boundaries); both still hold for every other path. The plain-`pass` rule in `queue_state.current_review` is unchanged. The 2026-11-27 rule that an approved paraphrase never qualifies is replaced by the owner decision of 2026-12-06 (owner-corrected claims rest on the owner's word; the contradiction check stays as a safety net).

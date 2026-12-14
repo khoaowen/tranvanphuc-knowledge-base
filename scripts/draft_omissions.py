@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Draft omissions-decided.json for the owner from a stored gate review (stdlib only).
+
+Usage: draft_omissions.py <video-dir>
+
+Reads the owner_gate block of <video-dir>/review.md and writes a DRAFT <video-dir>/omissions-decided.json with one
+entry per uncovered (pending) range: its caption IDs, their content hashes and their text. The entry's source,
+disposition, rationale and date are left EMPTY, so the gate keeps blocking on every drafted entry until the owner
+fills it in. The helper never decides, infers or overwrites a decision: when omissions-decided.json already exists
+it exits non-zero and writes nothing.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import owner_gate  # noqa: E402
+
+
+def group_ranges(pending, segments, limit=None):
+    """Group adjacent pending ranges into ranges of at most `limit` seconds (owner_gate.MAX_DECIDED_SECONDS). A group
+    spans from its first start to its last end; a single range over the limit is cut at caption boundaries.
+    Returns [(start, end)] half-open, in order."""
+    limit = owner_gate.MAX_DECIDED_SECONDS if limit is None else limit
+    pieces = []
+    for text in pending:
+        interval = owner_gate.parse_range(text)
+        if interval is None:
+            raise ValueError(f"cannot read the pending range {text!r}")
+        inside = sorted((s["start"], s["end"]) for s in segments.values()
+                        if s["start"] < interval[1] and interval[0] < s["end"])
+        if interval[1] - interval[0] <= limit or not inside:
+            pieces.append(interval)
+            continue
+        lo = hi = None
+        for a, b in inside:
+            if lo is not None and b - lo > limit:
+                pieces.append((lo, hi))
+                lo = None
+            lo = a if lo is None else lo
+            hi = b
+        pieces.append((lo, hi))
+    groups = []
+    for a, b in sorted(pieces):
+        if groups and b - groups[-1][0] <= limit:
+            groups[-1] = (groups[-1][0], max(groups[-1][1], b))
+        else:
+            groups.append((a, b))
+    return groups
+
+
+def candidates(video_dir, interval, review):
+    """`summarised-by` candidates: claims whose section holds the range and that did not fail in the stored review.
+    Only a suggestion; the disposition stays empty and the owner decides."""
+    try:
+        claims = owner_gate.fidelity_claims((Path(video_dir) / "summary.md").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    status = {c.get("id"): c.get("status") for c in review.get("claims", []) if isinstance(c, dict)}
+    out = []
+    for c in claims:
+        start, end = c.get("section_start"), c.get("section_end")
+        if (start is not None and start <= interval[0] and (end is None or interval[1] <= end)
+                and status.get(c["id"]) in ("pass", "owner_asserted")):
+            out.append({"claim_id": c["id"], "claim_hash": owner_gate.claim_hash(c), "section": c["section"]})
+    return out
+
+
+def draft(video_dir):
+    """Return (exit code, message). Writes the draft only when the decisions file does not exist yet."""
+    video_dir = Path(video_dir)
+    target = video_dir / owner_gate.DECISIONS_NAME
+    if target.exists():
+        return 1, f"{target.name} already exists; nothing written (this helper never overwrites a decision)"
+    try:
+        review = json.loads((video_dir / "review.md").read_text(encoding="utf-8"))
+        transcript_bytes = (video_dir / "transcript.md").read_bytes()
+    except (OSError, ValueError) as exc:
+        return 1, f"cannot read review.md or transcript.md: {exc}"
+    gate = review.get("owner_gate") if isinstance(review, dict) else None
+    gaps = gate.get("gaps") if isinstance(gate, dict) else None
+    pending = gaps.get("pending") if isinstance(gaps, dict) else None
+    if not isinstance(pending, list):
+        return 1, "review.md has no owner_gate block with gaps.pending; run the review with a ledger or decisions first"
+    if (gate.get("binding") or {}).get("transcript_sha256") != owner_gate.sha256_bytes(transcript_bytes):
+        return 1, "review.md was made for another transcript; run the review again first"
+    transcript = transcript_bytes.decode("utf-8")
+    segments = owner_gate.segment_inventory(transcript)
+    entries = []
+    try:
+        groups = group_ranges(pending, segments)
+    except ValueError as exc:
+        return 1, str(exc)
+    for number, interval in enumerate(groups, 1):
+        text = owner_gate.fmt([interval])[0]
+        inside = [s for s in segments.values() if s["start"] < interval[1] and interval[0] < s["end"]]
+        entries.append({
+            "id": f"draft-{number:03d}", "range": text, "disposition": "", "source": "", "rationale": "", "date": "",
+            "evidence": {"segments": {s["id"]: s["sha256"] for s in inside}},
+            "captions": owner_gate.captions_in(transcript, *interval),
+            "summarised_by_candidates": candidates(video_dir, interval, review),
+        })
+    if not entries:
+        return 0, "no uncovered range; nothing written"
+    try:
+        with open(target, "x", encoding="utf-8") as handle:  # exclusive: never overwrites
+            handle.write(json.dumps({"decisions": entries}, ensure_ascii=False, indent=2) + "\n")
+    except FileExistsError:
+        return 1, f"{target.name} already exists; nothing written (this helper never overwrites a decision)"
+    return 0, (f"wrote {len(entries)} draft entries to {target}; the gate blocks on each until the owner fills in "
+               "source, disposition, rationale and date")
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) != 1:
+        print(__doc__, file=sys.stderr)
+        return 2
+    code, message = draft(argv[0])
+    print(message, file=sys.stderr if code else sys.stdout)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
