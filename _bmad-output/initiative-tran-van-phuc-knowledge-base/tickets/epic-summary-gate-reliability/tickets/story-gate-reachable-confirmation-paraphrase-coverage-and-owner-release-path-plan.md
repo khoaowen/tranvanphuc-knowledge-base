@@ -3,7 +3,7 @@ title: 'Gate: reachable strict confirmation, paraphrase coverage, and an owner-r
 type: 'feature'
 ticket: '3'
 created: '2026-12-08'
-status: 'in-review'
+status: done
 baseline_revision: 'dcd2c22'
 route: 'full'
 route_source: 'auto'
@@ -197,6 +197,7 @@ Implement story 3.3 requirements 1-9 (refined 2026-12-08) in `scripts/owner_gate
   - `python3 -m unittest discover tests` ran 622 tests with 2 failures: `test_validate_summaries.RealVideos` and `test_weekly_sync.SecretsTest` (the deferred item).
   - Mutation check in a temporary worktree (removed): the old message, the removed writability check, and one `partial_seen` covering every partial claim each made the matching test fail. With the `HEAD` test file, no test caught the `partial_seen` mutant. Patches 4 and 5 are text only and have no test.
   - Not verified: the five rejected items; who ran the code review; no gate run, no model call, no release record, no 2.9 amendment, no independent review of these patches.
+- 2026-12-14 Accepted by the owner ("Accept and merge", in this session). Status set to `done`. The review patches in `dbe1b1e` had no independent review. Acceptance releases nothing: no gate run, no release record and no 2.9 amendment. Merging this branch into main adds a second failing test there, `test_validate_summaries.RealVideos` (the blocked V-Qfwjo28Zg summary from story 2.7).
 
 ## Code Review
 
