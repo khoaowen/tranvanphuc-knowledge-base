@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -681,7 +682,22 @@ class SecretsTest(Harness):
         self.assertRegex(text, r"cancel-in-progress:\s*false")
         self.assertRegex(text, r"contents:\s*write")
         self.assertIn("fetch-depth: 0", text)
-        self.assertEqual(len(list((REPO_ROOT / ".github/workflows").glob("*.yml"))), 3)
+        # Every workflow is listed, so a new one fails here until its secret and permission
+        # posture is checked below.
+        workflows = sorted(p.name for p in (REPO_ROOT / ".github/workflows").glob("*.yml"))
+        self.assertEqual(workflows, ["codeql.yml", "secret-scan.yml", "summarize-seed.yml", "weekly-sync.yml"])
+
+    def test_codeql_workflow_has_no_key_no_claude_and_least_privilege(self):
+        text = "\n".join(l for l in (REPO_ROOT / ".github/workflows/codeql.yml").read_text(encoding="utf-8")
+                         .splitlines() if not l.lstrip().startswith("#"))
+        for forbidden in ("secrets.", "GEMINI", "claude", "self-hosted", "pull_request_target", "workflow_run",
+                          "continue-on-error"):
+            self.assertNotIn(forbidden, text)
+        self.assertNotRegex(text, r"(?m)^\s*(contents|actions|pull-requests|issues|packages):\s*write\s*$")
+        self.assertRegex(text, r"(?m)^permissions:\n  contents: read\n")  # read-only by default
+        # the one write is the code-scanning upload, scoped to the analyze job
+        self.assertEqual(re.findall(r"(?m)^\s*([\w-]+):\s*write\s*$", text), ["security-events"])
+        self.assertIn("runs-on: ubuntu-latest", text)
 
 
 class PushRaceTest(Harness):

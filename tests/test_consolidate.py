@@ -9,6 +9,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "tests"))
 
 import consolidate as co  # noqa: E402
+import generate_index as gi  # noqa: E402
 from summarize import DISCLAIMER_BANNER  # noqa: E402
 from test_generate_index import Fixture  # noqa: E402
 
@@ -42,6 +43,28 @@ class ConsolidateTest(Fixture):
         self.assertIn("PUB1", text)
         self.assertNotIn("BAD", text)
         self.assertNotIn("Đoạn nói thêm", text)  # transcript text never included
+
+    def test_valid_unreviewed_summary_stays_out_of_readme_topics_and_knowledge_gpt(self):
+        # "summarized" = structurally valid summary.md with no review.md: the weekly sync's normal
+        # state for a new video until the local review runs.
+        self.add_video("PUB1", "2025-12-06", "Omega 3")
+        self.add_video("NOREV", "2025-12-13", "Chưa duyệt", tags="mỡ máu, omega-3", state="summarized")
+        self.assertFalse((self.root / "videos" / "2025-12-13-NOREV" / "review.md").exists())
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            self.assertEqual(gi.main(["--root", str(self.root)]), 0, err.getvalue())
+        self.run_con()
+        generated = {"README.md": self.readme()}
+        for folder in ("topics", "knowledge-gpt"):
+            for path in sorted((self.root / folder).glob("*.md")):
+                generated[f"{folder}/{path.name}"] = path.read_text(encoding="utf-8")
+        self.assertTrue(any(k.startswith("topics/") for k in generated))
+        self.assertTrue(any(k.startswith("knowledge-gpt/") for k in generated))
+        for name, text in generated.items():
+            for needle in ("NOREV", "Chưa duyệt", "2025-12-13-NOREV"):
+                self.assertNotIn(needle, text, name)
+        self.assertIn("PUB1", generated["README.md"])
+        self.assertIn("PUB1", generated["knowledge-gpt/01-summaries.md"])
 
     def test_zero_published_holds_only_overview(self):
         self.add_video("BAD", "2025-11-01", "Chưa", state="summarized")
