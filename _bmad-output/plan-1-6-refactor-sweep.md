@@ -30,11 +30,11 @@ context: []
 ## Tasks & Acceptance
 
 - Add `scripts/hashing.py`; use it in validate_summaries, fetch_transcript, review_summaries, queue_state, recover_weekly. Remove their private duplicates and unused `hashlib` imports.
-- Acceptance: full unittest suite passes (baseline 346 tests OK) with no test edits.
+- Acceptance: full unittest suite passes (baseline 625 tests OK after rebase onto main) with no test edits.
 
 ## Implementation Notes
 
-Oneshot: about 40 lines, mechanical, covered by existing tests. Added scripts/hashing.py; migrated 5 scripts (16 lines added, 22 removed). Full suite: 346 tests OK before and after. Independent review subagent not launched (no explicit user go-ahead); diff was inspected inline instead: no behavior change, no leftover hashlib uses.
+Oneshot: about 40 lines, mechanical, covered by existing tests. Added scripts/hashing.py; migrated 5 scripts (16 lines added, 22 removed). Full suite: 625 tests OK after rebase onto main before and after. Independent review subagent not launched (no explicit user go-ahead); diff was inspected inline instead: no behavior change, no leftover hashlib uses.
 
 ## Verification
 
