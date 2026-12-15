@@ -50,7 +50,7 @@ class HostedScanWorkflowTest(unittest.TestCase):
 
 class PinnedActionsTest(unittest.TestCase):
     def test_every_action_in_touched_workflows_is_pinned_to_a_full_sha(self):
-        for name in ("secret-scan.yml", "weekly-sync.yml", "summarize-seed.yml"):
+        for name in ("secret-scan.yml", "weekly-sync.yml", "summarize-seed.yml", "codeql.yml"):
             uses = SHA_USE.findall(text(name))
             self.assertTrue(uses, name)
             for action, ref in uses:

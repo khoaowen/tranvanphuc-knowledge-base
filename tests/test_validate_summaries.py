@@ -225,14 +225,34 @@ class Strict(Base):
 
 
 class RealVideos(unittest.TestCase):
-    def test_real_summaries_have_no_structural_reasons(self):
+    def summarized(self):
         for entry in queue_state.list_videos(REPO_ROOT / "videos"):
-            if entry["state"] != queue_state.SUMMARIZED:
+            if entry["state"] == queue_state.SUMMARIZED:
+                yield entry, vs.validate_video(entry["dir"], REPO_ROOT / "topics" / "vocabulary.md")
+
+    def test_real_summaries_have_no_structural_reasons(self):
+        for entry, r in self.summarized():
+            # A structurally valid summary still waiting for its review (or blocked) is a normal
+            # state, not a defect: validate_video sets review_missing only when check_summary
+            # found nothing. Any other reason is a malformed or invalid summary and fails here.
+            if r["review_missing"]:
+                self.assertEqual(r["reasons"], ["no passing review bound to this summary"], entry["dir"].name)
+                self.assertFalse(r["published"], entry["dir"].name)
                 continue
-            r = vs.validate_video(entry["dir"], REPO_ROOT / "topics" / "vocabulary.md")
             # Tag failures against the approved vocabulary are listed for re-queue, not structural.
             structural = [x for x in r["reasons"] if not x.startswith("tags outside vocabulary")]
             self.assertEqual(structural, [], entry["dir"].name)
+
+    def test_real_unreviewed_summaries_are_not_in_any_generated_output(self):
+        generated = [REPO_ROOT / "README.md", *sorted((REPO_ROOT / "topics").glob("*.md")),
+                     *sorted((REPO_ROOT / "knowledge-gpt").glob("*.md"))]
+        for entry, r in self.summarized():
+            if r["published"]:
+                continue
+            for path in generated:
+                text = path.read_text(encoding="utf-8")
+                for needle in (entry["dir"].name, entry["video_id"]):
+                    self.assertNotIn(needle, text, f"{entry['dir'].name} leaked into {path.name}")
 
 
 class Review(Base):
