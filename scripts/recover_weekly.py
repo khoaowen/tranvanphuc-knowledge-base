@@ -12,7 +12,6 @@ labelled recovered report.json and a replacement before.sha.
 """
 
 import argparse
-import hashlib
 import json
 import math
 import re
@@ -25,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import detect_new_videos  # noqa: E402
 import fetch_transcript  # noqa: E402
+from hashing import sha256_file, sha256_hex  # noqa: E402
 import weekly_sync  # noqa: E402
 
 VIDEOS_DIR = "videos"
@@ -225,7 +225,7 @@ def inspect_inventory(repo):
             verify_fetched(video_dir, rel_dir, files, video_id)
             fetched.append({"video_id": video_id, "dir": rel_dir})
         for file in sorted(files):
-            digests[f"{rel_dir}/{file}"] = hashlib.sha256((video_dir / file).read_bytes()).hexdigest()
+            digests[f"{rel_dir}/{file}"] = sha256_file(video_dir / file)
     if len(fetched) != 1:
         raise RecoveryError(f"Expected exactly one fully fetched new video, found {len(fetched)}: "
                             f"{[item['dir'] for item in fetched]}")
@@ -237,7 +237,7 @@ def inspect_inventory(repo):
         "selected": fetched[0],
         "pending": pending,
         "files": digests,
-        "inventory_sha256": hashlib.sha256(listing).hexdigest(),
+        "inventory_sha256": sha256_hex(listing),
     }
 
 

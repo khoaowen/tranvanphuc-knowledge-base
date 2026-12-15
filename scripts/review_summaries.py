@@ -2,7 +2,6 @@
 """Review summary fidelity locally with a configured model; never modify summary.md."""
 
 import argparse
-import hashlib
 import inspect
 import json
 import os
@@ -19,6 +18,7 @@ import owner_gate  # noqa: E402
 import queue_state  # noqa: E402
 import review_batch  # noqa: E402
 import summarize  # noqa: E402
+from hashing import sha256_hex  # noqa: E402
 from fidelity import (candidate_chunks, evidence_timestamp_matches, extract_claims,  # noqa: E402,F401
                       resolve_quote)
 
@@ -37,7 +37,7 @@ def _nfc(text):
 
 
 def summary_hash(content):
-    return hashlib.sha256(content).hexdigest()
+    return sha256_hex(content)
 
 
 def chunk_overlapping(entries, max_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS):
@@ -322,13 +322,13 @@ def determine_verdict(claims, concerns, coverage_complete):
 
 
 def _source_digest(*functions):
-    return hashlib.sha256("\n".join(inspect.getsource(f) for f in functions).encode("utf-8")).hexdigest()
+    return sha256_hex("\n".join(inspect.getsource(f) for f in functions).encode("utf-8"))
 
 
 def gate_review_rules(client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_chars=OVERLAP_CHARS, max_retries=5):
     """Everything on the review side that decides a gate result: prompts, parser and aggregator code, chunking,
     retry limits, model."""
-    digest = lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest()  # noqa: E731
+    digest = lambda text: sha256_hex(text.encode("utf-8"))  # noqa: E731
     return json.dumps({"progress": PROGRESS_VERSION, "chunk": chunk_chars, "overlap": overlap_chars,
                        "attempts": INVALID_RESPONSE_ATTEMPTS, "max_retries": max_retries,
                        "model": repr(_client_model(client) or getattr(client, "_argv", None)),
@@ -462,7 +462,7 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
         chunk_claims = [c for c in claims if (i - 1) in chosen[c["id"]]]
         valid_ids = {c["id"] for c in chunk_claims}
         listed = ",".join(sorted(valid_ids))
-        key = hashlib.sha256(f"{i}/{len(chunks)}\n{listed}\n{rendered}".encode("utf-8")).hexdigest()
+        key = sha256_hex(f"{i}/{len(chunks)}\n{listed}\n{rendered}".encode("utf-8"))
         if key in cached:
             reviews.append(cached[key])
             log(f"{video_dir.name}: chunk {i}/{len(chunks)} restored from progress cache")
@@ -483,7 +483,7 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
     # model's check of the whole summary and segment coverage is added on top, never in its place.
     candidates = [t for r in reviews for t in r["omitted_topics"]]
     if candidates or owner_gate.engaged(video_dir):
-        key = "coverage:" + hashlib.sha256(json.dumps(candidates, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        key = "coverage:" + sha256_hex(json.dumps(candidates, ensure_ascii=False, sort_keys=True).encode())
         if key in cached:
             audit = cached[key]
         else:
@@ -600,7 +600,7 @@ def keep_record(video_dir, record_dir, video_id=None):
         check_record_dir(record_dir, video_id)
         record_dir.mkdir(parents=True, exist_ok=True)
         summarize.write_atomic(record_dir / "review.md", data.decode("utf-8"))
-        digest = hashlib.sha256(data).hexdigest()
+        digest = sha256_hex(data)
         record = record_dir / "record.md"
         head = "" if record.exists() else "# Gate run record\n\n"
         with open(record, "a", encoding="utf-8") as handle:

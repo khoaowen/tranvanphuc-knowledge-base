@@ -24,7 +24,6 @@ if every requested video failed.
 
 import argparse
 import gzip
-import hashlib
 import json
 import os
 import re
@@ -35,6 +34,8 @@ import unicodedata
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path
+
+from hashing import sha256_hex
 
 TOOL = "scripts/fetch_transcript.py"
 RAW_DIRNAME = "raw"
@@ -227,10 +228,6 @@ def published_at_for(metadata):
 def video_dir_for(videos_dir, metadata):
     """Return videos/<published_at>-<slug>/ for the given yt-dlp metadata."""
     return Path(videos_dir) / f"{published_at_for(metadata)}-{slugify(metadata['title'])}"
-
-
-def sha256_hex(data):
-    return hashlib.sha256(data).hexdigest()
 
 
 def metadata_json_for(metadata):

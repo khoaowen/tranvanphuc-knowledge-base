@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fidelity  # noqa: E402
 import owner_gate  # noqa: E402
+from hashing import sha256_file  # noqa: E402
 
 PENDING = "pending"
 TRANSCRIBED = "transcribed"
@@ -32,7 +33,7 @@ def completed_review(video_dir):
         data = json.loads((video_dir / "review.md").read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("verdict") not in {"pass", "flag", "fail"}:
             return None
-        digest = __import__("hashlib").sha256((video_dir / "summary.md").read_bytes()).hexdigest()
+        digest = sha256_file(video_dir / "summary.md")
         if data.get("summary_sha256") != digest:
             return None
         claims, concerns = data.get("claims"), data.get("concerns")
@@ -187,7 +188,7 @@ def publishable(video_dir):
     qualified result (release_publishable)."""
     video_dir = Path(video_dir)
     try:
-        summary_hash = __import__("hashlib").sha256((video_dir / "summary.md").read_bytes()).hexdigest()
+        summary_hash = sha256_file(video_dir / "summary.md")
     except OSError:
         return False
     review = current_review(video_dir)

@@ -10,7 +10,6 @@ Exit codes: 0 all summarized videos valid; 1 some summarized video failed a chec
 """
 
 import argparse
-import hashlib
 import json
 import re
 import sys
@@ -20,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fidelity  # noqa: E402
 import queue_state  # noqa: E402
+from hashing import sha256_file  # noqa: E402
 from summarize import DISCLAIMER_BANNER  # noqa: E402
 
 PUBLISHED = "published"
@@ -36,14 +36,10 @@ class TranscriptChanged(Exception):
     pass
 
 
-def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
 def safe_sha256(path):
     """SHA-256 of a file, None when it is missing or unreadable."""
     try:
-        return sha256(path)
+        return sha256_file(path)
     except OSError:
         return None
 
@@ -79,7 +75,7 @@ def load_vocabulary(path):
 def is_stale(video_dir):
     marker = Path(video_dir) / STALE_FILE
     try:
-        return marker.read_text(encoding="utf-8").strip() == sha256(Path(video_dir) / "summary.md")
+        return marker.read_text(encoding="utf-8").strip() == sha256_file(Path(video_dir) / "summary.md")
     except OSError:
         return False
 
@@ -87,7 +83,7 @@ def is_stale(video_dir):
 def mark_stale(video_dir):
     """Record the current summary's SHA-256 so it is ineligible until it changes."""
     video_dir = Path(video_dir)
-    (video_dir / STALE_FILE).write_text(sha256(video_dir / "summary.md") + "\n", encoding="utf-8")
+    (video_dir / STALE_FILE).write_text(sha256_file(video_dir / "summary.md") + "\n", encoding="utf-8")
 
 
 def check_summary(video_dir, vocabulary):
