@@ -158,3 +158,9 @@ Ledger now holds 11 entries, SHA-256 `1806561f404208c3507709d352bc702802eaea5d50
 - Ledger `regenerated-2.9j/annotations.json`: the same 11 entries, rebound to `12ae7919…48d7`. Owner yes (2026-12-08) to re-approve all 11 against the new SHA; `approved_at` is 2026-12-08T21:11:01+00:00. validate_ledger: 11 valid, 0 errors. Ledger SHA-256 `145864ca…d45f`.
 - No gate run. A future run needs its own owner yes and waits for story 3.3. Not applied, not unblocked; `videos/` stays at `8c910a25…0979`.
 - Owner audio check (2026-12-08), 01:02:04–01:02:08 (https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=3711s): "cái này" is the sacrificial force (đội cảm tử). The free radicals it creates attack back and the sacrificial force cannot hold out, so step two (đội đặc nhiệm) follows. This confirms that the 2.9i wording was a defect. Owner decision (2026-12-08): keep 2.9j as committed (verbatim quote). No summary change, no new candidate, no ledger change.
+
+## 2.9 — gap decisions for candidate 2.9j (not gated), 2026-12-15
+
+- Owner decision (2026-12-15), one blanket rule: all 63 uncovered ranges (7,675 captions) in `regenerated-2.9j/omissions-decided.json` are `accepted-omitted`. Reason: run 8's model coverage audit found 0 important omissions; the owner accepts these captions as detail not needed in the summary. Source label: owner decision, gate run 9 on 2.9j (SHA `12ae7919…48d7`).
+- `owner_gate.validate_decisions` against the transcript (SHA `dedb6e4d…76e4`): 63 valid, 63 with current evidence. File SHA-256 `e403d325c0f17706b9703521f1678c614937e3c8eb45c2fc7206bd165e2cfa7d`.
+- No gate run yet; run 9 needs its own owner yes. Not applied, not unblocked; `videos/` stays at `8c910a25…0979`.
