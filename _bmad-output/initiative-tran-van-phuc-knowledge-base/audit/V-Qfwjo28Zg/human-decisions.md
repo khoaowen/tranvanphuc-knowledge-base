@@ -164,3 +164,5 @@ Ledger now holds 11 entries, SHA-256 `1806561f404208c3507709d352bc702802eaea5d50
 - Owner decision (2026-12-15), one blanket rule: all 63 uncovered ranges (7,675 captions) in `regenerated-2.9j/omissions-decided.json` are `accepted-omitted`. Reason: run 8's model coverage audit found 0 important omissions; the owner accepts these captions as detail not needed in the summary. Source label: owner decision, gate run 9 on 2.9j (SHA `12ae7919…48d7`).
 - `owner_gate.validate_decisions` against the transcript (SHA `dedb6e4d…76e4`): 63 valid, 63 with current evidence. File SHA-256 `e403d325c0f17706b9703521f1678c614937e3c8eb45c2fc7206bd165e2cfa7d`.
 - No gate run yet; run 9 needs its own owner yes. Not applied, not unblocked; `videos/` stays at `8c910a25…0979`.
+
+- Owner yes (2026-12-15): one gate run 9, once, on `regenerated-2.9j/summary.md` (SHA `12ae7919…48d7`, unchanged) with its 11-entry ledger and the 63 gap decisions. Run cap amended for run 9 on 2.9j only. To be run in a fresh session. Not started. Applying to `videos/` (criterion 6) and unblocking (criterion 7) still need your separate yes after you see the result and the diff.
