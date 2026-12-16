@@ -111,5 +111,145 @@ class DraftOmissions(unittest.TestCase):
             self.assertEqual(draft_omissions.main([]), 2)
 
 
+REVIEW_T = ("[00:00:10] một hai\n[00:00:20] ba bốn\n[00:00:30] năm sáu\n[00:00:40] bảy tám\n[00:04:00] chín mười\n"
+            "[00:06:00] mười một\n")
+SUMMARY = "## [00:00:00] Một\n- Câu đầu.\n"
+
+
+class DraftReviewed(unittest.TestCase):
+    """Story 3.5, R7 and R8."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        (self.dir / "transcript.md").write_text(REVIEW_T, encoding="utf-8")
+        (self.dir / "summary.md").write_text(SUMMARY, encoding="utf-8")
+        self.sha = og.sha256_bytes(SUMMARY.encode("utf-8"))
+
+    def decision(self, did, rng, disposition="accepted-omitted", **over):
+        lo, hi = og.parse_range(rng)
+        segs = {k: s["sha256"] for k, s in og.segment_inventory(REVIEW_T).items() if lo <= s["start"] < hi}
+        return {"id": did, "range": rng, "disposition": disposition, "source": "owner", "rationale": "read",
+                "date": "2026-12-16", "evidence": {"segments": segs}, **over}
+
+    def decide(self, *entries):
+        (self.dir / og.DECISIONS_NAME).write_text(json.dumps({"decisions": list(entries)}), encoding="utf-8")
+
+    def test_drafts_only_the_captions_outside_every_decision_breaking_at_decided_ones_and_at_300_s(self):
+        self.decide(self.decision("d1", "00:00:20-00:00:21"))
+        code, entries, messages = draft_omissions.draft_reviewed(self.dir)
+        self.assertEqual((code, messages), (0, []))
+        self.assertEqual([e["range"] for e in entries],
+                         ["00:00:10-00:00:11", "00:00:30-00:04:01", "00:06:00-00:06:01"])
+        self.assertEqual([sorted(e["evidence"]["segments"]) for e in entries],
+                         [["cap-000010"], ["cap-000030", "cap-000040", "cap-000240"], ["cap-000360"]])
+        self.assertEqual(entries[0]["captions"], ["[00:00:10] một hai"])
+
+    def test_owner_fields_are_empty_and_the_summary_hash_is_filled_in(self):
+        _, entries, _ = draft_omissions.draft_reviewed(self.dir)
+        for e in entries:
+            self.assertEqual({k: e[k] for k in ("disposition", "source", "rationale", "date")},
+                             {"disposition": "", "source": "", "rationale": "", "date": ""})
+            self.assertEqual(e["summary_sha256"], self.sha)
+
+    def test_the_drafts_validate_once_the_owner_fills_them_in(self):
+        _, entries, _ = draft_omissions.draft_reviewed(self.dir)
+        segments = og.segment_inventory(REVIEW_T)
+        with self.assertRaises(og.OwnerGateError):
+            og.validate_decisions({"decisions": entries}, segments)
+        for e in entries:
+            e.update(disposition="reviewed", source="owner", rationale="read", date="2026-12-16")
+        out = og.validate_decisions({"decisions": entries}, segments)
+        self.assertTrue(all(d["evidence_current"] for d in out))
+        self.assertEqual(og.reconcile([(0, 400)], out, summary_sha=self.sha)["pending"],
+                         og.fmt(og.subtract([(0, 400)], [d["interval"] for d in out])))
+
+    def test_the_decisions_file_is_untouched_and_none_is_created(self):
+        path = self.dir / og.DECISIONS_NAME
+        self.assertEqual(draft_omissions.draft_reviewed(self.dir)[0], 0)
+        self.assertFalse(path.exists())
+        self.decide(self.decision("d1", "00:00:20-00:00:21"))
+        before = path.read_bytes()
+        draft_omissions.draft_reviewed(self.dir)
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_a_model_omission_entry_excludes_nothing(self):
+        self.decide(self.decision("m1", "00:00:20-00:00:21", kind="model-omission"))
+        _, entries, _ = draft_omissions.draft_reviewed(self.dir)
+        self.assertIn("cap-000020", {sid for e in entries for sid in e["evidence"]["segments"]})
+
+    def test_a_review_of_another_summary_and_changed_captions_are_named_and_not_drafted(self):
+        stale = self.decision("d2", "00:06:00-00:06:01")
+        stale["evidence"]["segments"]["cap-000360"] = "0" * 64
+        self.decide(self.decision("d1", "00:00:20-00:00:21", "reviewed", summary_sha256="0" * 64), stale)
+        code, entries, messages = draft_omissions.draft_reviewed(self.dir)
+        self.assertEqual(code, 0)
+        drafted = {sid for e in entries for sid in e["evidence"]["segments"]}
+        self.assertFalse(drafted & {"cap-000020", "cap-000360"})
+        self.assertEqual([m.split(":")[0] for m in messages], ["d1", "d2"])
+        self.assertTrue(all("delete it and rerun" in m for m in messages))
+
+    def test_a_released_to_add_and_a_covered_entry_are_named_and_not_drafted(self):
+        self.decide(self.decision("d1", "00:00:20-00:00:21", "to-add", summary_sha256="0" * 64),
+                    self.decision("d2", "00:00:30-00:00:31", "covered"),
+                    self.decision("d3", "00:00:40-00:00:41", "to-add", summary_sha256=self.sha),
+                    self.decision("d4", "00:06:00-00:06:01", "to-add"))
+        before = (self.dir / og.DECISIONS_NAME).read_bytes()
+        code, entries, messages = draft_omissions.draft_reviewed(self.dir)
+        self.assertEqual(code, 0)
+        self.assertEqual({sid for e in entries for sid in e["evidence"]["segments"]}, {"cap-000010", "cap-000240"})
+        self.assertEqual([m.split(":")[0] for m in messages], ["d1", "d2"])  # the two binding to-adds are not named
+        self.assertTrue(all("delete it and rerun" in m for m in messages))
+        self.assertEqual((self.dir / og.DECISIONS_NAME).read_bytes(), before)
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            draft_omissions.main(["--reviewed", str(self.dir)])
+        self.assertEqual(err.getvalue().splitlines(), messages)
+
+    def test_ids_skip_the_ones_already_used(self):
+        self.decide(self.decision("reviewed-001", "00:00:20-00:00:21"))
+        _, entries, _ = draft_omissions.draft_reviewed(self.dir)
+        self.assertEqual([e["id"] for e in entries], ["reviewed-002", "reviewed-003", "reviewed-004"])
+
+    def test_an_unreadable_or_malformed_input_drafts_nothing(self):
+        self.decide({"id": "d1"})
+        self.assertIsNone(draft_omissions.draft_reviewed(self.dir)[1])
+        (self.dir / og.DECISIONS_NAME).unlink()
+        (self.dir / "summary.md").unlink()
+        self.assertIsNone(draft_omissions.draft_reviewed(self.dir)[1])
+
+    def test_command_line_prints_json(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(draft_omissions.main(["--reviewed", str(self.dir)]), 0)
+        self.assertTrue(json.loads(out.getvalue()))
+
+
+class DraftsCarryTheSummaryHash(unittest.TestCase):
+    """Story 3.5: an owner who turns a drafted gap or model entry into a `to-add` gets a bound one."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        (self.dir / "transcript.md").write_text(TRANSCRIPT, encoding="utf-8")
+        (self.dir / "summary.md").write_text(SUMMARY, encoding="utf-8")
+        gate = {"binding": {"transcript_sha256": og.sha256_bytes(TRANSCRIPT.encode("utf-8"))},
+                "gaps": {"pending": ["00:00:40-00:00:42"]},
+                "model_coverage": {"omissions": [{"topic": "t", "quote": "q", "timestamp": "00:00:41"}]}}
+        (self.dir / "review.md").write_text(json.dumps({"owner_gate": gate}), encoding="utf-8")
+        self.sha = og.sha256_bytes(SUMMARY.encode("utf-8"))
+
+    def test_gap_draft(self):
+        self.assertEqual(draft_omissions.draft(self.dir)[0], 0)
+        data = json.loads((self.dir / og.DECISIONS_NAME).read_text(encoding="utf-8"))
+        self.assertEqual([d["summary_sha256"] for d in data["decisions"]], [self.sha])
+
+    def test_model_draft(self):
+        _, entries, _ = draft_omissions.draft_model(self.dir)
+        self.assertEqual([e["summary_sha256"] for e in entries], [self.sha])
+
+
 if __name__ == "__main__":
     unittest.main()

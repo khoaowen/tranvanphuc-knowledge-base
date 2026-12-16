@@ -778,7 +778,7 @@ class CoverageRules(Case):
         g = self.gate()
         self.assertEqual(g["gaps"]["decided"][0]["content"], ["[00:02:10] đoạn bị bỏ sót", "[00:02:11] đoạn khác bị bỏ sót"])
         self.assertEqual(g["gaps"]["content"]["00:02:10-00:02:12"], g["gaps"]["decided"][0]["content"])
-        self.assertIn({"kind": "accepted-omission", "decision": "d1", "range": ["00:02:10-00:02:12"]}, g["caveats"])
+        self.assertIn({"kind": "accepted-omission", "decision": "d1", "range": ["00:02:00-00:04:00"]}, g["caveats"])
 
     def covered_rows(self):
         """Evidence that also covers the two formerly omitted segments, as if the summary now said it."""
@@ -794,7 +794,9 @@ class CoverageRules(Case):
         both = [entry(), entry(id="a0", occurrence=1)]
         for disposition in ("to-add", "accepted-omitted"):
             with self.subTest(disposition):
-                d = decision("d1", "00:02:00-00:04:00", disposition, segs=seg_hashes("cap-000130", "cap-000131"))
+                # a to-add is released to the coverage rule only after the summary changed (story 3.5)
+                bound = {"summary_sha256": "0" * 64} if disposition == "to-add" else {}
+                d = decision("d1", "00:02:00-00:04:00", disposition, segs=seg_hashes("cap-000130", "cap-000131"), **bound)
                 self.put(entries=both, decisions=[d])
                 self.assertEqual(self.gate()["gaps"]["unused_decisions"], [])  # gap still open: decision applies
                 g = self.gate(aggregated=self.covered_rows())  # decisions file untouched

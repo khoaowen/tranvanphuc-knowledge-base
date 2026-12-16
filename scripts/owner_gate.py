@@ -38,7 +38,7 @@ LEDGER_NAME = "annotations.json"
 DECISIONS_NAME = "omissions-decided.json"
 AMENDMENT_NAME = "criterion2-amendment.json"
 SEGMENT_RULE = "per-caption"
-RULES_VERSION = "owner-gate-5"
+RULES_VERSION = "owner-gate-6"
 # Contradiction prompt size limit in characters, per model (D4). The whole transcript must fit; an unlisted model
 # gets the conservative default. The owner sets these from the model's real context window.
 # The contradiction model is pinned by its exact ID, never an alias (an alias can move without changing the rules
@@ -47,7 +47,9 @@ CONTRADICTION_MODEL = "claude-sonnet-5-5"
 PROMPT_LIMITS = {"gpt-6.1-sol": 400_000, "sonnet": 400_000, CONTRADICTION_MODEL: 400_000}
 DEFAULT_PROMPT_LIMIT = 150_000
 BASES = {"audio-confirmed", "approved-paraphrase"}
-DISPOSITIONS = {"covered", "accepted-omitted", "to-add", "summarised-by"}
+DISPOSITIONS = {"covered", "accepted-omitted", "to-add", "summarised-by", "reviewed"}
+# Decisions that accept how the summary treats their captions: they count in `N accepted omission(s)` (story 3.5).
+ACCEPTING = ("accepted-omitted", "reviewed")
 # An entry with `kind: model-omission` decides an omission the model coverage audit reports (story 3.4); an entry
 # without `kind` decides computed caption gaps. Neither kind ever decides what the other one is for.
 MODEL_KIND = "model-omission"
@@ -765,6 +767,13 @@ def validate_decisions(data, segments):
                 problems.append(f"missing {key} (a non-empty string)")
         if not is_calendar_date(d.get("date")):
             problems.append("missing or invalid date (a calendar date, YYYY-MM-DD)")
+        # `reviewed` needs the summary it was made against. A `to-add` may lack one (it then blocks until replaced),
+        # but a hash that is present must be readable, or it would silently release the `to-add`.
+        if d.get("disposition") == "reviewed" or (d.get("disposition") == "to-add" and "summary_sha256" in d):
+            bound = d.get("summary_sha256")
+            if not isinstance(bound, str) or not re.fullmatch(r"[0-9a-f]{64}", bound):
+                problems.append("summary_sha256 must be the SHA-256 of the summary.md the decision was made against "
+                                "(64 lowercase hex characters)")
         if d.get("disposition") == "summarised-by":
             names, hashes = d.get("claims"), d.get("claim_hashes")
             if (not isinstance(names, list) or not names
@@ -821,69 +830,87 @@ def check_summarised_by(decisions, gate_claims):
         raise OwnerGateError(errors)
 
 
-def reconcile(gaps, decisions, content=None):
+def _to_add_binds(decision, summary_sha):
+    """A `to-add` blocks by itself while the summary is the one it was recorded against: nothing can have been added
+    to a summary that did not change. One that records no summary hash (or a caller that knows none) always binds."""
+    recorded = decision.get("summary_sha256")
+    return recorded is None or summary_sha is None or recorded == summary_sha
+
+
+def reconcile(gaps, decisions, content=None, summary_sha=None):
     """Match computed gaps to decisions by time overlap only (never topic or claim ID).
-    `content(lo, hi)` returns the caption lines of a range so decided gaps can be read."""
+    `content(lo, hi)` returns the caption lines of a range so decided gaps can be read. `summary_sha` is the SHA-256 of
+    the summary under review: a `reviewed` decision applies only to it and a `to-add` blocks while it is unchanged.
+    Every decided, to-add, conflict and changed-evidence range comes from the decision ranges alone, so two runs that
+    pick different quotes report the same ones; only `pending`, `unmatched`, `unused_decisions` and
+    `covered_without_mapping` depend on the gaps."""
     content = content or (lambda lo, hi: [])
-    report = {"pending": [], "decided": [], "unmatched": [], "conflicts": [], "to_add": [],
-              "covered_without_mapping": [], "changed_evidence": [], "unused_decisions": [],
+    report = {"pending": [], "decided": [], "unmatched": [], "conflicts": [], "to_add": [], "to_add_released": [],
+              "covered_without_mapping": [], "changed_evidence": [], "not_applied": [], "unused_decisions": [],
               "accepted_ranges": [], "summarised": [], "summarised_ranges": []}
-    used, stale_reported, accepted_all, summarised_all = set(), set(), [], []
+    live = []
+    for d in decisions:
+        span = fmt([d["interval"]])
+        if not d["evidence_current"]:
+            report["changed_evidence"].append({"decision": d["id"], "range": span,
+                                               "note": "transcript evidence changed since the decision; not applied"})
+        elif d["disposition"] == "reviewed" and d["summary_sha256"] != summary_sha:
+            report["not_applied"].append({"decision": d["id"], "range": span,
+                                          "note": "reviewed against another summary; not applied"})
+        else:
+            live.append(d)
+    conflict = []
+    for i, d1 in enumerate(live):
+        for d2 in live[i + 1:]:
+            both = intersect([d1["interval"]], [d2["interval"]])
+            if d1["disposition"] != d2["disposition"] and both:
+                conflict = merge(conflict + both)
+                report["conflicts"].append({"range": fmt(both), "decisions": [d1["id"], d2["id"]],
+                                            "dispositions": [d1["disposition"], d2["disposition"]]})
+
+    def standing(*dispositions):
+        return subtract([d["interval"] for d in live if d["disposition"] in dispositions], conflict)
+
+    accepted, summarised = standing(*ACCEPTING), standing("summarised-by")
+    settled = merge(accepted + summarised)
+    touched = merge([d["interval"] for d in decisions
+                     if not d["evidence_current"]] + [d["interval"] for d in live])
+    covered_mark = merge([d["interval"] for d in live if d["disposition"] == "covered"])
     for gap in gaps:
         g = [gap]
-        live, stale = [], []
-        for d in decisions:
-            part = intersect(g, [d["interval"]])
-            if not part:
-                continue
-            used.add(d["id"])
-            (live if d["evidence_current"] else stale).append((d, part))
-        for d, part in stale:
-            stale_reported.add(d["id"])
-            report["changed_evidence"].append({"decision": d["id"], "range": fmt(part),
-                                                "note": "transcript evidence changed since the decision; not applied"})
-        by = {k: merge([r for d, p in live if d["disposition"] == k for r in p]) for k in DISPOSITIONS}
-        conflict = []
-        for i, (d1, p1) in enumerate(live):
-            for d2, p2 in live[i + 1:]:
-                if d1["disposition"] != d2["disposition"] and (both := intersect(p1, p2)):
-                    conflict = merge(conflict + both)
-                    report["conflicts"].append({"range": fmt(both), "decisions": [d1["id"], d2["id"]],
-                                                "dispositions": [d1["disposition"], d2["disposition"]]})
-        accepted = subtract(by["accepted-omitted"], conflict)
-        summarised = subtract(by["summarised-by"], conflict)
-        accepted_all += accepted
-        summarised_all += summarised
-        touched = merge([r for _, p in live for r in p])
-        unmatched = subtract(g, touched + merge([r for _, p in stale for r in p]))
-        pending = subtract(g, accepted + summarised)
-        if by["to-add"]:
-            report["to_add"].append({"range": fmt(by["to-add"]), "note": "blocks until coverage is verified"})
-        if by["covered"]:
-            report["covered_without_mapping"].append({"range": fmt(by["covered"]),
+        if marked := intersect(g, covered_mark):
+            report["covered_without_mapping"].append({"range": fmt(marked),
                                                       "note": "no valid coverage mapping; covered is not accepted"})
-        if unmatched:
-            report["unmatched"] += fmt(unmatched)
-        if pending:
-            report["pending"] += fmt(pending)
-        for d, part in live:
-            if d["disposition"] == "accepted-omitted" and (shown := intersect(part, accepted)):
-                report["decided"].append({"decision": d["id"], "range": fmt(shown),
-                                          "source": d["source"], "rationale": d["rationale"], "date": d["date"],
-                                          "content": [line for a, b in shown for line in content(a, b)]})
-            if d["disposition"] == "summarised-by" and (shown := intersect(part, summarised)):
-                report["summarised"].append({"decision": d["id"], "range": fmt(shown), "claims": d["claims"],
-                                             "claim_hashes": d["claim_hashes"], "source": d["source"],
-                                             "rationale": d["rationale"], "date": d["date"],
-                                             "content": [line for a, b in shown for line in content(a, b)]})
-    for d in decisions:
-        if not d["evidence_current"] and d["id"] not in stale_reported:
-            report["changed_evidence"].append({"decision": d["id"], "range": fmt([d["interval"]]),
-                                                "note": "transcript evidence changed since the decision; not applied"})
-    report["unused_decisions"] = sorted(d["id"] for d in decisions if d["id"] not in used and d["evidence_current"])
-    report["accepted_ranges"] = fmt(merge(accepted_all))  # distinct omitted ranges, not decision-gap pairs
-    report["summarised_ranges"] = fmt(merge(summarised_all))  # covered by named claims; never an accepted omission
-    report["blocking"] = bool(report["pending"] or report["changed_evidence"])  # unused current decisions are listed, not blocking (owner, 2026-11-28)
+        report["unmatched"] += fmt(subtract(g, touched))
+        report["pending"] += fmt(subtract(g, settled))
+    for d in live:
+        kind, shown = d["disposition"], subtract([d["interval"]], conflict)
+        if kind == "to-add":
+            row = {"decision": d["id"], "range": fmt([d["interval"]])}
+            if _to_add_binds(d, summary_sha):
+                row["note"] = ("records no summary_sha256; blocks until the owner replaces the entry"
+                               if d.get("summary_sha256") is None else "blocks while the summary is unchanged")
+                report["to_add"].append(row)
+            else:
+                row["note"] = "the summary changed since the decision; coverage decides its captions"
+                report["to_add_released"].append(row)
+        elif kind in ACCEPTING and shown:
+            report["decided"].append({"decision": d["id"], "disposition": kind, "range": fmt(shown),
+                                      "source": d["source"], "rationale": d["rationale"], "date": d["date"],
+                                      "content": [line for a, b in shown for line in content(a, b)]})
+        elif kind == "summarised-by" and shown:
+            report["summarised"].append({"decision": d["id"], "range": fmt(shown), "claims": d["claims"],
+                                         "claim_hashes": d["claim_hashes"], "source": d["source"],
+                                         "rationale": d["rationale"], "date": d["date"],
+                                         "content": [line for a, b in shown for line in content(a, b)]})
+    report["unused_decisions"] = sorted(d["id"] for d in decisions if d["evidence_current"]
+                                        and not intersect(gaps, [d["interval"]]))
+    report["accepted_ranges"] = fmt(accepted)  # merged decision ranges, whatever this run's gaps are
+    report["summarised_ranges"] = fmt(summarised)  # covered by named claims; never an accepted omission
+    # Unused current decisions are listed, not blocking (owner, 2026-11-28); conflicts and binding to-adds block even
+    # when this run's quotes cover their captions (story 3.5).
+    report["blocking"] = bool(report["pending"] or report["changed_evidence"] or report["conflicts"]
+                              or report["to_add"])
     return report
 
 
@@ -954,13 +981,14 @@ def _omission_status(rows, decisions, omission, transcript):
     return own, [where for where in not_accepted if where != reported]
 
 
-def reconcile_model_omissions(omissions, decisions, segments, covered, run, transcript, carried=()):
+def reconcile_model_omissions(omissions, decisions, segments, covered, run, transcript, carried=(), summary_sha=None):
     """Match the audit's raw omissions, and the open omissions `carried` from earlier runs, to the owner's
     model-omission decisions by time containment only (never topic or quote wording). `covered` holds the captions that
     count as covered for a to-add; `run` names this run in the report.
     An omission is accepted only when every place its quote occurs lies inside current decisions that all say
-    accepted-omitted. A to-add blocks, reported or not, until all captions in its range are in `covered`; a decision
-    whose evidence changed blocks. A carried omission is re-evaluated the same way and dropped when the decisions now
+    accepted-omitted. A to-add blocks, reported or not, while `summary_sha` is the summary it was recorded against (and
+    always when it records none); after the summary changed, until all captions in its range are in `covered`. A
+    decision whose evidence changed blocks. A carried omission is re-evaluated the same way and dropped when the decisions now
     accept it, or when it was stored as `to-add` and that to-add is now resolved (never once it was reported after a
     resolution: `after_resolution` keeps that fact across runs in which the to-add is unresolved again)."""
     rows = []
@@ -970,6 +998,8 @@ def reconcile_model_omissions(omissions, decisions, segments, covered, run, tran
             state = "changed-evidence"
         elif d["disposition"] == "accepted-omitted":
             state = "accepted"
+        elif _to_add_binds(d, summary_sha):
+            state = "to-add"
         else:
             inside = [sid for sid, s in segments.items() if s["start"] < hi and lo < s["end"]]
             state = "resolved" if inside and all(sid in covered for sid in inside) else "to-add"
@@ -1379,7 +1409,9 @@ def _has_coverage_evidence(name, result):
     gaps = result.get("gaps") or {}
     if name == "omissions-decided.json":
         # A bare file hash proves nothing: the decisions must have been applied to gaps that now all stand decided.
-        return (bool(result.get("decisions_sha256")) and bool(gaps.get("decided") or gaps.get("summarised"))
+        unused = set(gaps.get("unused_decisions") or [])  # decided ranges are listed whether or not a gap used them
+        applied = [d for d in (gaps.get("decided") or []) + (gaps.get("summarised") or []) if d.get("decision") not in unused]
+        return (bool(result.get("decisions_sha256")) and bool(applied)
                 and not any(gaps.get(k) for k in ("pending", "unmatched", "conflicts", "changed_evidence")))
     if name == "segment-mapping":
         return bool(result.get("mapping")) and result.get("segment_coverage_complete") is True
@@ -1522,11 +1554,14 @@ def _caveats(recon, partial, overrides, model_audit, model, delta, transcript=""
         out.append(item)
     out += [{"kind": "conflicting-decisions", **c} for c in recon["conflicts"]]
     out += [{"kind": "to-add", **c} for c in recon["to_add"]]
+    out += [{"kind": "to-add-released", **c} for c in recon["to_add_released"]]
     out += [{"kind": "covered-without-mapping", **c} for c in recon["covered_without_mapping"]]
     out += [{"kind": "changed-evidence", **c} for c in recon["changed_evidence"]]
+    out += [{"kind": "review-not-applied", **c} for c in recon["not_applied"]]
     out += [{"kind": "unused-decision", "decision": d} for d in recon["unused_decisions"]]
     out += list(defects)
-    out += [{"kind": "accepted-omission", "decision": d["decision"], "range": d["range"]} for d in recon["decided"]]
+    out += [{"kind": "reviewed-captions" if d["disposition"] == "reviewed" else "accepted-omission",
+             "decision": d["decision"], "range": d["range"]} for d in recon["decided"]]
     if delta and delta["contradiction_checks"].get("invalidated"):
         out.append({"kind": "cached-outcome-rejected", "ledger_refs": delta["contradiction_checks"]["invalidated"]})
     return out
@@ -1577,7 +1612,7 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
     gaps = computed_gaps(segments, mapping)
     partly = partly_covered(segments, mapping, transcript)
     gap_decisions = [d for d in decisions if "kind" not in d]
-    recon = reconcile(gaps, gap_decisions, lambda lo, hi: captions_in(transcript, lo, hi))
+    recon = reconcile(gaps, gap_decisions, lambda lo, hi: captions_in(transcript, lo, hi), summary_sha)
     recon["content"] = {r: captions_in(transcript, *parse_range(r)) for r in fmt(gaps)}
     basis = coverage_basis(segments, mapping)
     # Claims: owner-asserted are labelled, never transcript-supported pass; contradictions fail with evidence.
@@ -1606,7 +1641,8 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
     passing = coverage_basis(segments, [row for row in mapping if row["claim_id"] in passed_ids])
     model = reconcile_model_omissions(model_audit["omissions"], [d for d in decisions if d.get("kind") == MODEL_KIND],
                                       segments, set(basis) & set(passing), "final" if final else "provisional",
-                                      transcript, _carried_omissions(previous, summary_sha, transcript_sha))
+                                      transcript, _carried_omissions(previous, summary_sha, transcript_sha),
+                                      summary_sha)
     segment_complete = not recon["blocking"]
     # An audit that did not pass is cleared only by deciding the omissions it names; one that names none stays open.
     model_decided = not model["needed"] and bool(model_audit["coverage_complete"] or model_audit["omissions"])

@@ -36,7 +36,8 @@ When a video has `annotations.json` or `omissions-decided.json`, an omission the
 - An entry decides an omission only when its range wholly contains the omission. The audit's `timestamp` is only the first place the omission's quote occurs in the transcript, so the gate looks for every place the quote occurs and accepts the omission only when each one is wholly inside an `accepted-omitted` entry. If the reported place is decided but another is not, the status is `ambiguous-location` and `other_locations` lists the places still open: read them and add an entry for each one you accept (the draft command prints them). A quote that cannot be found in the transcript stays open. Ranges are end-exclusive and at most 300 s; an omission over 300 s cannot be decided with one entry. Topic and quote wording are never compared, so one entry also accepts any other omission the model reports inside its range.
 - Entries without `kind` decide caption gaps. They never accept a model omission, and a `model-omission` entry never accepts a caption gap; a passage that is both needs both entries.
 - `accepted-omitted` makes the verdict qualified (`pass with N accepted omissions`), whether or not a given run reports the omission. Publishing still needs the owner-release record.
-- `to-add` blocks, reported or not, until every caption in its range is covered by claims that pass (by quote or time window) and also counts as covered over all claims: a caption that any claim quotes only in part is not covered by another claim's time window. An omission that was open because of the `to-add` stops blocking once the range is covered. To give up on it instead, replace it with a dated `accepted-omitted`. If the audit still reports an omission inside a `to-add` range that is already covered, that omission blocks until you replace the entry.
+- A `to-add` records `summary_sha256`, the SHA-256 of the `summary.md` it was decided against (the draft command fills it in). While the summary is that file, byte for byte, the `to-add` blocks, reported or not and however widely a run quotes: nothing can have been added to a summary that did not change. A `to-add` with no `summary_sha256` blocks until you replace it with one that has it.
+- After the summary has changed, the `to-add` blocks until every caption in its range is covered by claims that pass (by quote or time window) and also counts as covered over all claims: a caption that any claim quotes only in part is not covered by another claim's time window. An omission that was open because of the `to-add` stops blocking once the range is covered. To give up on it instead, replace it with a dated `accepted-omitted`. If the audit still reports an omission inside a `to-add` range that is already covered, that omission blocks until you replace the entry.
 - An entry whose transcript evidence changed is not applied and blocks until you decide again. A malformed entry stops the run with an error naming it.
 
 **Reading the result** (`owner_gate` in `review.md`)
@@ -47,5 +48,48 @@ When a video has `annotations.json` or `omissions-decided.json`, an omission the
 - `model_omissions_needed` (a single run) and `confirmation.model_omissions_needed` (a pair): what you still have to decide, with range, topic, status and run. A pair does not confirm while this list is non-empty.
 - `model_omissions_open`: the omissions this run leaves open. An open omission persists: every later run on the same summary and transcript carries it (`carried: true`), provisional runs included, and counts it in its own `coverage_complete` and verdict, whether or not the audit reports it again. Changing the ledger, deciding something else or running `--new-pair` does not clear it; an `accepted-omitted` entry that covers it (or a `to-add` that has since been resolved) does. In a pair's list, run `earlier` marks an omission neither run reported itself.
 - Any change to the decisions file changes its hash, so after deciding, run a fresh provisional run and then a fresh `--final` run.
+
+## Owner decisions on caption gaps
+
+A caption gap is transcript text that a run's evidence quotes do not cover. Which captions those are changes from run to run, because the model picks different quotes. Entries without `kind` in `omissions-decided.json` decide captions, and a decision holds whichever quotes a later run picks.
+
+**Dispositions**
+
+- `reviewed`: "I read these captions against this summary and accept how it treats them, included or left out." Bound to the summary (`summary_sha256`) and to the captions (`evidence.segments`); it stops applying when either changes. Counts as an accepted omission in the verdict.
+- `accepted-omitted`: "These captions are left out, and that is fine." Bound to the captions only, so it keeps applying after a summary edit. Counts as an accepted omission. The gate never turns one into a `reviewed`.
+- `summarised-by`: the named claims (`claims`, `claim_hashes`) already say this. Settles the captions without qualifying the verdict.
+- `to-add`: the summary must say this. Bound to the summary like a model-omission `to-add`: with the recorded `summary_sha256` unchanged, or with none recorded, it blocks even when a run quotes every caption in the range. After the summary changes, coverage decides: captions the run does not cover are pending, captions it covers do not block.
+- `covered`: a note only. It settles nothing; an uncovered caption under it stays pending.
+
+**Recording a `reviewed` decision**
+
+1. Print blank entries for every caption no gap entry covers yet, quoted by a run or not: `python3 scripts/draft_omissions.py --reviewed videos/<dir>`. It writes no file and needs no `review.md`. Ranges break at each decided caption and at 300 s. An existing entry that settles nothing (a `covered` note, a `to-add` recorded against an earlier summary, a `reviewed` of another summary, an entry whose captions changed) still keeps its captions out of the drafts; the command names each one on stderr. To review those captions, delete the named entry and rerun: a `reviewed` written by hand over a `covered` or `to-add` entry is a conflict. A `to-add` that still blocks is not named; leave it in place.
+2. Read each entry's `captions` against the current `summary.md`. Narrow or split a range if you accept only part of it; its `range` and `evidence.segments` must still hold exactly the same captions. What you do not accept, leave out or record as `to-add`.
+3. Fill in `disposition` (`reviewed`), `source`, `rationale` and `date` (`YYYY-MM-DD`), and paste the entries into the `decisions` list of `videos/<dir>/omissions-decided.json`. Keep `summary_sha256` as printed. `captions` is for reading only. A blank entry blocks the gate until it is filled in.
+
+```json
+{"id": "reviewed-001", "range": "00:38:04-00:40:17", "summary_sha256": "<sha256 as drafted>",
+ "disposition": "reviewed", "source": "owner", "rationale": "analogy and repetition of what section 4 says", "date": "2026-12-16",
+ "evidence": {"segments": {"cap-002284": "<sha256 as drafted>"}}}
+```
+
+A `reviewed` entry never decides a model-coverage omission; an omission the audit reports there still needs its own `model-omission` entry.
+
+**Reading the result** (`owner_gate.gaps` in `review.md`)
+
+- `decided`: the `accepted-omitted` and `reviewed` entries that apply, each with its `disposition`, range and caption text, whether or not this run left those captions uncovered. `accepted_ranges` is those ranges merged. The N in `pass with N accepted omissions` is the number of ranges left after merging them with the ranges of the accepted `model-omission` entries (`model_decisions.accepted_ranges`), so it can differ from the length of `accepted_ranges`; it comes from the decisions, so two runs with the same decisions report the same N. A run that quotes every caption is still qualified while such an entry applies.
+- `not_applied` (caveat `review-not-applied`): `reviewed` entries made against another summary. Their captions are pending wherever this run does not cover them.
+- `pending`: captions this run does not cover and no decision settles. These block.
+- `changed_evidence`: entries whose captions changed. These block, whatever the run quotes.
+- `conflicts`: two applying entries with different dispositions over the same time. These block, whatever the run quotes; fix or delete one of them.
+- `to_add`: `to-add` entries that block by themselves. `to_add_released` (caveat `to-add-released`): `to-add` entries recorded against an earlier summary, now left to the coverage rule. A released one still conflicts with an acceptance over the same captions.
+- `unused_decisions`: entries over captions this run happened to cover. Informational; do not delete them for that, since the next run may not cover those captions.
+
+**After a summary edit**
+
+- `accepted-omitted` entries still apply; re-read them if the edit touched what they rely on.
+- `reviewed` entries no longer apply. Any byte change counts, including one unrelated to their range. `draft_omissions.py --reviewed` leaves their captions out and names them: delete the named entries, rerun the command, and review the new drafts.
+- A `to-add` is now decided by coverage. If the edit was not the addition it asked for, replace it with a new `to-add` carrying the new `summary_sha256`; otherwise a wide quote can clear it. Until you delete or replace it, `draft_omissions.py --reviewed` names it and drafts nothing over its range; if the addition was made and you want to review those captions, delete it and rerun the command.
+- Then run a fresh provisional run and a fresh `--final` run.
 
 Model-based fidelity judgments are not a substitute for human medical or editorial review. The software verifies record structure, evidence quote presence and hash freshness, not semantic entailment; Claude may miss issues. Usage-limit messages stop the batch and report the reset hint while preserving already committed reviews.
