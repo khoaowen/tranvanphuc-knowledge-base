@@ -38,7 +38,7 @@ LEDGER_NAME = "annotations.json"
 DECISIONS_NAME = "omissions-decided.json"
 AMENDMENT_NAME = "criterion2-amendment.json"
 SEGMENT_RULE = "per-caption"
-RULES_VERSION = "owner-gate-4"
+RULES_VERSION = "owner-gate-5"
 # Contradiction prompt size limit in characters, per model (D4). The whole transcript must fit; an unlisted model
 # gets the conservative default. The owner sets these from the model's real context window.
 # The contradiction model is pinned by its exact ID, never an alias (an alias can move without changing the rules
@@ -48,6 +48,10 @@ PROMPT_LIMITS = {"gpt-6.1-sol": 400_000, "sonnet": 400_000, CONTRADICTION_MODEL:
 DEFAULT_PROMPT_LIMIT = 150_000
 BASES = {"audio-confirmed", "approved-paraphrase"}
 DISPOSITIONS = {"covered", "accepted-omitted", "to-add", "summarised-by"}
+# An entry with `kind: model-omission` decides an omission the model coverage audit reports (story 3.4); an entry
+# without `kind` decides computed caption gaps. Neither kind ever decides what the other one is for.
+MODEL_KIND = "model-omission"
+MODEL_DISPOSITIONS = {"accepted-omitted", "to-add"}
 # Limits confirmed by the owner (2026-12-08). A passed claim's verified evidence covers the captions inside its time
 # span, but no more than WINDOW_LIMIT_SECONDS per evidence item; a decided range is at most MAX_DECIDED_SECONDS long.
 WINDOW_LIMIT_SECONDS = 60
@@ -749,8 +753,13 @@ def validate_decisions(data, segments):
         elif rng[1] - rng[0] > MAX_DECIDED_SECONDS:
             problems.append(f"range is {rng[1] - rng[0]} s long, over the {MAX_DECIDED_SECONDS} s maximum; "
                             "split it into shorter ranges")
-        if d.get("disposition") not in DISPOSITIONS:
-            problems.append(f"disposition must be one of {sorted(DISPOSITIONS)}")
+        allowed = DISPOSITIONS
+        if "kind" in d:
+            allowed = MODEL_DISPOSITIONS
+            if d["kind"] != MODEL_KIND:
+                problems.append(f"kind must be {MODEL_KIND!r} or be absent (got {d['kind']!r})")
+        if not isinstance(d.get("disposition"), str) or d["disposition"] not in allowed:
+            problems.append(f"disposition must be one of {sorted(allowed)}")
         for key in ("source", "rationale"):
             if not is_text(d.get(key)):
                 problems.append(f"missing {key} (a non-empty string)")
@@ -878,6 +887,188 @@ def reconcile(gaps, decisions, content=None):
     return report
 
 
+# ---------------------------------------------------------------- 4b. model-omission decisions
+
+def _contains(interval, timestamp):
+    """True when the half-open decided `interval` wholly contains an omission's closed timestamp."""
+    found = _evidence_interval(timestamp)
+    return found is not None and interval[0] <= found[0] and found[1] <= interval[1]
+
+
+def quote_locations(quote, transcript):
+    """Every place `quote` occurs, as the closed timestamps fidelity.resolve_quote returns (same joined captions, same
+    squashed substring match), in transcript order and without repeats. resolve_quote itself gives only one of them."""
+    needle = squash(norm(quote)) if isinstance(quote, str) else ""
+    if not needle:
+        return []
+    joined, spans = "", []
+    for line in norm(transcript).splitlines():
+        parsed = TIMESTAMP_LINE.match(line.strip())
+        if parsed:
+            at = int(parsed.group(1)) * 3600 + int(parsed.group(2)) * 60 + int(parsed.group(3))
+            text = squash(parsed.group(4))
+            if joined:
+                joined += " "
+            spans.append((len(joined), len(joined) + len(text), at))
+            joined += text
+    out, pos = [], joined.find(needle)
+    while pos != -1:
+        times = [at for lo, hi, at in spans if lo < pos + len(needle) and hi > pos]
+        if times:
+            first, last = min(times), max(times)
+            where = stamp(first) if first == last else f"{stamp(first)}-{stamp(last)}"
+            if where not in out:
+                out.append(where)
+        pos = joined.find(needle, pos + 1)
+    return out
+
+
+def _location_status(rows, decisions, timestamp):
+    """What the decisions say about one place in the transcript: `accepted`, or the status of an open omission there."""
+    states = [row["state"] for row, d in zip(rows, decisions) if _contains(d["interval"], timestamp)]
+    live = set(states) - {"changed-evidence"}
+    if not states:
+        return "undecided"
+    if not live:
+        return "changed-evidence"
+    if len(live) > 1:
+        return "conflicting-decisions"
+    return {"accepted": "accepted", "to-add": "to-add", "resolved": "reported-after-to-add"}[live.pop()]
+
+
+def _omission_status(rows, decisions, omission, transcript):
+    """(status, other locations the owner must see) of one reported or carried omission. The reported timestamp is only
+    the first place the quote occurs, so an omission is accepted only when every occurrence is accepted too."""
+    reported = omission.get("timestamp")
+    own = _location_status(rows, decisions, reported)
+    found = quote_locations(omission.get("quote"), transcript)
+    if not found:  # nowhere to be found: no decision can be known to contain it
+        return ("undecided" if own in ("accepted", "reported-after-to-add") else own), []
+    states = {where: _location_status(rows, decisions, where) for where in found}
+    not_accepted = [where for where in found if states[where] != "accepted"]
+    if own == "accepted":
+        return ("ambiguous-location", not_accepted) if not_accepted else ("accepted", [])
+    if own == "reported-after-to-add":
+        bad = [where for where in not_accepted if states[where] != "reported-after-to-add"]
+        return ("ambiguous-location", bad) if bad else (own, [])
+    return own, [where for where in not_accepted if where != reported]
+
+
+def reconcile_model_omissions(omissions, decisions, segments, covered, run, transcript, carried=()):
+    """Match the audit's raw omissions, and the open omissions `carried` from earlier runs, to the owner's
+    model-omission decisions by time containment only (never topic or quote wording). `covered` holds the captions that
+    count as covered for a to-add; `run` names this run in the report.
+    An omission is accepted only when every place its quote occurs lies inside current decisions that all say
+    accepted-omitted. A to-add blocks, reported or not, until all captions in its range are in `covered`; a decision
+    whose evidence changed blocks. A carried omission is re-evaluated the same way and dropped when the decisions now
+    accept it, or when it was stored as `to-add` and that to-add is now resolved (never once it was reported after a
+    resolution: `after_resolution` keeps that fact across runs in which the to-add is unresolved again)."""
+    rows = []
+    for d in decisions:
+        lo, hi = d["interval"]
+        if not d["evidence_current"]:
+            state = "changed-evidence"
+        elif d["disposition"] == "accepted-omitted":
+            state = "accepted"
+        else:
+            inside = [sid for sid, s in segments.items() if s["start"] < hi and lo < s["end"]]
+            state = "resolved" if inside and all(sid in covered for sid in inside) else "to-add"
+        rows.append({"decision": d["id"], "range": fmt([(lo, hi)])[0], "disposition": d["disposition"], "state": state,
+                     "source": d["source"], "reason": d["rationale"], "date": d["date"],
+                     "reported": [], "reported_in": []})
+    accepted, open_, needed = [], [], []
+    identity = lambda o: (o.get("topic"), o.get("quote"), o.get("timestamp"))  # noqa: E731
+    after = {identity(o) for o in carried if o.get("after_resolution") or o.get("status") == "reported-after-to-add"}
+
+    def keep(o, status, others, was_carried):
+        item = {"topic": o.get("topic"), "quote": o.get("quote"), "timestamp": o.get("timestamp"), "status": status}
+        extra = {"other_locations": others} if others else {}
+        if was_carried:
+            extra["carried"] = True
+        sticky = {"after_resolution": True} if status == "reported-after-to-add" or identity(o) in after else {}
+        open_.append({**item, **extra, **sticky})
+        needed.append({"range": o.get("timestamp"), "topic": o.get("topic"), "quote": o.get("quote"), "status": status,
+                       **extra})
+
+    for o in omissions:
+        for row, d in zip(rows, decisions):
+            if _contains(d["interval"], o.get("timestamp")):
+                row["reported"].append({"topic": o.get("topic"), "timestamp": o.get("timestamp")})
+                row["reported_in"] = [run]
+        status, others = _omission_status(rows, decisions, o, transcript)
+        if status == "accepted":
+            accepted.append(dict(o))
+        else:
+            keep(o, status, others, False)
+    seen = {identity(o) for o in omissions}
+    for o in carried:
+        if identity(o) in seen:
+            continue
+        seen.add(identity(o))
+        status, others = _omission_status(rows, decisions, o, transcript)
+        resolved_since = (status == "reported-after-to-add" and o.get("status") == "to-add"
+                          and identity(o) not in after)
+        if status != "accepted" and not resolved_since:
+            keep(o, status, others, True)
+    for row in rows:
+        unreported = not any(n["status"] == row["state"] for n in needed for r in row["reported"]
+                             if (n["range"], n["topic"]) == (r["timestamp"], r["topic"]))
+        if row["state"] in ("to-add", "changed-evidence") and unreported:
+            needed.append({"range": row["range"], "topic": None, "status": row["state"], "decision": row["decision"]})
+    return {"decisions": rows, "accepted_omissions": accepted, "open": open_, "needed": needed,
+            "accepted_ranges": [row["range"] for row in rows if row["state"] == "accepted"],
+            "to_add": [row["range"] for row in rows if row["state"] == "to-add"],
+            "changed_evidence": [row["range"] for row in rows if row["state"] == "changed-evidence"]}
+
+
+def _open_omissions(gate):
+    """The omissions still open in a gate result: every reported one that was not accepted, with its recorded status,
+    plus the carried ones. In a result stored before story 3.4 every reported omission is open."""
+    accepted = (gate.get("model_decisions") or {}).get("accepted_omissions") or []
+    listed = gate.get("model_omissions_open") or []
+    fresh = [o for o in listed if not o.get("carried")]
+    out = []
+    for raw in (gate.get("model_coverage") or {}).get("omissions") or []:
+        if raw in accepted:
+            continue
+        out.append(next((o for o in fresh if all(o.get(k) == raw.get(k) for k in ("topic", "quote", "timestamp"))), raw))
+    return out + [o for o in listed if o.get("carried")]
+
+
+def _carried_omissions(previous, summary_sha, transcript_sha):
+    """Omissions an earlier run on the same summary and transcript left open, whatever the decisions or ledger were.
+    The caller re-evaluates them against the current decisions."""
+    if not isinstance(previous, dict):
+        return []
+    was = _inputs(previous)
+    if (was["summary_sha256"], was["transcript_sha256"]) != (summary_sha, transcript_sha):
+        return []
+    return [o for o in _open_omissions(previous) if isinstance(o, dict)]
+
+
+def _model_pair_report(delta_gate, full_gate):
+    """(what the owner must decide over both runs, every model-omission decision with the runs that reported it). An
+    omission a run only carries is listed once, as run `earlier`, unless a run of the pair reported it itself."""
+    needed, carried = [], []
+    for name, gate in (("provisional", delta_gate), ("final", full_gate)):
+        for item in gate.get("model_omissions_needed") or []:
+            (carried if item.get("carried") else needed).append({**item, "run": name})
+    listed = {(n.get("range"), n.get("topic")) for n in needed}
+    for item in carried:
+        if (item.get("range"), item.get("topic")) not in listed:
+            listed.add((item.get("range"), item.get("topic")))
+            needed.append({**item, "run": "earlier"})
+    decisions = {}
+    for name, gate in (("provisional", delta_gate), ("final", full_gate)):
+        for row in (gate.get("model_decisions") or {}).get("decisions") or []:
+            merged = decisions.setdefault(row["decision"], {**row, "state": {}, "reported": [], "reported_in": []})
+            merged["state"][name] = row["state"]
+            merged["reported"] += [{**r, "run": name} for r in row["reported"]]
+            if row["reported"]:
+                merged["reported_in"].append(name)
+    return needed, list(decisions.values())
+
+
 # ---------------------------------------------------------------- 5. delta planning / confirmation
 
 def _source_hash():
@@ -898,7 +1089,7 @@ def rules_hash(review_rules="", checker_fp=""):
     rules (prompts, parser and aggregator code, chunking, retry limits, model)."""
     from fidelity import TOLERANCE
     return sha256_json([RULES_VERSION, SEGMENT_RULE, TOLERANCE, sorted(BASES), sorted(DISPOSITIONS),
-                        _source_hash(), review_rules, checker_fp])
+                        sorted(MODEL_DISPOSITIONS), _source_hash(), review_rules, checker_fp])
 
 
 def reuse_blocked_reason(baseline, transcript_sha, rules):
@@ -1024,11 +1215,12 @@ def _overlap_equal(xs, ys):
 
 def _undecided(gate):
     """What is still undecided after the owner's decisions: pending, conflicting, to-add and changed-evidence ranges."""
-    gaps = gate.get("gaps") or {}
+    gaps, model = gate.get("gaps") or {}, gate.get("model_decisions") or {}
     return {"pending": gaps.get("pending"),
             "conflicts": [c.get("range") for c in gaps.get("conflicts") or []],
             "to_add": [c.get("range") for c in gaps.get("to_add") or []],
-            "changed_evidence": [c.get("range") for c in gaps.get("changed_evidence") or []]}
+            "changed_evidence": [c.get("range") for c in gaps.get("changed_evidence") or []],
+            "model_to_add": model.get("to_add") or [], "model_changed_evidence": model.get("changed_evidence") or []}
 
 
 def _claim_by_id(gate):
@@ -1087,11 +1279,13 @@ def confirm_full(delta_gate, full_gate):
     2026-12-08). The runs are bound to the same summary, transcript, ledger and decisions SHA-256 and the same review
     rules hash (record.rules_hash; a mismatch reads unresolved under `rules_hash`), and every claim was
     compared with the transcript in both. These must agree exactly: plain verdict, coverage_complete, each claim's
-    status, owner-asserted claims, overrides, material concerns and model omissions (by time overlap), and the
-    ranges still undecided. What depends only on the model's choice of quotes (evidence wording, caption IDs inside
-    ranges both runs cover) is reported as informational_differences and never compared. A disagreement reads
-    unresolved; the claims that fail or on which the runs disagree are listed for the owner and the result confirms
-    only when that list is empty. The full run stays bound to its own review inputs."""
+    status, owner-asserted claims, overrides, material concerns, the model omissions the owner has not accepted (by
+    time overlap), and the ranges still undecided. What depends only on the model's choice of quotes (evidence wording,
+    caption IDs inside ranges both runs cover) is reported as informational_differences and never compared, and neither
+    is which of the accepted model omissions a run happened to report. A disagreement reads unresolved; the claims that
+    fail or on which the runs disagree are listed for the owner, as is every open model omission of either run (including
+    one carried from an earlier run on the same summary and transcript), and the result confirms only when both lists are empty. The full run stays
+    bound to its own review inputs."""
     if full_gate.get("delta") is not None:
         raise ValueError("full confirmation must run without delta reuse")
     diffs = []
@@ -1113,9 +1307,10 @@ def confirm_full(delta_gate, full_gate):
     material = lambda g: [c.get("timestamp") for c in g.get("concerns") or [] if c.get("severity") == "material"]  # noqa: E731
     if not _overlap_equal(material(delta_gate), material(full_gate)):
         differ("material_concerns", material(delta_gate), material(full_gate))
-    omissions = lambda g: [o.get("timestamp") for o in (g.get("model_coverage") or {}).get("omissions") or []]  # noqa: E731
+    omissions = lambda g: [o.get("timestamp") for o in _open_omissions(g)]  # noqa: E731
     if not _overlap_equal(omissions(delta_gate), omissions(full_gate)):
         differ("model_omissions", omissions(delta_gate), omissions(full_gate))
+    model_needed, model_decisions = _model_pair_report(delta_gate, full_gate)
     if _undecided(delta_gate) != _undecided(full_gate):
         differ("undecided_ranges", _undecided(delta_gate), _undecided(full_gate))
     statuses = lambda g: {cid: c.get("status") for cid, c in _claim_by_id(g).items()}  # noqa: E731
@@ -1129,9 +1324,10 @@ def confirm_full(delta_gate, full_gate):
     if not isinstance(rules(full_gate), str) or rules(delta_gate) != rules(full_gate):
         differ("rules_hash", rules(delta_gate), rules(full_gate))
     needed = owner_decisions_needed(("provisional", delta_gate), ("final", full_gate))
-    return {"mode": "full-confirmation", "confirmed": not diffs and not needed, "unresolved": diffs,
+    return {"mode": "full-confirmation", "confirmed": not diffs and not needed and not model_needed, "unresolved": diffs,
             "informational_differences": _informational(delta_gate, full_gate),
-            "owner_decisions_needed": needed, "binding": binding, "rules_hash": rules(full_gate)}
+            "owner_decisions_needed": needed, "model_omissions_needed": model_needed,
+            "model_omission_decisions": model_decisions, "binding": binding, "rules_hash": rules(full_gate)}
 
 
 def finalize(full_gate, previous_gate):
@@ -1148,6 +1344,11 @@ def finalize(full_gate, previous_gate):
     if bound and prior.get("provisional"):
         full_gate["confirmation"] = confirm_full(prior, full_gate)
         full_gate["owner_decisions_needed"] = full_gate["confirmation"]["owner_decisions_needed"]
+        for caveat in full_gate.get("caveats") or []:  # the final report names every run that reported a decision
+            if caveat.get("kind") == "model-omission-decision":
+                caveat["reported_in"] = next(row["reported_in"] for row in
+                                             full_gate["confirmation"]["model_omission_decisions"]
+                                             if row["decision"] == caveat["decision"])
         if prior.get("supersedes"):
             full_gate["supersedes"] = prior["supersedes"]  # the fresh pair keeps what it replaced on record
         if full_gate["confirmation"]["unresolved"]:
@@ -1300,14 +1501,16 @@ def _asserted_defects(asserted, ordinary):
     return out
 
 
-def _caveats(recon, partial, overrides, model_audit, delta, transcript="", partly=(), defects=()):
+def _caveats(recon, partial, overrides, model_audit, model, delta, transcript="", partly=(), defects=()):
+    """Everything a reader of the report should see next to the verdict, carried model omissions included."""
     out = [{"kind": "partial-annotation", "ledger_ref": r["ledger_ref"], "anchor": r["anchor"], "claim": r["claim"]}
            for r in partial]
     out += [{"kind": "overridden-contradiction", "ledger_ref": o["ledger_ref"], "claim_id": o["claim_id"],
              "evidence": o["evidence"]} for o in overrides]
-    if not model_audit["coverage_complete"] or model_audit["omissions"]:
-        out += [{"kind": "model-coverage-omission", **o} for o in model_audit["omissions"]] or [
-            {"kind": "model-coverage-omission", "note": "model coverage audit did not pass"}]
+    out += [{"kind": "model-coverage-omission", **o} for o in model["open"]]
+    if not model_audit["coverage_complete"] and not model_audit["omissions"]:
+        out.append({"kind": "model-coverage-omission", "note": "model coverage audit did not pass"})
+    out += [{"kind": "model-omission-decision", **row} for row in model["decisions"]]
     shown = lambda r: captions_in(transcript, *parse_range(r))  # noqa: E731  the captions nobody covered or decided
     # One caveat per undecided range (`gaps.unmatched` is a subset of `pending`; it stays in the gaps block only).
     for r in recon["pending"]:
@@ -1331,12 +1534,13 @@ def _caveats(recon, partial, overrides, model_audit, delta, transcript="", partl
 
 def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns, model_audit, ordinary_verdict_fn,
              checker=None, baseline=None, review_rules="", repo_root=None, ordinary_findings=None, final=False,
-             transcript_bytes=None):
+             transcript_bytes=None, previous=None):
     """Return the gate report (see keys below). Raises OwnerGateError on any blocking input defect.
     Every run without `final` is provisional (D2); a final run reuses nothing, whatever `baseline` says (D3).
     `model_audit` is the model coverage audit ({"coverage_complete", "omissions"}); it always applies, segment
     coverage is added on top. `ordinary_findings` maps claim id -> raw ordinary-review items (to see their
-    contradictions). `transcript_bytes` are the raw file bytes (hashes bind them, CRLF included)."""
+    contradictions). `transcript_bytes` are the raw file bytes (hashes bind them, CRLF included). `previous` is the
+    stored owner_gate block: only its still-open model omissions are read from it, on a final run too."""
     video_dir = Path(video_dir)
     if transcript_bytes is None:
         transcript_bytes = transcript.encode("utf-8")
@@ -1372,7 +1576,8 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
     mapping = claim_mapping(claims, aggregated, transcript, segments, asserted_ids, reusable, failed_ids)
     gaps = computed_gaps(segments, mapping)
     partly = partly_covered(segments, mapping, transcript)
-    recon = reconcile(gaps, decisions, lambda lo, hi: captions_in(transcript, lo, hi))
+    gap_decisions = [d for d in decisions if "kind" not in d]
+    recon = reconcile(gaps, gap_decisions, lambda lo, hi: captions_in(transcript, lo, hi))
     recon["content"] = {r: captions_in(transcript, *parse_range(r)) for r in fmt(gaps)}
     basis = coverage_basis(segments, mapping)
     # Claims: owner-asserted are labelled, never transcript-supported pass; contradictions fail with evidence.
@@ -1395,11 +1600,21 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
     model_audit = {"coverage_complete": bool(model_audit["coverage_complete"]),
                    "omissions": list(model_audit.get("omissions", [])),
                    "candidates_seen": seen if isinstance(seen, int) and not isinstance(seen, bool) else 0}
+    # A to-add caption counts as covered only when the full mapping covers it (there, a partial quote of any claim
+    # refuses time-window coverage) AND the passing claims cover it on their own.
+    passed_ids = {c["id"] for c in gate_claims if c["status"] == "pass"}
+    passing = coverage_basis(segments, [row for row in mapping if row["claim_id"] in passed_ids])
+    model = reconcile_model_omissions(model_audit["omissions"], [d for d in decisions if d.get("kind") == MODEL_KIND],
+                                      segments, set(basis) & set(passing), "final" if final else "provisional",
+                                      transcript, _carried_omissions(previous, summary_sha, transcript_sha))
     segment_complete = not recon["blocking"]
-    coverage_complete = model_audit["coverage_complete"] and segment_complete  # both must agree
+    # An audit that did not pass is cleared only by deciding the omissions it names; one that names none stays open.
+    model_decided = not model["needed"] and bool(model_audit["coverage_complete"] or model_audit["omissions"])
+    coverage_complete = model_decided and segment_complete  # both must agree
     ordinary = [c for c in gate_claims if c["status"] != "owner_asserted"]
     base = _base_verdict(ordinary, len(asserted), concerns, coverage_complete, ordinary_verdict_fn)
-    accepted = len(recon["accepted_ranges"])
+    # The count comes from the decisions, not from what this run's audit reported, so both runs of a pair agree on it.
+    accepted = len(merge([parse_range(r) for r in recon["accepted_ranges"] + model["accepted_ranges"]]))
     verdict = qualified_verdict(len(asserted), accepted) if base == "pass" and (asserted or accepted) else base
     record = build_record(claims, mapping, segments, entries, cache, summary_sha, transcript_sha, ledger_sha, rules)
     delta = None
@@ -1424,13 +1639,14 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
         "transcript_searched": {"sha256": transcript_sha, "scope": "whole-transcript"} if entries else None,
         "verdict": verdict, "coverage_complete": coverage_complete,
         "model_coverage_complete": model_audit["coverage_complete"], "segment_coverage_complete": segment_complete,
-        "model_coverage": model_audit, "claims": gate_claims,
+        "model_coverage": model_audit, "model_decisions": {k: v for k, v in model.items() if k not in ("needed", "open")},
+        "model_omissions_open": model["open"], "model_omissions_needed": model["needed"], "claims": gate_claims,
         "owner_asserted": asserted, "overrides": overrides, "contradictions": contradictions,
         "segments": list(segments.values()), "mapping": mapping,
         "gaps": {"computed": fmt(gaps), "partly_covered": partly, **recon},
         "captions_covered": list(basis), "coverage_basis": basis,
         "concerns": concerns, "owner_decisions_needed": owner_decisions_needed(("run", {"claims": gate_claims})),
-        "caveats": _caveats(recon, partial, overrides, model_audit, delta, transcript, partly,
+        "caveats": _caveats(recon, partial, overrides, model_audit, model, delta, transcript, partly,
                             _asserted_defects(asserted, ordinary_findings)),
         "limit_note": None if final else PROVISIONAL_LIMIT_NOTE,
         "delta": delta, "provisional": not final, "final": final, "record": record,
@@ -1485,7 +1701,7 @@ def apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns, mo
                 else previous_gate.get("record"))
     gate = evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns, model_audit,
                     ordinary_verdict_fn, checker, baseline, review_rules, repo_root, ordinary_findings, final,
-                    transcript_bytes)
+                    transcript_bytes, previous_gate)
     if superseded and _inputs(previous_gate) == _inputs(gate):
         try:
             old_review = sha256_bytes((Path(video_dir) / "review.md").read_bytes())
