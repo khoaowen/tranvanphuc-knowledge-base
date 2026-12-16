@@ -30,3 +30,14 @@ covers = ["E3-R1", "E3-R2"]
 after = [2]
 hitl = true
 refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Gate: owner decisions on model-coverage omissions, stable across provisional and final runs"
+description = "Let the owner record a dated, reasoned to-add or accepted-omitted decision for a model coverage omission, apply it identically in provisional and final runs, and compute coverage and pair agreement from the decided state."
+verify = "On synthetic fixtures, two runs that report different subsets of the same accepted omissions confirm as one qualified result; an undecided or to-add omission in either run does not; a gap decision never accepts a model omission."
+covers = ["E3-R2"]
+after = [3]
+hitl = true
+refine = true

@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Draft omissions-decided.json for the owner from a stored gate review (stdlib only).
+"""Draft omission decisions for the owner from a stored gate review (stdlib only).
 
 Usage: draft_omissions.py <video-dir>
+       draft_omissions.py --model-omissions <video-dir>
 
 Reads the owner_gate block of <video-dir>/review.md and writes a DRAFT <video-dir>/omissions-decided.json with one
 entry per uncovered (pending) range: its caption IDs, their content hashes and their text. The entry's source,
 disposition, rationale and date are left EMPTY, so the gate keeps blocking on every drafted entry until the owner
 fills it in. The helper never decides, infers or overwrites a decision: when omissions-decided.json already exists
 it exits non-zero and writes nothing.
+
+With --model-omissions it writes no file at all. It prints a JSON list of blank `kind: model-omission` entries, one per
+range of a model-coverage omission the stored review reports (in either run of a pair) and that no entry in
+omissions-decided.json contains yet, for the owner to paste into the `decisions` list and fill in.
 """
 
 import json
@@ -112,9 +117,89 @@ def draft(video_dir):
                "source, disposition, rationale and date")
 
 
+def _reported_omissions(gate):
+    """Every model omission the stored review reports: this run's, the other run's of a final pair, and the ones
+    carried from earlier runs on the same inputs. As [(timestamp, topic, quote)]."""
+    found = [(o.get("timestamp"), o.get("topic"), o.get("quote"))
+             for o in (gate.get("model_coverage") or {}).get("omissions") or []]
+    listed = [n for block in (gate, gate.get("confirmation") or {}) for n in block.get("model_omissions_needed") or []
+              if not n.get("decision")]
+    for n in listed:
+        # An ambiguous omission needs an entry at every other place its quote occurs, too.
+        found += [(where, n.get("topic"), n.get("quote")) for where in [n.get("range")] + (n.get("other_locations") or [])]
+    return found
+
+
+def draft_model(video_dir):
+    """Return (exit code, entries or None, messages). Writes nothing. Entries is None when nothing could be read; an
+    omission that cannot fit one entry is a message and exit code 1."""
+    video_dir = Path(video_dir)
+    try:
+        review = json.loads((video_dir / "review.md").read_text(encoding="utf-8"))
+        transcript_bytes = (video_dir / "transcript.md").read_bytes()
+    except (OSError, ValueError) as exc:
+        return 1, None, [f"cannot read review.md or transcript.md: {exc}"]
+    gate = review.get("owner_gate") if isinstance(review, dict) else None
+    if not isinstance(gate, dict):
+        return 1, None, ["review.md has no owner_gate block; run the review with a ledger or decisions first"]
+    if (gate.get("binding") or {}).get("transcript_sha256") != owner_gate.sha256_bytes(transcript_bytes):
+        return 1, None, ["review.md was made for another transcript; run the review again first"]
+    transcript = transcript_bytes.decode("utf-8")
+    segments = owner_gate.segment_inventory(transcript)
+    decisions = []
+    path = video_dir / owner_gate.DECISIONS_NAME
+    if path.exists():
+        try:
+            decisions = owner_gate.validate_decisions(owner_gate.load_json(path, "decisions"), segments)
+        except owner_gate.OwnerGateError as exc:
+            return 1, None, [f"fix {path.name} first: {exc}"]
+    taken = {d["id"] for d in decisions}
+    decided = [d["interval"] for d in decisions if d.get("kind") == owner_gate.MODEL_KIND]
+    ranges, messages = {}, []
+    for timestamp, topic, quote in _reported_omissions(gate):
+        match = owner_gate.RANGE.fullmatch(timestamp.strip()) if isinstance(timestamp, str) else None
+        if not match:
+            messages.append(f"cannot draft {topic!r}: the review gives it no usable timestamp ({timestamp!r})")
+            continue
+        # An omission's timestamp is closed (it ends on its last caption's own second); a decided range is half-open.
+        interval = (owner_gate.to_seconds(match.group(1)), owner_gate.to_seconds(match.group(2) or match.group(1)) + 1)
+        if any(lo <= interval[0] and interval[1] <= hi for lo, hi in decided):
+            continue
+        seen = ranges.setdefault(interval, [])
+        if (topic, quote) not in seen:
+            seen.append((topic, quote))
+    entries, number = [], 0
+    for interval, seen in sorted(ranges.items()):
+        text = owner_gate.fmt([interval])[0]
+        if interval[1] - interval[0] > owner_gate.MAX_DECIDED_SECONDS:
+            messages.append(f"cannot draft {text}: it is {interval[1] - interval[0]} s long, over the "
+                            f"{owner_gate.MAX_DECIDED_SECONDS} s maximum of one decision")
+            continue
+        number += 1
+        while f"model-{number:03d}" in taken:
+            number += 1
+        inside = [s for s in segments.values() if s["start"] < interval[1] and interval[0] < s["end"]]
+        entries.append({
+            "id": f"model-{number:03d}", "kind": owner_gate.MODEL_KIND, "range": text,
+            "disposition": "", "source": "", "rationale": "", "date": "",
+            "evidence": {"segments": {s["id"]: s["sha256"] for s in inside}},
+            "topic": " | ".join(dict.fromkeys(str(t) for t, _ in seen)),
+            "quote": " | ".join(dict.fromkeys(str(q) for _, q in seen)),
+            "captions": owner_gate.captions_in(transcript, *interval),
+        })
+    return (1 if messages else 0), entries, list(dict.fromkeys(messages))
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 1:
+    if len(argv) == 2 and argv[0] == "--model-omissions":
+        code, entries, messages = draft_model(argv[1])
+        if entries is not None:
+            print(json.dumps(entries, ensure_ascii=False, indent=2))
+        for message in messages:
+            print(message, file=sys.stderr)
+        return code
+    if len(argv) != 1 or argv[0].startswith("--"):
         print(__doc__, file=sys.stderr)
         return 2
     code, message = draft(argv[0])
