@@ -3,7 +3,7 @@ title: 'Refactor sweep: shared SHA-256 helper'
 type: refactor
 ticket: '1.6'
 created: '2026-12-15'
-status: built
+status: done
 baseline_revision: '57d04fa0eb958f6a159f4a8fdfbcd903a45182dc'
 route: oneshot
 route_source: auto
