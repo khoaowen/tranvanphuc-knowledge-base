@@ -41,3 +41,14 @@ covers = ["E3-R2"]
 after = [3]
 hitl = true
 refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Gate: owner caption-gap decisions hold when a run maps evidence quotes differently"
+description = "An owner's decision on uncovered transcript content still settles that content in a later run over the same transcript, even when the model picks different evidence quotes. Content the owner never decided, and content whose transcript evidence changed, still blocks."
+verify = "On synthetic fixtures with one transcript and one set of owner decisions, two runs that map evidence quotes differently leave the same content undecided and can confirm as a pair; a never-decided caption, a to-add range and changed transcript evidence each still block."
+covers = ["E3-R2"]
+after = [4]
+hitl = true
+refine = true

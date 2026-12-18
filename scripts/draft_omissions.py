@@ -3,6 +3,7 @@
 
 Usage: draft_omissions.py <video-dir>
        draft_omissions.py --model-omissions <video-dir>
+       draft_omissions.py --reviewed <video-dir>
 
 Reads the owner_gate block of <video-dir>/review.md and writes a DRAFT <video-dir>/omissions-decided.json with one
 entry per uncovered (pending) range: its caption IDs, their content hashes and their text. The entry's source,
@@ -13,6 +14,13 @@ it exits non-zero and writes nothing.
 With --model-omissions it writes no file at all. It prints a JSON list of blank `kind: model-omission` entries, one per
 range of a model-coverage omission the stored review reports (in either run of a pair) and that no entry in
 omissions-decided.json contains yet, for the owner to paste into the `decisions` list and fill in.
+
+With --reviewed it writes no file either. It prints a JSON list of blank entries over every caption of transcript.md
+that no caption-gap entry in omissions-decided.json covers yet, whether or not a run quotes it, for the owner to read
+against summary.md and record as `reviewed`. It needs no review.md.
+
+Every drafted entry carries `summary_sha256`, the SHA-256 of the current summary.md: a `reviewed` entry applies only to
+that summary, and a `to-add` is bound to it.
 """
 
 import json
@@ -72,6 +80,15 @@ def candidates(video_dir, interval, review):
     return out
 
 
+def summary_binding(video_dir):
+    """{"summary_sha256": hash of the current summary.md}, or {} when there is none to bind to (a `to-add` drafted
+    without it blocks until the owner replaces the entry)."""
+    try:
+        return {"summary_sha256": owner_gate.sha256_bytes((Path(video_dir) / "summary.md").read_bytes())}
+    except OSError:
+        return {}
+
+
 def draft(video_dir):
     """Return (exit code, message). Writes the draft only when the decisions file does not exist yet."""
     video_dir = Path(video_dir)
@@ -101,7 +118,8 @@ def draft(video_dir):
         text = owner_gate.fmt([interval])[0]
         inside = [s for s in segments.values() if s["start"] < interval[1] and interval[0] < s["end"]]
         entries.append({
-            "id": f"draft-{number:03d}", "range": text, "disposition": "", "source": "", "rationale": "", "date": "",
+            "id": f"draft-{number:03d}", "range": text, **summary_binding(video_dir),
+            "disposition": "", "source": "", "rationale": "", "date": "",
             "evidence": {"segments": {s["id"]: s["sha256"] for s in inside}},
             "captions": owner_gate.captions_in(transcript, *interval),
             "summarised_by_candidates": candidates(video_dir, interval, review),
@@ -180,7 +198,7 @@ def draft_model(video_dir):
             number += 1
         inside = [s for s in segments.values() if s["start"] < interval[1] and interval[0] < s["end"]]
         entries.append({
-            "id": f"model-{number:03d}", "kind": owner_gate.MODEL_KIND, "range": text,
+            "id": f"model-{number:03d}", "kind": owner_gate.MODEL_KIND, "range": text, **summary_binding(video_dir),
             "disposition": "", "source": "", "rationale": "", "date": "",
             "evidence": {"segments": {s["id"]: s["sha256"] for s in inside}},
             "topic": " | ".join(dict.fromkeys(str(t) for t, _ in seen)),
@@ -190,10 +208,75 @@ def draft_model(video_dir):
     return (1 if messages else 0), entries, list(dict.fromkeys(messages))
 
 
+def draft_reviewed(video_dir):
+    """Return (exit code, entries or None, messages). Writes nothing. Entries is None when nothing could be read. Every
+    caption inside an existing caption-gap entry is left out, applied or not; a range breaks at each of them and at
+    owner_gate.MAX_DECIDED_SECONDS. Model-omission entries never settle a gap, so they exclude nothing."""
+    video_dir = Path(video_dir)
+    try:
+        transcript_bytes = (video_dir / "transcript.md").read_bytes()
+        summary_sha = owner_gate.sha256_bytes((video_dir / "summary.md").read_bytes())
+    except OSError as exc:
+        return 1, None, [f"cannot read summary.md or transcript.md: {exc}"]
+    transcript = transcript_bytes.decode("utf-8")
+    segments = owner_gate.segment_inventory(transcript)
+    decisions = []
+    path = video_dir / owner_gate.DECISIONS_NAME
+    if path.exists():
+        try:
+            decisions = owner_gate.validate_decisions(owner_gate.load_json(path, "decisions"), segments)
+        except owner_gate.OwnerGateError as exc:
+            return 1, None, [f"fix {path.name} first: {exc}"]
+    messages = []
+    gap_decisions = [d for d in decisions if "kind" not in d]
+    for d in gap_decisions:
+        if not d["evidence_current"]:
+            messages.append(f"{d['id']}: its captions changed since the decision, so it blocks; no draft covers its "
+                            "range until you delete it and rerun this command")
+        elif d["disposition"] == "reviewed" and d["summary_sha256"] != summary_sha:
+            messages.append(f"{d['id']}: reviewed against another summary, so it is not applied; no draft covers its "
+                            "range until you delete it and rerun this command")
+        elif d["disposition"] == "to-add" and d.get("summary_sha256") not in (None, summary_sha):
+            messages.append(f"{d['id']}: to-add recorded against another summary, so it settles nothing; no draft "
+                            "covers its range until you delete it and rerun this command")
+        elif d["disposition"] == "covered":
+            messages.append(f"{d['id']}: covered is a note and settles nothing; no draft covers its range until you "
+                            "delete it and rerun this command")
+    runs, current = [], []
+    for seg in sorted(segments.values(), key=lambda s: (s["start"], s["index"])):
+        if any(seg["start"] < d["interval"][1] and d["interval"][0] < seg["end"] for d in gap_decisions):
+            if current:
+                runs.append(current)
+            current = []
+            continue
+        # captions sharing a second always stay in one range
+        if current and seg["start"] != current[-1]["start"] and seg["end"] - current[0]["start"] > owner_gate.MAX_DECIDED_SECONDS:
+            runs.append(current)
+            current = []
+        current.append(seg)
+    if current:
+        runs.append(current)
+    taken = {d["id"] for d in decisions}
+    entries, number = [], 0
+    for run in runs:
+        interval = (run[0]["start"], run[-1]["end"])
+        number += 1
+        while f"reviewed-{number:03d}" in taken:
+            number += 1
+        entries.append({
+            "id": f"reviewed-{number:03d}", "range": owner_gate.fmt([interval])[0], "summary_sha256": summary_sha,
+            "disposition": "", "source": "", "rationale": "", "date": "",
+            "evidence": {"segments": {s["id"]: s["sha256"] for s in run}},
+            "captions": owner_gate.captions_in(transcript, *interval),
+        })
+    return 0, entries, messages
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) == 2 and argv[0] == "--model-omissions":
-        code, entries, messages = draft_model(argv[1])
+    modes = {"--model-omissions": draft_model, "--reviewed": draft_reviewed}
+    if len(argv) == 2 and argv[0] in modes:
+        code, entries, messages = modes[argv[0]](argv[1])
         if entries is not None:
             print(json.dumps(entries, ensure_ascii=False, indent=2))
         for message in messages:

@@ -524,7 +524,7 @@ class OwnerRelease(Base):
 
     def test_a_confirmed_qualified_result_with_a_matching_release_is_publishable(self):
         final = self.build()
-        self.assertEqual(final["verdict"], "pass with 1 owner-asserted claims and 2 accepted omissions")
+        self.assertEqual(final["verdict"], "pass with 1 owner-asserted claims and 1 accepted omission")  # one decision range
         self.assertFalse(queue_state.publishable(self.dir))  # no release record yet
         self.release(final)
         self.assertTrue(queue_state.release_publishable(self.dir))
@@ -1143,8 +1143,8 @@ class MutationGaps(Base):
                                  skipped)
 
     def test_the_rules_version_is_pinned(self):
-        self.assertEqual(og.RULES_VERSION, "owner-gate-5")
-        self.assertEqual(self.run_gate(Confirmation.ALL)["rules_version"], "owner-gate-5")
+        self.assertEqual(og.RULES_VERSION, "owner-gate-6")
+        self.assertEqual(self.run_gate(Confirmation.ALL)["rules_version"], "owner-gate-6")
 
     def test_conflicts_to_add_and_changed_evidence_ranges_are_undecided(self):
         delta = self.run_gate(Confirmation.ALL, final=False)

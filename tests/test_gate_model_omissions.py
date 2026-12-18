@@ -24,6 +24,9 @@ S = tgr.S
 ALL = {"c001": ("pass", [("00:00:10", "một hai ba")]), "c002": ("pass", [("00:00:20", "bốn năm sáu")]),
        "c003": ("pass", [("00:05:10", "bảy tám chín")])}
 QUALIFIED_ONE = "pass with 1 accepted omission"
+# Story 3.5: a to-add is released to the coverage rule only after the summary changed, so the to-adds of the coverage
+# tests below are recorded against another summary.
+EARLIER = "0" * 64
 
 
 def evidence(rng, transcript=T):
@@ -109,7 +112,7 @@ class Accepted(Case):
     def test_an_accepted_omission_qualifies_even_without_an_accepted_gap(self):
         self.decide(gap(), model("00:00:20-00:00:21"))
         g = self.run_gate(omission("00:00:20"), final=False)
-        self.assertEqual(g["verdict"], "provisional pass with 3 accepted omissions")  # two gap ranges + the decision
+        self.assertEqual(g["verdict"], "provisional pass with 2 accepted omissions")  # the gap decision's range + the model decision
 
     def test_re_reported_with_a_shifted_range_inside_the_decision_confirms(self):
         self.decide(gap(), model())
@@ -189,7 +192,7 @@ class ToAdd(Case):
         self.assertEqual((item["status"], item["decision"], item["range"]), ("to-add", "m1", "00:02:00-00:02:06"))
 
     def test_to_add_covered_by_passing_claims_no_longer_blocks(self):
-        self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+        self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
         _, final = self.pair()
         self.assertTrue(final["coverage_complete"])
         self.assertTrue(final["confirmation"]["confirmed"], final["confirmation"])
@@ -197,19 +200,19 @@ class ToAdd(Case):
         self.assertEqual(row["state"], "resolved")
 
     def test_a_resolved_to_add_is_not_an_accepted_omission(self):
-        self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+        self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
         g = self.run_gate(final=False)
-        self.assertEqual(g["verdict"], "provisional pass with 2 accepted omissions")  # the two decided gap ranges only
+        self.assertEqual(g["verdict"], "provisional pass with 1 accepted omission")  # the gap decision's range only
 
     def test_partly_covered_range_still_blocks(self):
         spec = dict(ALL, c002=("pass", [("00:00:20", "bốn năm")]))
-        self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+        self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
         g = self.run_gate(spec=spec)
         self.assertEqual(g["model_decisions"]["decisions"][0]["state"], "to-add")
 
     def test_quotes_of_a_claim_that_did_not_pass_do_not_resolve_a_to_add(self):
         spec = dict(ALL, c002=("flag", [("00:00:20", "bốn năm sáu")]))
-        self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+        self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
         g = self.run_gate(spec=spec)
         self.assertTrue(g["segment_coverage_complete"])  # existing gap coverage is unchanged
         self.assertEqual(g["model_decisions"]["decisions"][0]["state"], "to-add")
@@ -218,12 +221,12 @@ class ToAdd(Case):
     def test_the_time_window_of_a_passing_claim_resolves_a_to_add(self):
         spec = dict(ALL, c001=("pass", [("00:00:10-00:00:21", "một hai ba")]))
         spec.pop("c002")
-        self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+        self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
         g = self.run_gate(spec=spec)
         self.assertEqual(g["model_decisions"]["decisions"][0]["state"], "resolved")
 
     def test_an_omission_reported_again_inside_a_resolved_to_add_is_not_accepted(self):
-        self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+        self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
         g = self.run_gate(omission("00:00:20"), final=False)
         self.assertFalse(g["coverage_complete"])
         self.assertEqual(g["model_omissions_needed"][0]["status"], "reported-after-to-add")
@@ -234,7 +237,7 @@ class ToAdd(Case):
         self.assertTrue(final["confirmation"]["confirmed"], final["confirmation"])
 
     def test_to_add_and_accepted_over_the_same_omission_conflict(self):
-        self.decide(gap(), model("00:00:10-00:00:21"), model("00:00:10-00:00:21", "to-add", id="m2"))
+        self.decide(gap(), model("00:00:10-00:00:21"), model("00:00:10-00:00:21", "to-add", id="m2", summary_sha256=EARLIER))
         g = self.run_gate(omission("00:00:20"), final=False)
         self.assertFalse(g["coverage_complete"])
         self.assertEqual(g["model_omissions_needed"][0]["status"], "conflicting-decisions")
@@ -244,7 +247,7 @@ class ToAdd(Case):
         self.decide(gap())
         first = self.run_gate(omission("00:00:20"), final=False)
         self.assertEqual([n["status"] for n in first["model_omissions_needed"]], ["undecided"])
-        self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+        self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
         later = self.run_gate(final=False, previous=first)
         again = self.run_gate(final=False, previous=later)
         for gate in (later, again):
@@ -256,7 +259,7 @@ class ToAdd(Case):
         y = omission("00:00:20")
         for name, reported in (("silent", ()), ("re-reported", (y,))):
             with self.subTest(name):
-                self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+                self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
                 resolved = self.run_gate(y, final=False)
                 unresolved = self.run_gate(*reported, final=False, spec=partial, previous=resolved)
                 self.assertIn("to-add", [n["status"] for n in unresolved["model_omissions_needed"]])
@@ -270,7 +273,7 @@ class ToAdd(Case):
 class ToAddCoverageBasis(Case):
     def test_a_caption_a_flagged_claim_quotes_in_part_is_not_covered_by_a_passing_claims_window(self):
         spec = dict(ALL, c001=("pass", [("00:00:10-00:00:21", "một hai ba")]), c002=("flag", [("00:00:20", "bốn năm")]))
-        self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+        self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
         g = self.run_gate(spec=spec)
         self.assertNotIn("cap-000020", g["captions_covered"])
         self.assertEqual(g["model_decisions"]["decisions"][0]["state"], "to-add")
@@ -486,7 +489,7 @@ class OpenOmissionsPersist(Case):
 
     def test_a_carried_to_add_stops_blocking_once_its_range_is_covered(self):
         partial = dict(ALL, c002=("pass", [("00:00:20", "bốn năm")]))
-        self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+        self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
         first = self.run_gate(omission("00:00:20"), final=False, spec=partial)
         self.assertEqual([n["status"] for n in first["model_omissions_needed"]], ["to-add"])
         waiting = self.run_gate(final=False, spec=partial, previous=first)
@@ -498,7 +501,7 @@ class OpenOmissionsPersist(Case):
         self.assertEqual(final["model_decisions"]["decisions"][0]["state"], "resolved")
 
     def test_an_omission_reported_after_the_to_add_was_resolved_stays_open(self):
-        self.decide(gap(), model("00:00:10-00:00:21", "to-add"))
+        self.decide(gap(), model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER))
         first = self.run_gate(omission("00:00:20"), final=False)
         later = self.run_gate(final=False, previous=first, new_pair=True)
         self.assertEqual([n["status"] for n in later["model_omissions_needed"]], ["reported-after-to-add"])
@@ -524,7 +527,7 @@ class StaleEvidence(Case):
         self.assertFalse(final["confirmation"]["confirmed"])
 
     def test_a_stale_to_add_is_never_resolved(self):
-        self.decide(gap(), self.stale(rng="00:00:10-00:00:21", disposition="to-add"))
+        self.decide(gap(), self.stale(rng="00:00:10-00:00:21", disposition="to-add", summary_sha256=EARLIER))
         g = self.run_gate()
         self.assertEqual(g["model_decisions"]["decisions"][0]["state"], "changed-evidence")
         self.assertFalse(g["coverage_complete"])
