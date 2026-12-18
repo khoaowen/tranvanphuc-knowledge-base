@@ -4,6 +4,7 @@ title: "Summary gate reliability"
 parent: initiative-tran-van-phuc-knowledge-base
 covers: []
 risk: high
+status: done
 ---
 
 # Summary gate reliability
@@ -45,3 +46,4 @@ The owner can tell what the transcript supports, what the owner asserted, and wh
 - Decision (2026-11-27, owner): if a standing release rule is ever proposed, an owner-approved paraphrase with no transcript support never qualifies; an audio-confirmed claim may qualify only through a separate, explicit eligibility check that leaves the plain-`pass` rule in `queue_state.current_review` unchanged. That work needs its own ticket and scope exception.
 - Amendment (2026-12-08, owner): story 3.3 may add one release path. A qualified result that is final and confirmed can make `queue_state.publishable` true only with a dated owner release record bound to the exact summary, transcript, ledger and decisions SHA-256 and the exact verdict (3.3 requirement 8). This replaces, for that path only, "A qualified result cannot authorize release" (Done when) and "no new release eligibility is authorized here" (Boundaries); both still hold for every other path. The plain-`pass` rule in `queue_state.current_review` is unchanged. The 2026-11-27 rule that an approved paraphrase never qualifies is replaced by the owner decision of 2026-12-06 (owner-corrected claims rest on the owner's word; the contradiction check stays as a safety net).
 - Decision (2026-12-16, owner): story 3.5 (caption-gap decisions under quote drift) follows 3.4; both change the same gate code. 3.5 also amends 3.4's `to-add` rule for model omissions (see 3.5 Notes).
+- Closed (2026-12-18, owner): epic accepted-with-open-items per [the retrospective](epic-summary-gate-reliability-retrospective.md); story 3.5 marked done. Open, not blocking: F1 (a pair of runs that leave the same caption pending still reads `confirmed: true` on a `fail`; owner decision needed) and F7 (3.5 had a quick review only). Neither is scheduled.
