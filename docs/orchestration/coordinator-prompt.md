@@ -10,12 +10,14 @@ edit source, or review code yourself.
 
 ## Loop
 1. Find stories that are ready and whose dependencies are done.
-2. For each, start a new session in its own worktree/branch. Max **3 concurrent**.
+2. For each, start a new session in its own worktree/branch. Max **2 concurrent**.
    Run `bmad-build-auto` for that story.
-3. Choose the model and effort per story and record the choice in the dispatch log:
+3. Launch every worker through the watchdog, never bare (see Rate limits).
+   Choose the model and effort per story and record the choice in the dispatch log:
    - Opus + high: cross-cutting, security, data model, public API, unclear spec
    - Sonnet + medium: well-specified, local, UI or CRUD changes
-   - Escalate model/effort on a failed retry.
+   - Escalate model/effort on a failed retry (never because of a rate-limit pause).
+   - Default to Sonnet + medium to conserve the shared usage limit.
 4. Do not start two stories that touch the same files or modules. Serialize them.
 5. Gates before a story counts as done: lint (incl. custom structure/naming rules),
    tests, coverage threshold. A failure means one retry, then record a decision and stop that story.
@@ -55,6 +57,21 @@ Unmentioned items count as approved. Apply all decisions in one batch:
 - Built on a default I overturned: start a fix-up session in a new worktree.
 - Spec or backlog change: hand to the PO (Sofia) for replan.
 - Move applied entries to `decisions/archive/`, then resume the loop.
+
+## Rate limits
+My Claude usage limit is shared by all sessions. A stopped session cannot wait
+for itself, so waiting is done by `scripts/rate_limit_watchdog.py`, outside Claude.
+- Start each worker as:
+  `python3 scripts/rate_limit_watchdog.py run --story <key> --session-id <uuid> --cwd <worktree> -- claude -p "<prompt>" --session-id <uuid> --model <m>`
+  It waits until the reset (+5 min) and runs `claude --resume <uuid>` in the same
+  worktree. It appends status events to `decisions/dispatch-events.jsonl`.
+- A limit stop is status `paused-rate-limit`, not a failure: it uses no retry,
+  triggers no model escalation, and creates no decision entry.
+- Run at most **2** concurrent workers: they all draw on the same limit.
+- If you yourself are cut off, assume nothing is lost. On restart, rebuild state
+  from `dispatch-log.md` and `dispatch-events.jsonl`; resume `paused-rate-limit`
+  stories in their existing worktree/branch, never from scratch.
+- `paused-rate-limit-gave-up` (5 waits) means: stop dispatching and tell me.
 
 ## Reporting
 Keep `decisions/dispatch-log.md`: story, session, worktree, model/effort,
