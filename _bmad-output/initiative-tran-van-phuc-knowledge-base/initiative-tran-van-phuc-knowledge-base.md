@@ -129,3 +129,8 @@ The automated pipeline (detection, transcript fetch, summarization, repo organiz
 
 - Decision: 2026-12-16, the owner extended the 2026-11-27 scope exception to story 3.5 (epic-summary-gate-reliability, "Gate: owner caption-gap decisions hold when a run maps evidence quotes differently"). 3.5 may change `scripts/owner_gate.py`, `scripts/draft_omissions.py`, their tests (including a new `tests/test_gate_quote_drift.py`) and `docs/review-summaries.md`, verified on synthetic fixtures only.
 - No paid or real gate run, no changes to `videos/`, transcripts or V-Qfwjo28Zg artifacts or decisions, no 2.9 change, no release record, no publishing. `scripts/fidelity.py` and the plain-`pass` rule in `queue_state.current_review` stay unchanged.
+
+## Scope exception extension — 2026-12-19 (story 3.6)
+
+- Decision: 2026-12-19, the owner extended the 2026-11-27 scope exception to story 3.6 (epic-summary-gate-reliability, "Gate: a pending caption in either run blocks pair confirmation"; closes retrospective finding F1). 3.6 may change `scripts/owner_gate.py`, its tests and `docs/review-summaries.md`, verified on synthetic fixtures only.
+- No paid or real gate run, no changes to `videos/`, transcripts or V-Qfwjo28Zg artifacts or decisions, no 2.9 change, no release record, no publishing. `scripts/fidelity.py`, the `N accepted omission(s)` wording and the plain-`pass` rule in `queue_state.current_review` stay unchanged.
