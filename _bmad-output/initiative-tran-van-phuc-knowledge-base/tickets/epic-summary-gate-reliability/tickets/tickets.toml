@@ -52,3 +52,15 @@ covers = ["E3-R2"]
 after = [4]
 hitl = true
 refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Gate: a pending caption in either run blocks pair confirmation"
+description = "A pair of runs that leave the same caption undecided and uncovered no longer reads confirmed. Closes retrospective finding F1 of epic 3."
+verify = "On synthetic fixtures, two runs that both leave one caption pending do not confirm; two runs that settle every caption still confirm; every changed existing test is listed with the reason."
+covers = ["E3-R2"]
+after = [5]
+hitl = true
+risk = "high"
+refine = true

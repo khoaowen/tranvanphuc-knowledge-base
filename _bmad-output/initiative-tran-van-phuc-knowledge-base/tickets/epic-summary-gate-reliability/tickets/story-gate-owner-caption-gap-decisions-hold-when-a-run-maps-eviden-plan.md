@@ -3,7 +3,7 @@ title: 'Gate: owner caption-gap decisions hold when a run maps evidence quotes d
 type: feature
 ticket: '5'
 created: '2026-12-16'
-status: built
+status: done
 baseline_revision: '67bd787f27149d169f70000132e938f9100ac131'
 route: full
 route_source: auto
