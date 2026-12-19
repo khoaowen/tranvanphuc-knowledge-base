@@ -1,0 +1,39 @@
+name: Lint decisions
+
+# Read-only check that decisions/inbox.md entries follow
+# docs/orchestration/decisions/README.md. No secrets, no write permissions.
+
+on:
+  pull_request:
+    paths:
+      - 'decisions/**'
+      - 'scripts/lint_decisions.py'
+      - 'tests/test_lint_decisions.py'
+      - '.github/workflows/lint-decisions.yml'
+  push:
+    paths:
+      - 'decisions/**'
+      - 'scripts/lint_decisions.py'
+      - 'tests/test_lint_decisions.py'
+      - '.github/workflows/lint-decisions.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests
+        run: python -m unittest tests.test_lint_decisions
+      - name: Lint decision inbox
+        run: python scripts/lint_decisions.py decisions/inbox.md
+        if: ${{ hashFiles('decisions/inbox.md') != '' }}
