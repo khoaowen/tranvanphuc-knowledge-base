@@ -38,7 +38,7 @@ LEDGER_NAME = "annotations.json"
 DECISIONS_NAME = "omissions-decided.json"
 AMENDMENT_NAME = "criterion2-amendment.json"
 SEGMENT_RULE = "per-caption"
-RULES_VERSION = "owner-gate-6"
+RULES_VERSION = "owner-gate-7"
 # Contradiction prompt size limit in characters, per model (D4). The whole transcript must fit; an unlisted model
 # gets the conservative default. The owner sets these from the model's real context window.
 # The contradiction model is pinned by its exact ID, never an alias (an alias can move without changing the rules
@@ -1304,6 +1304,18 @@ def _informational(delta_gate, full_gate):
     return out
 
 
+def pending_captions_needed(*runs):
+    """Every pending caption range of one or two named runs [(name, gate)], each with the runs that leave it pending
+    (story 3.6, owner decision 2026-12-19). A caption is pending when no live decision settles it and the run's quotes
+    do not cover it (`gaps.pending`). Two runs that agree on a pending caption still leave it pending, so any entry
+    here stops a pair from confirming; it never changes a run's verdict."""
+    out = {}
+    for name, gate in runs:
+        for r in (gate.get("gaps") or {}).get("pending") or []:
+            out.setdefault(r, []).append(name)
+    return [{"range": r, "pending_in": names} for r, names in sorted(out.items())]
+
+
 def confirm_full(delta_gate, full_gate):
     """Compare the last provisional result with a full run (no reuse) over the same snapshot (owner decision
     2026-12-08). The runs are bound to the same summary, transcript, ledger and decisions SHA-256 and the same review
@@ -1314,7 +1326,8 @@ def confirm_full(delta_gate, full_gate):
     caption IDs inside ranges both runs cover) is reported as informational_differences and never compared, and neither
     is which of the accepted model omissions a run happened to report. A disagreement reads unresolved; the claims that
     fail or on which the runs disagree are listed for the owner, as is every open model omission of either run (including
-    one carried from an earlier run on the same summary and transcript), and the result confirms only when both lists are empty. The full run stays
+    one carried from an earlier run on the same summary and transcript), as is every caption either run leaves pending
+    (story 3.6, `pending_captions_needed`), and the result confirms only when all three lists are empty. The full run stays
     bound to its own review inputs."""
     if full_gate.get("delta") is not None:
         raise ValueError("full confirmation must run without delta reuse")
@@ -1354,9 +1367,12 @@ def confirm_full(delta_gate, full_gate):
     if not isinstance(rules(full_gate), str) or rules(delta_gate) != rules(full_gate):
         differ("rules_hash", rules(delta_gate), rules(full_gate))
     needed = owner_decisions_needed(("provisional", delta_gate), ("final", full_gate))
-    return {"mode": "full-confirmation", "confirmed": not diffs and not needed and not model_needed, "unresolved": diffs,
+    pending = pending_captions_needed(("provisional", delta_gate), ("final", full_gate))
+    return {"mode": "full-confirmation",
+            "confirmed": not diffs and not needed and not model_needed and not pending, "unresolved": diffs,
             "informational_differences": _informational(delta_gate, full_gate),
             "owner_decisions_needed": needed, "model_omissions_needed": model_needed,
+            "pending_captions_needed": pending,
             "model_omission_decisions": model_decisions, "binding": binding, "rules_hash": rules(full_gate)}
 
 
@@ -1374,6 +1390,7 @@ def finalize(full_gate, previous_gate):
     if bound and prior.get("provisional"):
         full_gate["confirmation"] = confirm_full(prior, full_gate)
         full_gate["owner_decisions_needed"] = full_gate["confirmation"]["owner_decisions_needed"]
+        full_gate["pending_captions_needed"] = full_gate["confirmation"]["pending_captions_needed"]
         for caveat in full_gate.get("caveats") or []:  # the final report names every run that reported a decision
             if caveat.get("kind") == "model-omission-decision":
                 caveat["reported_in"] = next(row["reported_in"] for row in
