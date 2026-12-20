@@ -2177,7 +2177,7 @@ class CitedOccurrence(Case):
         c001 = next(r for r in g["mapping"] if r["claim_id"] == "c001")
         self.assertEqual(c001["segments"], ["cap-000010"])
 
-    def test_neither_the_provisional_nor_the_confirmed_final_run_reads_pass(self):
+    def test_neither_run_reads_pass_and_a_caption_pending_in_both_blocks_confirmation(self):
         delta = self.run_on(HI_T, hi_rows(), final=False)
         self.assertTrue(delta["provisional"])
         self.assertNotRegex(delta["verdict"], r"^(provisional )?pass")

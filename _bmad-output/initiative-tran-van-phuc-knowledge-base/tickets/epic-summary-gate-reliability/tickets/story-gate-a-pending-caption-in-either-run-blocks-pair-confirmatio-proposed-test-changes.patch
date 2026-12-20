@@ -1,3 +1,8 @@
+ALREADY APPLIED. This patch was applied to tests/ in commit dcc0dd7 (owner decision D-001, option R-A).
+It is kept only as the record of what the owner approved; applying it again fails. The test it changes in
+tests/test_owner_gate.py was later renamed (code review F4) to
+test_neither_run_reads_pass_and_a_caption_pending_in_both_blocks_confirmation, body unchanged.
+
 diff --git a/tests/test_gate_reachable.py b/tests/test_gate_reachable.py
 --- a/tests/test_gate_reachable.py
 +++ b/tests/test_gate_reachable.py

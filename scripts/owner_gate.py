@@ -1308,11 +1308,34 @@ def pending_captions_needed(*runs):
     """Every pending caption range of one or two named runs [(name, gate)], each with the runs that leave it pending
     (story 3.6, owner decision 2026-12-19). A caption is pending when no live decision settles it and the run's quotes
     do not cover it (`gaps.pending`). Two runs that agree on a pending caption still leave it pending, so any entry
-    here stops a pair from confirming; it never changes a run's verdict."""
-    out = {}
+    here stops a pair from confirming; it never changes a run's verdict.
+
+    Rows are split at every range boundary of either run (decision inbox D-008, option a), so each row is a maximal
+    range whose `pending_in` is exact for every caption in it: runs that merge touching captions (1 s apart) into
+    differently shaped gaps never list one caption in two rows that each name one run. A range that does not parse
+    keeps an exact-string row, so it is never dropped."""
+    order = list(dict.fromkeys(name for name, _ in runs))
+    spans, out = {}, {}
     for name, gate in runs:
         for r in (gate.get("gaps") or {}).get("pending") or []:
-            out.setdefault(r, []).append(name)
+            interval = parse_range(r)
+            if interval:
+                spans.setdefault(name, []).append(interval)
+            elif name not in out.setdefault(r, []):
+                out[r].append(name)
+    bounds = sorted({x for intervals in spans.values() for interval in intervals for x in interval})
+    rows = []
+    for lo, hi in zip(bounds, bounds[1:]):
+        names = [n for n in order if any(a <= lo and hi <= b for a, b in spans.get(n, []))]
+        if not names:
+            continue
+        if rows and rows[-1][1] == lo and rows[-1][2] == names:
+            rows[-1][1] = hi
+        else:
+            rows.append([lo, hi, names])
+    for lo, hi, names in rows:
+        key = fmt([(lo, hi)])[0]
+        out[key] = [n for n in order if n in names or n in out.get(key, [])]
     return [{"range": r, "pending_in": names} for r, names in sorted(out.items())]
 
 

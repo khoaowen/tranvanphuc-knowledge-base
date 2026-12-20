@@ -141,6 +141,9 @@ class Verdicts(Case):
                 self.assertEqual(final["verdict"], old_final["verdict"])
                 self.assertEqual(final["confirmation"]["unresolved"], old_final["confirmation"]["unresolved"])
                 self.assertEqual(final.get("unresolved"), old_final.get("unresolved"))
+                if name == "R1 shared":  # the switch took effect: only the pending check stops this pair confirming
+                    self.assertIs(old_final["confirmation"]["confirmed"], True, old_final["confirmation"])
+                    self.assertIs(final["confirmation"]["confirmed"], False, final["confirmation"])
 
     def test_r5_a_shared_pending_caption_never_makes_the_final_verdict_unresolved(self):
         self.decide(tqd.entry(rng=FIRST_TWO))
@@ -159,6 +162,27 @@ class Direct(Case):
                           {"range": "00:02:00-00:02:01", "pending_in": ["final"]},
                           {"range": "00:03:00-00:03:01", "pending_in": ["provisional"]}])
         self.assertEqual(og.pending_captions_needed(("provisional", {}), ("final", {"gaps": {"pending": None}})), [])
+
+    def test_touching_captions_merged_differently_are_split_so_each_row_names_every_run_that_leaves_it_pending(self):
+        """Decision inbox D-008: captions 00:02:10 and 00:02:11 sit exactly one second apart. The provisional run leaves
+        both uncovered, so its gaps merge into one range; the final run leaves only 00:02:10. Caption 00:02:10 is
+        pending in both runs and must appear in one row naming both, never in two rows that each name one run."""
+        provisional = {"gaps": og.reconcile(og.merge([(130, 131), (131, 132)]), [])}
+        final = {"gaps": og.reconcile(og.merge([(130, 131)]), [])}
+        self.assertEqual(provisional["gaps"]["pending"], ["00:02:10-00:02:12"])
+        self.assertEqual(final["gaps"]["pending"], ["00:02:10-00:02:11"])
+        rows = og.pending_captions_needed(("provisional", provisional), ("final", final))
+        self.assertEqual(rows, [{"range": "00:02:10-00:02:11", "pending_in": ["provisional", "final"]},
+                                {"range": "00:02:11-00:02:12", "pending_in": ["provisional"]}])
+        spans = [og.parse_range(row["range"]) for row in rows]
+        self.assertEqual(og.merge(spans), [(130, 132)])
+        self.assertEqual(sum(b - a for a, b in spans), 2)  # no caption is listed twice
+        # the same split holds the other way round and with a third, unrelated range in one run only
+        final["gaps"]["pending"] = ["00:02:11-00:02:12", "00:03:00-00:03:01"]
+        self.assertEqual(og.pending_captions_needed(("provisional", provisional), ("final", final)),
+                         [{"range": "00:02:10-00:02:11", "pending_in": ["provisional"]},
+                          {"range": "00:02:11-00:02:12", "pending_in": ["provisional", "final"]},
+                          {"range": "00:03:00-00:03:01", "pending_in": ["final"]}])
 
     def test_confirm_full_confirms_the_same_pair_once_nothing_is_pending(self):
         self.decide(tqd.entry(rng=FIRST_TWO))

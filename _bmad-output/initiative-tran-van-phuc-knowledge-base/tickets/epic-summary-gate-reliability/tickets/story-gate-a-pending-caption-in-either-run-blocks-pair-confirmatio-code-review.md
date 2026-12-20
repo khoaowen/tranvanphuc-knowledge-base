@@ -32,6 +32,8 @@ Every finding was checked against the code. The plan's earlier review used only 
 
 **Not applied in this run:** this was a report-only review, so no source, test, plan or docs file was edited. The `patch` items below are unchecked and still need someone to apply them.
 
+**Follow-up 2026-12-20 (owner-approved):** F5–F8 applied; F1 resolved with option (a) (decision inbox D-008) and pinned by a new test; F4 resolved with option (a), body unchanged. F2 and F3 stay open for the owner; F9 stays deferred.
+
 #### By severity
 
 | Severity | Finding | Route |
@@ -48,7 +50,7 @@ Every finding was checked against the code. The plan's earlier review used only 
 
 #### Decision needed
 
-- [ ] [Review][Decision] **F1 (medium): ranges are grouped by their exact text, so `pending_in` can be wrong for touching captions** [scripts/owner_gate.py:1313]
+- [x] [Review][Decision] **F1 (medium): ranges are grouped by their exact text, so `pending_in` can be wrong for touching captions** [scripts/owner_gate.py:1313]
   - **What goes wrong.** `pending_captions_needed` keys rows by the exact range string. Each caption segment is `[at, at+1)` (`scripts/owner_gate.py:200`), and `merge()` joins ranges that touch (`:105-112`, `:406`). So when captions sit exactly one second apart and the two runs cover different subsets, the same caption ends up inside differently shaped gaps.
   - **Shown with the real functions** (read-only, nothing changed): provisional gaps `[(130,131),(131,132)]` and final gaps `[(130,131)]`, passed through `reconcile`, give the pending lists `['00:02:10-00:02:12']` and `['00:02:10-00:02:11']`. `pending_captions_needed` then returns:
     - `{"range": "00:02:10-00:02:11", "pending_in": ["final"]}`
@@ -82,7 +84,7 @@ Every finding was checked against the code. The plan's earlier review used only 
     - (b) Leave it as it is. The earlier quick review rejected this because adding the key changes the shape of the record.
   - **Recommended: (a).** It is one line, matches its sibling key, and makes the record complete. The owner decides because it changes a stored record's shape.
 
-- [ ] [Review][Decision] **F4 (low): a test name contradicts its assertions** [tests/test_owner_gate.py:2180]
+- [x] [Review][Decision] **F4 (low): a test name contradicts its assertions** [tests/test_owner_gate.py:2180]
   - `CitedOccurrence.test_neither_the_provisional_nor_the_confirmed_final_run_reads_pass` now asserts `assertFalse(final["confirmation"]["confirmed"])` (`:2186`), plus a shared pending row (`:2187-2188`). Its name still calls the final run "confirmed". The assertions are right; only the name is wrong.
   - The plan lists the rename only as a suggestion for the owner, with no tracked follow-up. Changing an existing test is owner-scoped under the story Notes and the plan's **Never** boundary.
   - **Options:**
@@ -93,17 +95,17 @@ Every finding was checked against the code. The plan's earlier review used only 
 
 #### Patch (not applied in this run)
 
-- [ ] [Review][Patch] **F5 (low): make the R5 test prove its mock took effect** [tests/test_gate_pending_pair.py:136]
+- [x] [Review][Patch] **F5 (low): make the R5 test prove its mock took effect** [tests/test_gate_pending_pair.py:136]
   - `test_r5_each_run_verdict_equals_the_verdict_with_the_check_reverted` compares verdicts and `unresolved` with and without `pending_captions_needed` patched to `[]`. It never compares `confirmed`. If `confirm_full` stopped calling the patched name, both sides would be identical and the test would still pass.
   - It also compares against the current code with the check switched off, not against the baseline (intent-alignment reading E2).
   - **Fix:** for the R1 case, assert `old_final["confirmation"]["confirmed"] is True` and `final["confirmation"]["confirmed"] is False`. Optionally, pin the expected baseline verdict strings for each case.
 
-- [ ] [Review][Patch] **F6 (low): say in the docs which pending ranges get a drafted entry** [docs/review-summaries.md:49]
+- [x] [Review][Patch] **F6 (low): say in the docs which pending ranges get a drafted entry** [docs/review-summaries.md:49]
   - The new bullet tells the owner to "decide the range in `omissions-decided.json`". But `scripts/draft_omissions.py:105` drafts entries only from the stored (final) gate's `gaps.pending`. A row whose `pending_in` is `["provisional"]` gets no draft. Such a pair also reads `unresolved` under 3.3, so a fresh pair re-evaluates it.
   - **Fix:** one sentence in the bullet. `python3 scripts/draft_omissions.py` drafts the final run's pending ranges. A range pending only in the provisional run needs a fresh pair, or a hand-written entry if it is still pending then.
   - `draft_omissions.py` itself stays untouched, because it is out of the story's scope.
 
-- [ ] [Review][Patch] **F7 (low): bring the plan's stale text in line with the final state** [story-gate-a-pending-caption-in-either-run-blocks-pair-confirmatio-plan.md:94]
+- [x] [Review][Patch] **F7 (low): bring the plan's stale text in line with the final state** [story-gate-a-pending-caption-in-either-run-blocks-pair-confirmatio-plan.md:94]
   - Implementation Notes still say "uncommitted" and "763 tests (11 new), 8 failures" (`:94`), but the final state is 764 tests, 12 new and 1 failure.
   - The heading "(R7, owner decides; left unchanged)" (`:102`) is out of date, because the seven tests were changed.
   - The task at `:82` ("then leave the tests unchanged") is ticked next to the task that applied the patch.
@@ -111,7 +113,7 @@ Every finding was checked against the code. The plan's earlier review used only 
   - The frontmatter says `risk: high`, `review: quick` and `followup_review_recommended: false`. Residual Risks says only one quick lens ran. This report is that follow-up.
   - **Fix:** edit those lines only. The intent section stays as it is.
 
-- [ ] [Review][Patch] **F8 (low): mark the proposed patch file as already applied** [story-gate-a-pending-caption-in-either-run-blocks-pair-confirmatio-proposed-test-changes.patch:1]
+- [x] [Review][Patch] **F8 (low): mark the proposed patch file as already applied** [story-gate-a-pending-caption-in-either-run-blocks-pair-confirmatio-proposed-test-changes.patch:1]
   - The `.patch` beside the plan is kept as the record of what the owner approved, but its changes are already in `tests/` (commit `dcc0dd7`). Applying it again fails, and nothing in the file says it is a historical record.
   - **Fix:** add a leading note before the first `diff` line, which `git apply` and `patch` ignore. The note says the patch was applied in `dcc0dd7` and is kept only as the D-001 record.
 
