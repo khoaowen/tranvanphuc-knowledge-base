@@ -1381,8 +1381,9 @@ def finalize(full_gate, previous_gate):
     when a provisional run bound to the same four input hashes agrees with it. With no such provisional run it reads
     `unconfirmed` (not publishable); when the two disagree it reads `unresolved`; and a final run can never clear an
     `unresolved` result bound to the same inputs (a new pair, authorised by the owner, does; see apply). Claims that
-    fail the transcript match, or on which the runs disagree, are listed in `owner_decisions_needed` and the result
-    does not confirm until that list is empty."""
+    fail the transcript match, or on which the runs disagree, are listed in `owner_decisions_needed`, every caption
+    either run leaves pending in `pending_captions_needed` (story 3.6), and the result does not confirm until both
+    lists (and the model omissions the owner has not decided) are empty."""
     full_gate["final"] = True
     full_gate["confirmation"] = None
     prior = previous_gate if isinstance(previous_gate, dict) else None

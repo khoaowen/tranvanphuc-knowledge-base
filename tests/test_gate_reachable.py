@@ -122,13 +122,18 @@ class Confirmation(Base):
 
     ALL = {"c001": ("pass", [("00:00:10", "một hai ba")]), "c002": ("pass", [("00:00:20", "bốn năm sáu")]),
            "c003": ("pass", [("00:03:00", "mười hai")])}
+    # Story 3.6: ALL leaves 00:00:30 and 00:02:00 pending in both runs, which no longer confirms. COVERED quotes every
+    # caption, for the tests whose subject is agreement and not pending captions.
+    COVERED = {"c001": ("pass", [("00:00:10", "một hai ba")]),
+               "c002": ("pass", [("00:00:20-00:00:30", "bốn năm sáu bảy tám chín"), ("00:02:00", "mười một")]),
+               "c003": ("pass", [("00:03:00", "mười hai")])}
 
     def test_same_outcomes_with_different_quote_choices_confirm_and_are_reported(self):
         first = {"c001": ("pass", [("00:00:10", "một hai ba")]),
-                 "c002": ("pass", [("00:00:20-00:00:30", "bốn năm sáu bảy tám chín")]),
+                 "c002": ("pass", [("00:00:20-00:00:30", "bốn năm sáu bảy tám chín"), ("00:02:00", "mười một")]),
                  "c003": ("pass", [("00:03:00", "mười hai")])}
         second = {"c001": ("pass", [("00:00:10-00:00:40", "một hai ba")]),
-                  "c002": ("pass", [("00:00:20", "bốn năm sáu")]),
+                  "c002": ("pass", [("00:00:20", "bốn năm sáu"), ("00:02:00", "mười một")]),
                   "c003": ("pass", [("00:03:00", "mười hai")])}
         delta, full = self.pair(first, second)
         self.assertEqual(delta["coverage_basis"]["cap-000030"], "quote")
@@ -140,7 +145,7 @@ class Confirmation(Base):
         self.assertEqual(out["informational_differences"][0]["claims"], ["c001", "c002"])
 
     def test_every_outcome_field_makes_a_disagreement_unresolved(self):
-        delta, full = self.pair(self.ALL, self.ALL)
+        delta, full = self.pair(self.COVERED, self.COVERED)
         self.assertTrue(og.confirm_full(delta, full)["confirmed"])
 
         def omission(g):
@@ -165,7 +170,7 @@ class Confirmation(Base):
                 self.assertFalse(out["confirmed"])
 
     def test_a_minor_concern_difference_is_not_an_outcome_difference(self):
-        delta, full = self.pair(self.ALL, self.ALL)
+        delta, full = self.pair(self.COVERED, self.COVERED)
         delta["concerns"] = [{"severity": "minor", "timestamp": "00:00:10-00:00:11"}]
         self.assertTrue(og.confirm_full(delta, full)["confirmed"])
 
@@ -218,7 +223,7 @@ class Confirmation(Base):
         old = {"verdict": og.UNRESOLVED, "unresolved": [{"field": "verdict"}], "final": True, "provisional": False,
                "binding": og.input_hashes(self.dir, S.encode(), T.encode()), "record": {"version": 1}}
         (self.dir / "review.md").write_text(json.dumps({"verdict": "unresolved", "owner_gate": old}), encoding="utf-8")
-        args = (self.dir, S.encode(), T, claims, rows(claims, self.ALL), [], tog.AUDIT, tog.verdict, tog.Checker(),
+        args = (self.dir, S.encode(), T, claims, rows(claims, self.COVERED), [], tog.AUDIT, tog.verdict, tog.Checker(),
                 old, "rules-1", ROOT, None)
         plain = og.apply(*args, final=False, transcript_bytes=T.encode())
         self.assertIn("record", old)
@@ -699,7 +704,8 @@ class RulesHashConfirmation(Base):
         self.assertEqual(out["unresolved"][0]["full"], full["record"]["rules_hash"])
 
     def test_a_pair_under_equal_rules_still_confirms(self):
-        out = og.confirm_full(self.run_gate(self.ALL, final=False, rules="rules-A"), self.run_gate(self.ALL, rules="rules-A"))
+        covered = Confirmation.COVERED
+        out = og.confirm_full(self.run_gate(covered, final=False, rules="rules-A"), self.run_gate(covered, rules="rules-A"))
         self.assertTrue(out["confirmed"], out)
         self.assertEqual(out["rules_hash"], og.rules_hash("rules-A", og.checker_fingerprint(tog.Checker())))
 
@@ -1147,8 +1153,8 @@ class MutationGaps(Base):
         self.assertEqual(self.run_gate(Confirmation.ALL)["rules_version"], "owner-gate-7")
 
     def test_conflicts_to_add_and_changed_evidence_ranges_are_undecided(self):
-        delta = self.run_gate(Confirmation.ALL, final=False)
-        full = self.run_gate(Confirmation.ALL)
+        delta = self.run_gate(Confirmation.COVERED, final=False)
+        full = self.run_gate(Confirmation.COVERED)
         self.assertTrue(og.confirm_full(delta, full)["confirmed"])
         for key in ("conflicts", "to_add", "changed_evidence"):
             changed = copy.deepcopy(delta)

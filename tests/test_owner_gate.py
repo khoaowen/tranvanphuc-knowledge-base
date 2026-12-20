@@ -2183,7 +2183,9 @@ class CitedOccurrence(Case):
         self.assertNotRegex(delta["verdict"], r"^(provisional )?pass")
         self.assertEqual(delta["gaps"]["pending"], ["00:04:00-00:04:01"])
         final = og.finalize(self.run_on(HI_T, hi_rows()), delta)
-        self.assertTrue(final["confirmation"]["confirmed"])
+        self.assertFalse(final["confirmation"]["confirmed"])  # story 3.6: a caption pending in both runs blocks it
+        self.assertEqual(final["pending_captions_needed"],
+                         [{"range": "00:04:00-00:04:01", "pending_in": ["provisional", "final"]}])
         self.assertEqual(final["verdict"], "fail")
         self.assertEqual(final["gaps"]["pending"], ["00:04:00-00:04:01"])
 

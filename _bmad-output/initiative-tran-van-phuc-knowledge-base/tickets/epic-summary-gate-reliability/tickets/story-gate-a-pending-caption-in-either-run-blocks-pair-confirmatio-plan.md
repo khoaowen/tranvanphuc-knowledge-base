@@ -3,14 +3,14 @@ title: 'Gate: a pending caption in either run blocks pair confirmation'
 type: feature
 ticket: '6'
 created: '2026-12-20'
-status: blocked
+status: built
 baseline_revision: '6332f8efd09d54920dcfc604fa52de5b8882cefe'
 route: full
 route_source: auto
 risk: high
-review: ''
-review_source: ''
-lenses_ran: []
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 review_loop_iteration: 0
 followup_review_recommended: false
 context:
@@ -18,8 +18,8 @@ context:
   - _bmad-output/initiative-tran-van-phuc-knowledge-base/tickets/epic-summary-gate-reliability/tickets/story-gate-owner-caption-gap-decisions-hold-when-a-run-maps-eviden-plan.md
 warnings: []
 deferred: []
-blocked_at: "2026-12-20"
-blocked_reason: "owner decision needed: 7 existing tests fail under the new pending-caption rule; story Notes reserve changing them to the owner (proposed patch beside the plan; decision inbox D-001)"
+blocked_at: ""
+blocked_reason: ""
 ---
 
 <intent-contract>
@@ -44,7 +44,7 @@ blocked_reason: "owner decision needed: 7 existing tests fail under the new pend
 **Never:**
 - Change anything outside `scripts/owner_gate.py`, its tests and `docs/review-summaries.md` (plus this plan). `scripts/fidelity.py`, `scripts/queue_state.py`, `scripts/review_summaries.py`, `scripts/draft_omissions.py` stay untouched.
 - Change the plain-`pass` rule, the `N accepted omission(s)` wording, release records, `videos/`, transcripts, V-Qfwjo28Zg artifacts, 2.9.
-- Change any existing assertion or fixture that the new check makes fail (story Notes: the owner decides before any is changed). List them under Implementation Notes with a proposed change instead.
+- Change any existing assertion or fixture that the new check makes fail beyond the owner-approved patch (story Notes: the owner decides before any is changed; decided 2026-12-20, decision inbox D-001, option R-A: apply the proposed patch to the seven listed tests).
 - Change any existing assertion outside the pending-caption rule except the two rules-version pins that R6 moves (R8).
 
 ## I/O & Edge-Case Matrix
@@ -56,7 +56,7 @@ Pair rows evaluate one summary, transcript and decisions file twice (provisional
 | R1, R3 | Shared pending | Same never-decided caption uncovered in both runs | `confirmed: false`; `pending_captions_needed` lists the range with both run names; `unresolved` empty | Blocks |
 | R2, R3 | Pending in one run | Uncovered in the provisional run only, then in the final run only | `confirmed: false` both times; range listed with the one run name | Blocks |
 | R4 | All settled | Every caption covered or settled in both runs, runs agree | `confirmed: true`; list empty | None |
-| R5 | Verdicts | Each case above | Each run's verdict equals the verdict with the check reverted; final verdict is not `unresolved` | None |
+| R5 | Verdicts | Each case above | Each run's verdict and the `unresolved` list equal those with the check reverted; no `pending_captions_needed` field enters `unresolved`. For R1 and R4 the final verdict is not `unresolved`; in R2 it was already `unresolved` at the baseline (runs differ in `verdict`, `coverage_complete`, `undecided_ranges`) and stays so | None |
 | R6 | Old rules version | Result stored under `owner-gate-6` | Not reused by `current_review` or as a delta baseline | None |
 
 </intent-contract>
@@ -80,6 +80,8 @@ Pair rows evaluate one summary, transcript and decisions file twice (provisional
 - [x] `tests/test_gate_quote_drift.py`, `tests/test_gate_reachable.py` -- move the two version pins to `owner-gate-7` only -- R6
 - [x] `docs/review-summaries.md` -- document `pending_captions_needed` and that any pending caption in either run blocks confirmation, next to the `model_omissions_needed` line -- R3
 - [x] this plan -- list each existing test the new check fails, with reason and proposed change; save the proposed change as a patch beside this plan and verify the suite passes with it applied, then leave the tests unchanged -- R7, story Notes
+- [x] `tests/test_gate_reachable.py`, `tests/test_owner_gate.py` -- apply the owner-approved proposed patch (D-001, R-A) to the seven listed tests -- R7
+- [x] `tests/test_gate_pending_pair.py` -- R2 tests also check the new term in isolation (3.3's `pending` part of `_undecided` switched off), so they fail when only the pending term of `confirmed` is removed -- R1, R2
 
 **Acceptance Criteria:**
 - E3-R2: WHEN `tests/test_gate_pending_pair.py` runs offline, the system shall pass every test.
@@ -94,7 +96,7 @@ Implemented 2026-12-20 on `story-3.6`, uncommitted. Full suite: 763 tests (11 ne
 **Changes made**
 
 - `scripts/owner_gate.py`: `RULES_VERSION` `owner-gate-6` -> `owner-gate-7`; `finalize` copies `confirmation["pending_captions_needed"]` to `full_gate["pending_captions_needed"]`; `confirm_full` docstring names the third list. `pending_captions_needed` and the `confirmed` term were already in the tree from planning and are kept as they were.
-- Existing assertions changed (R6 only): `test_gate_reachable.test_the_rules_version_is_pinned` (both lines) and `test_gate_quote_drift.test_r18_...` `rules_version` pin, `owner-gate-6` -> `owner-gate-7`. Nothing else in an existing suite was changed.
+- Existing assertions changed for R6: `test_gate_reachable.test_the_rules_version_is_pinned` (both lines) and `test_gate_quote_drift.test_r18_...` `rules_version` pin, `owner-gate-6` -> `owner-gate-7`. The seven tests in the R7 table below were changed later, after the owner's decision (see "Resume 2026-12-20"). Nothing else in an existing suite was changed.
 - `docs/review-summaries.md`: one bullet on `pending_captions_needed` after the `model_omissions_needed` line.
 
 **Existing tests the new check fails (R7, owner decides; left unchanged)**
@@ -120,6 +122,13 @@ The proposed change is saved as `story-gate-a-pending-caption-in-either-run-bloc
 - Full revert to the baseline `confirm_full`/`finalize` (no pending list, no `confirmed` term): R1 tests, both R2 tests, both R4 tests and the direct `confirm_full` test fail (13 failures/errors).
 - Only the `and not pending` term removed: both R1 tests and the direct `confirm_full` test fail; the R2 tests pass. Reason: runs that disagree on what is pending also differ in `_undecided` (`gaps.pending` is part of it), so the 3.3 rule already reads `undecided_ranges` (plus `verdict` and `coverage_complete`) as unresolved and the pair does not confirm with or without the new term. The R2 tests still catch the full revert through the `pending_captions_needed` listing (R3). There is no R2 input where the new term alone decides `confirmed`.
 
+**Resume 2026-12-20 (owner decision D-001 resolved, R-A)**
+
+- Proposed patch applied with `patch -p1` (dry run clean first) to `tests/test_gate_reachable.py` (six tests: `COVERED` fixture or the extra `c002` quote) and `tests/test_owner_gate.py` (`CitedOccurrence...`: `assertFalse(confirmed)` plus the `pending_captions_needed` assertion). These are the seven tests in the table above, for the reasons given there. Nothing else in an existing suite was changed beyond the two R6 version pins.
+- R2 strengthened: both R2 tests now also run `assert_pending_alone_blocks`. It takes a real NARROW/PART pair (both leave `LAST` pending), clears `LAST` from one run only, and switches off the `pending` part of `_undecided` (`undecided_without_pending`), so `unresolved`, `owner_decisions_needed` and `model_omissions_needed` are empty and only the new term can block. It asserts `confirmed: false` with `LAST` listed for the one run, then clears the other run as a control and asserts the pair confirms. No R2 input through `og.apply` alone isolates the term (see the revert check above), so the 3.3 rule is switched off in the test, not in the code.
+- Revert check repeated (owner_gate loaded in memory with only `and not pending` removed; nothing on disk changed): 7 failures. Both R2 tests fail on their "pending check alone" subtest, plus the R1 tests (4 subtests or tests) and the direct `confirm_full` test.
+- Full suite: 763 tests, one failure: the baseline `test_weekly_sync...test_workflow_scopes_key_and_forbids_claude_and_raw_check` (D-002, open, not touched). `scan_secrets.py bootstrap` and `repository` clean.
+
 **Choices within the plan**
 
 - R5 "final verdict is not `unresolved`" holds for R1 and R4. For R2 the final verdict was already `unresolved` at the baseline (`verdict`, `coverage_complete`, `undecided_ranges` differ), and stays so; the R5 test checks that each run's verdict and the `unresolved` list equal those with the check switched off (`pending_captions_needed` patched to return `[]`), and that no `pending_captions_needed` field enters `unresolved`.
@@ -127,7 +136,22 @@ The proposed change is saved as `story-gate-a-pending-caption-in-either-run-bloc
 
 ## Plan Change Log
 
+- 2026-12-20, owner decision D-001 resolved (R-A): the proposed patch was applied to the seven existing tests listed under Implementation Notes, with the reasons given there. The **Never** boundary on changing them now reads "beyond the owner-approved patch". Two tasks added: apply the patch, and strengthen the R2 tests.
+- 2026-12-20: matrix row R5 corrected. "Final verdict is not `unresolved`" holds for R1 and R4 only; in R2 the final verdict was already `unresolved` at the baseline. The row now states what the R5 test checks: verdicts and the `unresolved` list match the reverted check.
+- 2026-12-20: R2 tests strengthened at the owner's request (see Implementation Notes, resume).
+
 ## Review Triage Log
+
+### 2026-12-20 — Review pass
+- verdicts: 7 findings — high 0, medium 1, low 6, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` Two existing tests (`test_gate_reachable.Confirmation.test_a_failing_claim_goes_on_the_owner_list_and_the_result_does_not_confirm` and `...test_finalize_lists_the_claims_and_never_confirms_with_a_non_empty_list`) were the only checks of the `not needed` term. They build on `Confirmation.ALL`, which leaves captions pending, so their `assertFalse(confirmed)` now holds even without that term. — Patched without touching those tests (owner-scoped): added `Direct.test_a_failing_claim_still_stops_confirmation_when_nothing_is_pending` to `tests/test_gate_pending_pair.py`. Revert check with only `not needed` removed: that test fails (1 failure).
+  - `[low]` `[reject]` `pending_captions_needed` groups by exact range string. When two runs merge touching captions into different gap shapes, one caption can appear in two rows, each naming one run. — Real, but captions are `[at, at+1)`, so this needs captions exactly 1 s apart plus a partial quote. Confirmation is still blocked, so R1 and R2 hold. String comparison is the plan's Design Note choice, matching `_undecided`. The fix, overlap-based grouping, adds logic. Named under residual risks.
+  - `[low]` `[reject]` `decisions/inbox.md` is outside the plan's file boundary, and its format is off: D-001 has a `Resolution` field the README does not define, `Default taken: A` while option B was applied, and Status `open`. — The boundary part does not hold: the **Never** boundary covers story code, the orchestration README requires workers to append to the inbox, and the owner asked for D-001 to be marked resolved there. `Default taken` records what the worker took at the time, which was correct. The Status and field choice is the linter-enum gap, logged as D-006 for the owner. Lint passes.
+  - `[low]` `[reject]` The plan contradicts itself: stale `blocked_*` frontmatter, a stale Auto Run Result, "Changes made" says R6 only, and the `git status` boundary check is not run. — A plan-file finding that names no code defect. The stale parts were still updated during finalization: `blocked_*` cleared, Changes made corrected, Auto Run Result rewritten. The boundary was checked by file diff against the baseline (Auto Run Result).
+  - `[low]` `[reject]` `test_owner_gate.CitedOccurrence.test_neither_the_provisional_nor_the_confirmed_final_run_reads_pass` now asserts the pair does not confirm, so its name no longer fits. — Renaming goes beyond the patch the owner approved for the seven tests. Reported to the owner as a suggested rename.
+  - `[low]` `[patch]` The `finalize` docstring still says only `owner_decisions_needed` stops confirmation. — Docstring now names `pending_captions_needed` and the open model omissions.
+  - `[low]` `[reject]` A fresh pair's `supersedes` record does not carry the old result's `pending_captions_needed`. — The superseded result stays recoverable through `review_sha256` and git history. Adding a key changes the record shape beyond the plan, and such a pair usually also differs in `undecided_ranges`.
 
 ## Design Notes
 
@@ -138,16 +162,57 @@ The proposed change is saved as `story-gate-a-pending-caption-in-either-run-bloc
 
 **Commands:**
 - `python3 -m unittest discover -s tests -p 'test_gate_pending_pair.py' -v` -- expected: all pass
-- `python3 -m unittest discover -s tests` -- expected: only the tests listed under Implementation Notes fail, plus `test_weekly_sync...test_workflow_scopes_key_and_forbids_claude_and_raw_check` (fails at baseline)
+- `python3 -m unittest discover -s tests` -- expected (patch applied): only `test_weekly_sync...test_workflow_scopes_key_and_forbids_claude_and_raw_check` fails (fails at baseline, D-002)
 - `git status --short videos/ scripts/fidelity.py scripts/queue_state.py scripts/review_summaries.py scripts/draft_omissions.py` -- expected: empty
 
 ## Auto Run Result
 
-Status: blocked
-Blocking condition: owner decision needed: 7 existing tests fail under the new pending-caption rule; story Notes reserve changing them to the owner (proposed patch beside the plan; decision inbox D-001)
+Status: built
 
-- Stopped after implement and verify, before review (step 4). No review lenses ran, so this high-risk change has had no independent review yet.
-- Verified 2026-12-20 by the orchestrating session: `test_gate_pending_pair.py` 11/11 pass; full suite 763 tests, 8 failures = the 7 tests listed above + `test_weekly_sync...test_workflow_scopes_key_and_forbids_claude_and_raw_check`, which already failed at the baseline (decision inbox D-002). `scan_secrets.py bootstrap` and `repository` clean.
-- Not run: the `git status` boundary command and `patch --dry-run` on the proposed patch. The permission system denied git commands other than `rev-parse` in this session. No file under `videos/`, `scripts/fidelity.py`, `scripts/queue_state.py`, `scripts/review_summaries.py` or `scripts/draft_omissions.py` was edited.
-- Plan defect, for the review pass: matrix row R5 says "final verdict is not `unresolved`" for every case, but in the R2 cases the final verdict was already `unresolved` at the baseline (the runs differ in `undecided_ranges`). Story R5 ("verdict unchanged by this rule") holds and is what the test checks. Fix the row when the owner reopens the build.
-- To resume: the owner applies the proposed patch (or decides otherwise per test), then re-dispatch this plan for review.
+**Summary.** `confirm_full` lists every caption either run leaves pending (`pending_captions_needed`, with the runs that leave it pending). The pair does not confirm while that list is non-empty, and `finalize` copies the list to the final result. Verdicts are unchanged. `RULES_VERSION` is `owner-gate-7`. This closes retrospective F1: a pair that shares a pending caption no longer reads `confirmed: true` on a `fail`.
+
+**History.** First run 2026-12-20: implemented and verified, then stopped as blocked on owner decision D-001 (7 existing tests) before review. Resumed 2026-12-20 after the owner resolved D-001 (R-A: apply the proposed patch). The patch was applied, the R2 tests strengthened, the R5 matrix row fixed, D-001 marked resolved, and the review run.
+
+**Files changed (since baseline `6332f8e`)**
+- `scripts/owner_gate.py`: `pending_captions_needed`; the pending term in `confirm_full`'s `confirmed`, plus the new key; the `finalize` copy; `RULES_VERSION` bump; `confirm_full` and `finalize` docstrings.
+- `tests/test_gate_pending_pair.py` (new, 12 tests): R1–R6 pair cases, isolation checks for R2 and for the owner-decision term, direct checks.
+- `tests/test_gate_reachable.py`: the version pin (R6), plus six tests changed by the owner-approved patch (`COVERED` fixture or the extra `c002` quote; reasons in the R7 table).
+- `tests/test_owner_gate.py`: `CitedOccurrence...` now asserts the pair does not confirm and lists `00:04:00-00:04:01` (owner-approved patch).
+- `tests/test_gate_quote_drift.py`: the R18 version pin (R6).
+- `docs/review-summaries.md`: one bullet on `pending_captions_needed`.
+- `decisions/inbox.md`: D-001 marked resolved; D-006 added (the inbox Status enum has no resolved state).
+- This plan, and the proposed patch file beside it (kept as the record of what the owner approved).
+
+**Review (quick lens, 7 findings).**
+- Patched (2):
+  - medium: the owner-decision term had lost its only isolating tests. A new test in the story suite covers it.
+  - low: the `finalize` docstring.
+- Deferred: none.
+- Rejected (5), reasons in the triage log:
+  - pending range grouping by exact string (low, residual risk);
+  - inbox outside the boundary and its format (low; boundary does not apply, Status gap logged as D-006);
+  - plan self-contradictions (plan-only; the stale parts were also corrected);
+  - stale test name (low, owner-scoped);
+  - `supersedes` record missing the new list (low).
+
+**Follow-up review recommended:** false. Patched counts by verdict: high 0, medium 1, low 1.
+
+**Verification (2026-12-20, after the review patches)**
+- `python3 -m unittest discover -s tests -p 'test_gate_pending_pair.py'`: 12/12 pass.
+- `python3 -m unittest discover -s tests`: 764 tests, 1 failure. That failure is `test_weekly_sync.SecretsTest.test_workflow_scopes_key_and_forbids_claude_and_raw_check`, which already failed at the baseline (D-002, open, not touched). R8 holds.
+- Revert checks: `owner_gate` loaded in memory with one term removed; nothing on disk changed.
+  - Only `and not pending` removed: 7 failures, including both R2 tests ("pending check alone") and the R1 tests.
+  - Only `not needed` removed: the new owner-decision test fails.
+- `python3 scripts/scan_secrets.py bootstrap` and `repository`: clean. Repository mode scanned commit `e533c29`, the tree before this resume's commit.
+- `python3 scripts/lint_decisions.py decisions/inbox.md`: clean.
+- Boundary check: `git status` and `git diff` are denied by this session's permissions. Instead, the review diff was built with Python `difflib` against two baseline checkouts, the main checkout and `flow-watchdog-result`. Both gave identical hunks, and they match the plan exactly. `scripts/fidelity.py`, `scripts/queue_state.py`, `scripts/review_summaries.py`, `scripts/draft_omissions.py` and `tests/test_weekly_sync.py` are unchanged; `.github/workflows/` was not touched. `videos/` was not diffed, but no file under it was edited.
+
+**Residual risks**
+- `pending_captions_needed` groups by exact range string. If touching captions (1 s apart) merge into different gap shapes in the two runs, a caption pending in both can appear in two rows, each naming one run. Confirmation is still blocked.
+- The R2 isolation check switches off the `pending` part of `_undecided` in the test. No real pair isolates the new term, because 3.3 already blocks every R2 pair.
+- For the owner:
+  - a suggested rename of `test_owner_gate...test_neither_the_provisional_nor_the_confirmed_final_run_reads_pass`, since it now asserts the pair does not confirm;
+  - two existing failing-claim tests in `test_gate_reachable` now also pass through the pending term (covered by the new test; left unchanged as owner-scoped);
+  - D-002 is still open;
+  - D-006 (inbox Status enum).
+- This high-risk change had one quick review lens, not a thorough review.

@@ -10,7 +10,8 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Reversible:** yes
 - **Blast radius:** tests/test_gate_reachable.py, tests/test_owner_gate.py, scripts/owner_gate.py; story 3.6 cannot reach built until the owner decides
 - **Branch/worktree:** story-3.6
-- **Status:** blocked (story stopped)
+- **Status:** open (RESOLVED 2026-12-20 by the owner; see Resolution. `open` only because the inbox enum has no resolved state, D-006)
+- **Resolution:** Owner approved R-A: apply the proposed test-changes patch to the seven listed tests (option B above), with every changed test and its reason listed in the plan. Applied on story-3.6. The full suite then fails only the D-002 baseline test. The story resumed to review.
 
 ## D-002 | story-3.6 | 2026-12-20 07:16
 - **Question:** `test_weekly_sync.SecretsTest.test_workflow_scopes_key_and_forbids_claude_and_raw_check` fails at the baseline: commit e6f6a27 added `.github/workflows/lint-decisions.yml` without updating the workflow list the test pins. Should 3.6 fix it?
@@ -49,5 +50,15 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Severity:** NORMAL
 - **Reversible:** yes
 - **Blast radius:** branch story-3.6 only; review of 3.6 still to run after the owner decides
+- **Branch/worktree:** story-3.6
+- **Status:** built-on-default
+
+## D-006 | story-3.6 | 2026-12-20 07:51
+- **Question:** The owner asked for D-001 to be marked resolved in this inbox. `scripts/lint_decisions.py` only accepts `open`, `blocked` or `built-on-default` as Status, and a CRITICAL entry must be `open` or `blocked`. The README lifecycle (`approved`, `applied`, archive) has no matching value either, so "resolved" fails lint. How should D-001 record it?
+- **Options:** A) Keep `open` as the first word of Status, write RESOLVED right after it, and add a `Resolution` field; leave the linter alone. B) Add `resolved` (or `approved`/`applied`) to the linter's Status enum. C) Move D-001 to `decisions/archive/` now.
+- **Default taken:** A (B changes a CI-checked tool outside story 3.6's scope; C is the coordinator's job per `docs/orchestration/coordinator-prompt.md`)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** decisions/inbox.md only; any digest tool that reads only the first word of Status sees D-001 as open
 - **Branch/worktree:** story-3.6
 - **Status:** built-on-default

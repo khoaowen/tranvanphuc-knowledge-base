@@ -55,9 +55,35 @@ class SharedPending(Case):
         self.assert_pending(final, [{"range": r, "pending_in": ["provisional", "final"]} for r in MIDDLE_GAPS])
 
 
+def undecided_without_pending(gate, real=og._undecided):
+    """The 3.3 undecided-ranges rule with its `pending` part switched off, so a pair that differs only in what one run
+    leaves pending reads no `unresolved` field and only the story 3.6 check can stop it confirming."""
+    return {k: v for k, v in real(gate).items() if k != "pending"}
+
+
 class PendingInOneRun(Case):
     """Runs that disagree on what is pending also differ in `undecided_ranges` (3.3, unchanged), so these pairs read
-    unresolved as before; the new check adds the owner list and never adds an `unresolved` field."""
+    unresolved as before; the new check adds the owner list and never adds an `unresolved` field. Because 3.3 already
+    blocks them, each test also runs `assert_pending_alone_blocks`, which isolates the new check: it fails when only the
+    pending term of `confirmed` is removed."""
+
+    def assert_pending_alone_blocks(self, pending_in):
+        provisional = self.run_gate(NARROW)
+        final = self.run_gate(PART, final=True, previous=provisional)
+        runs = {"provisional": provisional, "final": final}
+        for name, gate in runs.items():
+            self.assertEqual(gate["gaps"]["pending"], [LAST])
+            if name != pending_in:
+                gate["gaps"]["pending"] = []  # the only difference between the runs: one leaves LAST pending
+        with mock.patch.object(og, "_undecided", undecided_without_pending):
+            result = og.confirm_full(provisional, final)
+            self.assertEqual(result["unresolved"], [], result)
+            self.assertEqual(result["owner_decisions_needed"], [])
+            self.assertEqual(result["model_omissions_needed"], [])
+            self.assertEqual(result["pending_captions_needed"], [{"range": LAST, "pending_in": [pending_in]}])
+            self.assertFalse(result["confirmed"], result)
+            runs[pending_in]["gaps"]["pending"] = []  # control: with nothing pending the same pair confirms
+            self.assertTrue(og.confirm_full(provisional, final)["confirmed"])
 
     def test_r2_r3_pending_in_the_provisional_run_only_does_not_confirm(self):
         self.decide(tqd.entry(rng=FIRST_TWO))
@@ -67,6 +93,8 @@ class PendingInOneRun(Case):
                 self.assertFalse(final["confirmation"]["confirmed"])
                 self.assert_pending(final, [{"range": LAST, "pending_in": ["provisional"]}])
                 self.assertEqual(fields(final["confirmation"]), ["verdict", "coverage_complete", "undecided_ranges"])
+        with self.subTest("pending check alone"):
+            self.assert_pending_alone_blocks("provisional")
 
     def test_r2_r3_pending_in_the_final_run_only_does_not_confirm(self):
         self.decide(tqd.entry(rng=FIRST_TWO))
@@ -76,6 +104,8 @@ class PendingInOneRun(Case):
                 self.assertFalse(final["confirmation"]["confirmed"])
                 self.assert_pending(final, [{"range": LAST, "pending_in": ["final"]}])
                 self.assertEqual(fields(final["confirmation"]), ["verdict", "coverage_complete", "undecided_ranges"])
+        with self.subTest("pending check alone"):
+            self.assert_pending_alone_blocks("final")
 
 
 class AllSettled(Case):
@@ -140,6 +170,22 @@ class Direct(Case):
         result = og.confirm_full(provisional, final)
         self.assertTrue(result["confirmed"], result)
         self.assertEqual(result["pending_captions_needed"], [])
+
+    def test_a_failing_claim_still_stops_confirmation_when_nothing_is_pending(self):
+        """The owner-decision term stands on its own: the existing failing-claim pair tests build on a quote spec that
+        also leaves captions pending, so since story 3.6 they would pass without it; this pair has nothing pending."""
+        self.decide(tqd.entry(rng=FIRST_TWO))
+        provisional = self.run_gate(NARROW)
+        final = self.run_gate(PART, final=True, previous=provisional)
+        for gate in (provisional, final):  # the runs agree; one claim fails the transcript match in both
+            gate["gaps"]["pending"] = []
+            gate["claims"][0]["status"] = "fail"
+        result = og.confirm_full(provisional, final)
+        self.assertEqual(result["unresolved"], [])
+        self.assertEqual(result["pending_captions_needed"], [])
+        self.assertEqual(result["model_omissions_needed"], [])
+        self.assertEqual([i["claim_id"] for i in result["owner_decisions_needed"]], [final["claims"][0]["id"]])
+        self.assertFalse(result["confirmed"], result)
 
 
 class RulesVersion(Case):
