@@ -67,7 +67,10 @@ for itself, so waiting is done by `scripts/rate_limit_watchdog.py`, outside Clau
   worktree. It appends status events to `decisions/dispatch-events.jsonl`.
 - `claude -p` cannot get an approval, so every tool a worker needs must be
   pre-allowed. Always pass exactly this `--allowedTools` set (quote each entry):
-  `Read Edit Write Glob Grep "Bash(uv run:*)" "Bash(python3:*)" "Bash(git add:*)" "Bash(git commit:*)" "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(mkdir:*)"`
+  `Read Edit Write Glob Grep "Bash(uv run:*)" "Bash(python3:*)" "Bash(git add:*)" "Bash(git commit:*)" "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(rtk:*)" "Bash(rtk git:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(mkdir:*)"`
+  Git is wrapped by rtk on this host, so without the `rtk` and `rtk git` rules git
+  commands are denied in `claude -p` workers. Commit messages must be a single-line
+  `-m` with no heredoc.
   Anything outside it is denied silently; a worker that needs more reports
   CRITICAL instead of improvising. Never add `git push`.
 - **Preflight before any dispatch:** run the main-branch test suite
