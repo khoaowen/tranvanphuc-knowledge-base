@@ -32,7 +32,7 @@ Every finding was checked against the code. The plan's earlier review used only 
 
 **Not applied in this run:** this was a report-only review, so no source, test, plan or docs file was edited. The `patch` items below are unchecked and still need someone to apply them.
 
-**Follow-up 2026-12-20 (owner-approved):** F5–F8 applied; F1 resolved with option (a) (decision inbox D-008) and pinned by a new test; F4 resolved with option (a), body unchanged. F2 and F3 stay open for the owner; F9 stays deferred.
+**Follow-up 2026-12-20 (owner-approved):** F5–F8 applied; F1 resolved with option (a) (decision inbox D-008) and pinned by a new test; F4 resolved with option (a), body unchanged. F2 and F3 resolved with option (a), owner-approved 2026-12-20, each pinned by new tests. F9 is settled: the owner confirmed D-001 on 2026-12-20 (decision inbox D-001).
 
 #### By severity
 
@@ -66,7 +66,7 @@ Every finding was checked against the code. The plan's earlier review used only 
     - (c) Keep exact-string grouping. Document in `docs/review-summaries.md` that touching captions can produce overlapping rows with partial `pending_in`, and add a test that pins the current output.
   - **Recommended: (a).** It is the only option where every row's `pending_in` is true for every caption in it. It uses the existing `merge`/`subtract` helpers, it keeps the output shape, and `confirmed` does not change. It does replace the plan's Design Note choice of string comparison, which is why the owner decides.
 
-- [ ] [Review][Decision] **F2 (low): `pending_captions_needed` exists only on a final result that has a bound provisional run** [scripts/owner_gate.py:1394]
+- [x] [Review][Decision] **F2 (low): `pending_captions_needed` exists only on a final result that has a bound provisional run** [scripts/owner_gate.py:1394]
   - `finalize` copies the list only in the bound-provisional branch. Two kinds of final result never get the key:
     - an `unconfirmed` final result (no bound provisional run), at `:1412-1415`;
     - a final result that carries an earlier `unresolved`, at `:1405-1411`.
@@ -77,7 +77,7 @@ Every finding was checked against the code. The plan's earlier review used only 
     - (b) State in the docs and the `finalize` docstring that the key exists only when a bound provisional run was compared.
   - **Recommended: (a).** A missing key then never stands in for "none", which matches the rule `queue_state` applies to `owner_decisions_needed` ("an absent key is not an empty list").
 
-- [ ] [Review][Decision] **F3 (low): the `supersedes` record leaves out the new list** [scripts/owner_gate.py:1764]
+- [x] [Review][Decision] **F3 (low): the `supersedes` record leaves out the new list** [scripts/owner_gate.py:1764]
   - When `--new-pair` replaces an `unresolved` result, `apply` records the old result's `unresolved` and `owner_decisions_needed`, but not its `pending_captions_needed`. The audit record of what the fresh pair replaced is now missing the new blocking reason. The old result can still be recovered through `review_sha256` and git history.
   - **Options:**
     - (a) Add `"pending_captions_needed": previous_gate.get("pending_captions_needed") or []` to the record.

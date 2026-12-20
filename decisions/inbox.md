@@ -11,7 +11,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** tests/test_gate_reachable.py, tests/test_owner_gate.py, scripts/owner_gate.py; story 3.6 cannot reach built until the owner decides
 - **Branch/worktree:** story-3.6
 - **Status:** open (RESOLVED 2026-12-20 by the owner; see Resolution. `open` only because the inbox enum has no resolved state, D-006)
-- **Resolution:** Owner approved R-A: apply the proposed test-changes patch to the seven listed tests (option B above), with every changed test and its reason listed in the plan. Applied on story-3.6. The full suite then fails only the D-002 baseline test. The story resumed to review.
+- **Resolution:** Owner approved R-A: apply the proposed test-changes patch to the seven listed tests (option B above), with every changed test and its reason listed in the plan. Applied on story-3.6. The full suite then fails only the D-002 baseline test. The story resumed to review. CONFIRMED by the owner on 2026-12-20: the seven existing-test changes in the proposed-test-changes patch are approved (this settles code review finding F9).
 
 ## D-002 | story-3.6 | 2026-12-20 07:16
 - **Question:** `test_weekly_sync.SecretsTest.test_workflow_scopes_key_and_forbids_claude_and_raw_check` fails at the baseline: commit e6f6a27 added `.github/workflows/lint-decisions.yml` without updating the workflow list the test pins. Should 3.6 fix it?
@@ -72,7 +72,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** the new review report only. Four `patch` items (F5–F8) and one deferred item (F9) stay open in the report; this inbox edit stays uncommitted because only the report is committed.
 - **Branch/worktree:** story-3.6
 - **Status:** built-on-default (HANDLED 2026-12-20 in the owner-approved code-review follow-up; see Resolution)
-- **Resolution:** The follow-up applied the report's patch items F5–F8, renamed the F4 test (body unchanged) and fixed F1 (D-008), and ticked them in the report. F2 and F3 stay open for the owner, and F9 stays deferred in the report. This inbox file is committed with the follow-up.
+- **Resolution:** The follow-up applied the report's patch items F5–F8, renamed the F4 test (body unchanged) and fixed F1 (D-008), and ticked them in the report. F2 and F3 stay open for the owner, and F9 stays deferred in the report. This inbox file is committed with the follow-up. Later on 2026-12-20 the owner resolved F2 and F3 with option (a) (applied on story-3.6) and confirmed D-001, which settles F9.
 
 ## D-008 | story-3.6 | 2026-12-20 13:50
 - **Question:** The thorough review confirmed the finding about captions exactly one second apart. When two runs merge touching captions into different gap shapes, `pending_captions_needed` lists one caption in two rows, each naming one run. It was shown with `00:02:10-00:02:12` (provisional) against `00:02:10-00:02:11` (final): caption 00:02:10 is pending in both runs, but no row says so. Confirmation still blocks. The quick review rejected this as low; the thorough review grades it medium because the `pending_in` shown to the owner is wrong. How should rows be grouped?

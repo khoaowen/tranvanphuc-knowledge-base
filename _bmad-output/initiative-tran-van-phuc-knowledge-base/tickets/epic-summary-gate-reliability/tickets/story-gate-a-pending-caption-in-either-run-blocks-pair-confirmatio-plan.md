@@ -44,7 +44,7 @@ blocked_reason: ""
 **Never:**
 - Change anything outside `scripts/owner_gate.py`, its tests and `docs/review-summaries.md` (plus this plan). `scripts/fidelity.py`, `scripts/queue_state.py`, `scripts/review_summaries.py`, `scripts/draft_omissions.py` stay untouched.
 - Change the plain-`pass` rule, the `N accepted omission(s)` wording, release records, `videos/`, transcripts, V-Qfwjo28Zg artifacts, 2.9.
-- Change any existing assertion or fixture that the new check makes fail beyond the owner-approved patch (story Notes: the owner decides before any is changed; decided 2026-12-20, decision inbox D-001, option R-A: apply the proposed patch to the seven listed tests).
+- Change any existing assertion or fixture that the new check makes fail beyond the owner-approved patch (story Notes: the owner decides before any is changed; decided 2026-12-20, decision inbox D-001, option R-A: apply the proposed patch to the seven listed tests; the owner confirmed D-001 on 2026-12-20).
 - Change any existing assertion outside the pending-caption rule except the two rules-version pins that R6 moves (R8).
 
 ## I/O & Edge-Case Matrix
@@ -83,6 +83,7 @@ Pair rows evaluate one summary, transcript and decisions file twice (provisional
 - [x] `tests/test_gate_reachable.py`, `tests/test_owner_gate.py` -- apply the owner-approved proposed patch (D-001, R-A) to the seven listed tests -- R7
 - [x] `tests/test_gate_pending_pair.py` -- R2 tests also check the new term in isolation (3.3's `pending` part of `_undecided` switched off), so they fail when only the pending term of `confirmed` is removed -- R1, R2
 - [x] code-review follow-up: F5–F8 patches, F4 rename, F1/D-008 split of `pending_captions_needed` rows with a pinning test -- R3, R5
+- [x] owner decisions 2026-12-20: F2 option (a), `finalize` writes `pending_captions_needed(("final", full_gate))` on the `unconfirmed` and carried-`unresolved` paths; F3 option (a), the `--new-pair` `supersedes` record carries `pending_captions_needed`; docs, docstrings and three tests -- R3
 
 **Acceptance Criteria:**
 - E3-R2: WHEN `tests/test_gate_pending_pair.py` runs offline, the system shall pass every test.
@@ -92,7 +93,7 @@ Pair rows evaluate one summary, transcript and decisions file twice (provisional
 
 ## Implementation Notes
 
-First run 2026-12-20 on `story-3.6` (committed as `e533c29`). At that point the full suite ran 763 tests (11 new) with 8 failures: the 7 listed below and the baseline failure `test_weekly_sync.SecretsTest.test_workflow_scopes_key_and_forbids_claude_and_raw_check` (decision inbox D-002). Final state after the resume (`dcc0dd7`): 764 tests (12 new), 1 failure, the baseline one. After the code-review follow-up: 765 tests (13 new in `tests/test_gate_pending_pair.py`), same single baseline failure.
+First run 2026-12-20 on `story-3.6` (committed as `e533c29`). At that point the full suite ran 763 tests (11 new) with 8 failures: the 7 listed below and the baseline failure `test_weekly_sync.SecretsTest.test_workflow_scopes_key_and_forbids_claude_and_raw_check` (decision inbox D-002). Final state after the resume (`dcc0dd7`): 764 tests (12 new), 1 failure, the baseline one. After the code-review follow-up: 765 tests (13 new in `tests/test_gate_pending_pair.py`), same single baseline failure. After the owner's F2/F3 decisions: 768 tests (16 in `tests/test_gate_pending_pair.py`), same single baseline failure.
 
 **Changes made**
 
@@ -141,6 +142,7 @@ The proposed change is saved as `story-gate-a-pending-caption-in-either-run-bloc
 - 2026-12-20: matrix row R5 corrected. "Final verdict is not `unresolved`" holds for R1 and R4 only; in R2 the final verdict was already `unresolved` at the baseline. The row now states what the R5 test checks: verdicts and the `unresolved` list match the reverted check.
 - 2026-12-20: R2 tests strengthened at the owner's request (see Implementation Notes, resume).
 - 2026-12-20, code-review follow-up (owner-approved): applied the thorough review's patch items F5–F8 (the R5 test asserts `confirmed` for the R1 case; docs sentence on which pending ranges `draft_omissions.py` drafts; this plan's stale text; a note on the proposed patch file that it was applied), renamed the F4 test (body unchanged), and fixed F1/D-008 (`pending_captions_needed` splits rows at every boundary of either run; Design Notes updated; new test `Direct.test_touching_captions_merged_differently_are_split_so_each_row_names_every_run_that_leaves_it_pending`, which fails with the old exact-string grouping). F2 and F3 (owner decisions) were not done. Verification: full suite 765 tests, only the D-002 baseline failure; the story suite 13/13; revert check with only the `and not pending` term removed now also fails the R5 test (8 failures); `scan_secrets.py bootstrap` and `repository` clean; `lint_decisions.py` clean; the boundary `git status` (including `.github/`) is empty.
+- 2026-12-20, owner decisions: (1) the owner CONFIRMED D-001, so the seven existing-test changes in the proposed-test-changes patch are owner-approved (recorded in decision inbox D-001; this settles review finding F9). (2) F2, option (a): `finalize` now writes `pending_captions_needed(("final", full_gate))` on the `unconfirmed` path and on the path that carries an earlier `unresolved`, matching `owner_decisions_needed`, so a final result always has the key; `finalize` docstring and `docs/review-summaries.md` updated; new tests `FinalWithoutPair.test_an_unconfirmed_final_result_lists_its_own_pending_captions` and `...test_a_final_result_carrying_an_earlier_unresolved_lists_its_own_pending_captions`. (3) F3, option (a): the `--new-pair` `supersedes` record now holds `"pending_captions_needed": previous_gate.get("pending_captions_needed") or []`; `apply` docstring and docs updated; new test `Supersedes.test_the_supersedes_record_keeps_the_old_pending_captions` (also checks an older stored result without the key gives `[]`). All three new tests fail (KeyError) with `owner_gate` loaded from the previous commit and pass now. `confirmed`, verdicts and `RULES_VERSION` are unchanged. Verification: full suite 768 tests, only the D-002 baseline failure; the story suite 16/16; `scan_secrets.py bootstrap` and `repository` clean; `lint_decisions.py` clean.
 
 ## Review Triage Log
 
@@ -153,7 +155,7 @@ The proposed change is saved as `story-gate-a-pending-caption-in-either-run-bloc
   - `[low]` `[reject]` The plan contradicts itself: stale `blocked_*` frontmatter, a stale Auto Run Result, "Changes made" says R6 only, and the `git status` boundary check is not run. — A plan-file finding that names no code defect. The stale parts were still updated during finalization: `blocked_*` cleared, Changes made corrected, Auto Run Result rewritten. The boundary was checked by file diff against the baseline (Auto Run Result).
   - `[low]` `[reject]` `test_owner_gate.CitedOccurrence.test_neither_the_provisional_nor_the_confirmed_final_run_reads_pass` now asserts the pair does not confirm, so its name no longer fits. — Renaming goes beyond the patch the owner approved for the seven tests. Reported to the owner as a suggested rename.
   - `[low]` `[patch]` The `finalize` docstring still says only `owner_decisions_needed` stops confirmation. — Docstring now names `pending_captions_needed` and the open model omissions.
-  - `[low]` `[reject]` A fresh pair's `supersedes` record does not carry the old result's `pending_captions_needed`. — The superseded result stays recoverable through `review_sha256` and git history. Adding a key changes the record shape beyond the plan, and such a pair usually also differs in `undecided_ranges`.
+  - `[low]` `[reject]` A fresh pair's `supersedes` record does not carry the old result's `pending_captions_needed`. — The superseded result stays recoverable through `review_sha256` and git history. Adding a key changes the record shape beyond the plan, and such a pair usually also differs in `undecided_ranges`. (Later applied as review finding F3, option (a), by owner decision 2026-12-20.)
 
 ## Design Notes
 
@@ -176,8 +178,8 @@ Status: built
 **History.** First run 2026-12-20: implemented and verified, then stopped as blocked on owner decision D-001 (7 existing tests) before review. Resumed 2026-12-20 after the owner resolved D-001 (R-A: apply the proposed patch). The patch was applied, the R2 tests strengthened, the R5 matrix row fixed, D-001 marked resolved, and the review run.
 
 **Files changed (since baseline `6332f8e`)**
-- `scripts/owner_gate.py`: `pending_captions_needed`; the pending term in `confirm_full`'s `confirmed`, plus the new key; the `finalize` copy; `RULES_VERSION` bump; `confirm_full` and `finalize` docstrings.
-- `tests/test_gate_pending_pair.py` (new, 12 tests): R1–R6 pair cases, isolation checks for R2 and for the owner-decision term, direct checks.
+- `scripts/owner_gate.py`: `pending_captions_needed`; the pending term in `confirm_full`'s `confirmed`, plus the new key; the `finalize` copy (and, since F2, the final run's own list on the `unconfirmed` and carried-`unresolved` paths); the `pending_captions_needed` entry in the `supersedes` record (F3); `RULES_VERSION` bump; `confirm_full`, `finalize` and `apply` docstrings.
+- `tests/test_gate_pending_pair.py` (new, 16 tests since the F2/F3 follow-up): R1–R6 pair cases, isolation checks for R2 and for the owner-decision term, direct checks, F2 and F3 checks.
 - `tests/test_gate_reachable.py`: the version pin (R6), plus six tests changed by the owner-approved patch (`COVERED` fixture or the extra `c002` quote; reasons in the R7 table).
 - `tests/test_owner_gate.py`: `CitedOccurrence...` now asserts the pair does not confirm and lists `00:04:00-00:04:01` (owner-approved patch).
 - `tests/test_gate_quote_drift.py`: the R18 version pin (R6).
@@ -217,4 +219,4 @@ Status: built
   - two existing failing-claim tests in `test_gate_reachable` now also pass through the pending term (covered by the new test; left unchanged as owner-scoped);
   - D-002 is still open;
   - D-006 (inbox Status enum).
-- The build session ran one quick review lens. The thorough follow-up review (four lenses) is in `story-gate-a-pending-caption-in-either-run-blocks-pair-confirmatio-code-review.md`; its patch items, F1 (D-008) and F4 were applied in the code-review follow-up. F2, F3 (owner decisions) and F9 (deferred) stay open.
+- The build session ran one quick review lens. The thorough follow-up review (four lenses) is in `story-gate-a-pending-caption-in-either-run-blocks-pair-confirmatio-code-review.md`; its patch items, F1 (D-008) and F4 were applied in the code-review follow-up. F2 and F3 were resolved with option (a) by owner decision 2026-12-20, and F9 is settled by the owner's confirmation of D-001 the same day.

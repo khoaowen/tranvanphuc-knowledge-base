@@ -212,6 +212,59 @@ class Direct(Case):
         self.assertFalse(result["confirmed"], result)
 
 
+class FinalWithoutPair(Case):
+    """Code review F2 (owner-approved option a): a final result that is not compared with a bound provisional run
+    still carries `pending_captions_needed`, like `owner_decisions_needed`, so an absent key never stands for "none"."""
+
+    def test_an_unconfirmed_final_result_lists_its_own_pending_captions(self):
+        self.decide(tqd.entry(rng=FIRST_TWO))
+        final = self.run_gate(NARROW, final=True, previous=None)
+        self.assertEqual(final["verdict"], og.UNCONFIRMED)
+        self.assertIsNone(final["confirmation"])
+        self.assertIn("owner_decisions_needed", final)
+        self.assertEqual(final["pending_captions_needed"], [{"range": LAST, "pending_in": ["final"]}])
+        self.decide(tqd.entry())  # control: with every caption settled the key is still there, and empty
+        self.assertEqual(self.run_gate(NARROW, final=True, previous=None)["pending_captions_needed"], [])
+
+    def test_a_final_result_carrying_an_earlier_unresolved_lists_its_own_pending_captions(self):
+        self.decide(tqd.entry(rng=FIRST_TWO))
+        _, unresolved = self.pair(WIDE, NARROW)
+        self.assertEqual(unresolved["verdict"], og.UNRESOLVED)
+        again = self.run_gate(NARROW, final=True, previous=unresolved)
+        self.assertEqual(again["verdict"], og.UNRESOLVED)
+        self.assertIsNone(again["confirmation"])
+        self.assertEqual(again["unresolved"], unresolved["unresolved"])
+        self.assertIn("owner_decisions_needed", again)
+        self.assertEqual(again["pending_captions_needed"], [{"range": LAST, "pending_in": ["final"]}])
+        again = self.run_gate(WIDE, final=True, previous=unresolved)  # nothing pending in this run: key present, empty
+        self.assertEqual(again["verdict"], og.UNRESOLVED)
+        self.assertEqual(again["pending_captions_needed"], [])
+
+
+class Supersedes(Case):
+    """Code review F3 (owner-approved option a): the record of what a `--new-pair` run replaces keeps the old result's
+    `pending_captions_needed` next to its `owner_decisions_needed`."""
+
+    def new_pair(self, quotes, previous):
+        """`run_gate` for a provisional run started with --new-pair (same summary, transcript and stubbed quotes)."""
+        real_apply = og.apply
+        with mock.patch.object(og, "apply", lambda *a, **k: real_apply(*a, **k, new_pair=True)):
+            return self.run_gate(quotes, final=False, previous=previous)
+
+    def test_the_supersedes_record_keeps_the_old_pending_captions(self):
+        self.decide(tqd.entry(rng=FIRST_TWO))
+        _, unresolved = self.pair(WIDE, NARROW)
+        self.assertEqual(unresolved["verdict"], og.UNRESOLVED)
+        self.assertEqual(unresolved["pending_captions_needed"], [{"range": LAST, "pending_in": ["final"]}])
+        fresh = self.new_pair(WIDE, unresolved)
+        self.assertEqual(fresh["supersedes"]["pending_captions_needed"], unresolved["pending_captions_needed"])
+        self.assertEqual(fresh["supersedes"]["owner_decisions_needed"], unresolved["owner_decisions_needed"])
+        final = self.run_gate(WIDE, final=True, previous=fresh)  # the fresh pair's final result keeps the record
+        self.assertEqual(final["supersedes"], fresh["supersedes"])
+        older = {k: v for k, v in unresolved.items() if k != "pending_captions_needed"}  # stored before story 3.6
+        self.assertEqual(self.new_pair(WIDE, older)["supersedes"]["pending_captions_needed"], [])
+
+
 class RulesVersion(Case):
     def test_r6_a_result_stored_under_owner_gate_6_is_not_reused(self):
         self.decide(tqd.entry())

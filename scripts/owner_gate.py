@@ -1406,7 +1406,10 @@ def finalize(full_gate, previous_gate):
     `unresolved` result bound to the same inputs (a new pair, authorised by the owner, does; see apply). Claims that
     fail the transcript match, or on which the runs disagree, are listed in `owner_decisions_needed`, every caption
     either run leaves pending in `pending_captions_needed` (story 3.6), and the result does not confirm until both
-    lists (and the model omissions the owner has not decided) are empty."""
+    lists (and the model omissions the owner has not decided) are empty. A final result that is not compared with a
+    bound provisional run (`unconfirmed`, or carrying an earlier `unresolved`) still lists its own pending captions in
+    `pending_captions_needed`, with `pending_in` naming only `final`, so an absent key never stands for "none" (code
+    review F2, owner-approved option a)."""
     full_gate["final"] = True
     full_gate["confirmation"] = None
     prior = previous_gate if isinstance(previous_gate, dict) else None
@@ -1428,6 +1431,7 @@ def finalize(full_gate, previous_gate):
     elif bound and prior.get("verdict") == UNRESOLVED:
         full_gate["verdict"] = UNRESOLVED
         full_gate["unresolved"] = prior.get("unresolved") or []
+        full_gate["pending_captions_needed"] = pending_captions_needed(("final", full_gate))
         full_gate["confirmation_note"] = ("an unresolved result is not cleared by another final run, and a provisional "
                                           "run is skipped while it stands; only a change to an input (summary, "
                                           "transcript, ledger or decisions), a change to the review rules, or a new "
@@ -1435,6 +1439,7 @@ def finalize(full_gate, previous_gate):
     else:
         full_gate["unconfirmed_verdict"] = full_gate["verdict"]
         full_gate["verdict"] = UNCONFIRMED
+        full_gate["pending_captions_needed"] = pending_captions_needed(("final", full_gate))
         full_gate["confirmation_note"] = "no provisional run bound to the same inputs to compare with"
     return full_gate
 
@@ -1767,7 +1772,8 @@ def apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns, mo
     its record is the baseline of a provisional run (D3: trusted as committed; git history records edits); a final
     run reuses nothing and is compared with it, disagreement reading `unresolved`. `new_pair` is the owner's
     authority to start a fresh pair over an `unresolved` result on unchanged inputs: the provisional run reuses
-    nothing, and its gate records what it supersedes (the old verdict, list and the SHA-256 of the old review.md)."""
+    nothing, and its gate records what it supersedes (the old verdict, its `unresolved`, `owner_decisions_needed` and
+    `pending_captions_needed` lists, and the SHA-256 of the old review.md)."""
     if new_pair and final:
         raise OwnerGateError([{"ref": "run", "error": "a new pair starts with a provisional run; --new-pair cannot "
                                                       "be combined with --final"}])
@@ -1786,6 +1792,7 @@ def apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns, mo
             old_review = None
         gate["supersedes"] = {"verdict": UNRESOLVED, "unresolved": previous_gate.get("unresolved") or [],
                               "owner_decisions_needed": previous_gate.get("owner_decisions_needed") or [],
+                              "pending_captions_needed": previous_gate.get("pending_captions_needed") or [],
                               "review_sha256": old_review, "binding": _inputs(previous_gate)}
     return finalize(gate, previous_gate) if final else gate
 
