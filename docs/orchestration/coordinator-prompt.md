@@ -62,9 +62,30 @@ Unmentioned items count as approved. Apply all decisions in one batch:
 My Claude usage limit is shared by all sessions. A stopped session cannot wait
 for itself, so waiting is done by `scripts/rate_limit_watchdog.py`, outside Claude.
 - Start each worker as:
-  `python3 scripts/rate_limit_watchdog.py run --story <key> --session-id <uuid> --cwd <worktree> -- claude -p "<prompt>" --session-id <uuid> --model <m>`
+  `python3 scripts/rate_limit_watchdog.py run --story <key> --session-id <uuid> --cwd <worktree> -- claude -p "<prompt>" --session-id <uuid> --model <m> --allowedTools <set>`
   It waits until the reset (+5 min) and runs `claude --resume <uuid>` in the same
   worktree. It appends status events to `decisions/dispatch-events.jsonl`.
+- `claude -p` cannot get an approval, so every tool a worker needs must be
+  pre-allowed. Always pass exactly this `--allowedTools` set (quote each entry):
+  `Read Edit Write Glob Grep "Bash(uv run:*)" "Bash(python3:*)" "Bash(git add:*)" "Bash(git commit:*)" "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(mkdir:*)"`
+  Anything outside it is denied silently; a worker that needs more reports
+  CRITICAL instead of improvising. Never add `git push`.
+- **Preflight before any dispatch:** run the main-branch test suite
+  (`python3 -m unittest discover -s tests`, or the project's gate). If it is not
+  green, do not dispatch. Record a CRITICAL decision naming the failing tests and
+  stop. Known failures already recorded in the inbox may be listed and excluded,
+  never silently ignored.
+- **After each launch, call `wait` in the same turn:**
+  `python3 scripts/rate_limit_watchdog.py wait <key> [<key>...] --timeout 3000`
+  It blocks until every named story has a final event and prints one line per story
+  (`<story> <outcome> exit=<n> status=<s> session=<id>`). Do not poll, and do not end
+  your turn while a launched worker has no final event. On exit 124 (timeout), call
+  `wait` again; do not assume the story finished.
+- Outcomes (the last field of the final event): `done`, `blocked` (worker reported
+  CRITICAL/blocked: write the digest), `failed` (non-zero exit, **or a run under 60s
+  with no commits**), `paused-rate-limit`. A short run with no commits is a failure,
+  not done, even when the exit code is 0: it uses the retry, then a decision entry.
+  Only `done` counts toward dependencies and the gates.
 - A limit stop is status `paused-rate-limit`, not a failure: it uses no retry,
   triggers no model escalation, and creates no decision entry.
 - Run at most **2** concurrent workers: they all draw on the same limit.
