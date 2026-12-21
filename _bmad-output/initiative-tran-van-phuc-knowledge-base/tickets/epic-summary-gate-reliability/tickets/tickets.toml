@@ -74,6 +74,7 @@ verify = "The test parses the `--allowedTools` line in `docs/orchestration/coord
 covers = []
 after = []
 hitl = false
+risk = "low"
 refine = true
 
 [[entry]]
@@ -85,4 +86,5 @@ verify = "For each plan with a `## Auto Run Result`, the last \"N/N pass\" figur
 covers = []
 after = []
 hitl = false
+risk = "low"
 refine = true
