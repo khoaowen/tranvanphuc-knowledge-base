@@ -64,3 +64,25 @@ after = [5]
 hitl = true
 risk = "high"
 refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "The worker allowed-tools set is pinned"
+description = "A test that parses the `--allowedTools` line in `docs/orchestration/coordinator-prompt.md`. It asserts the line contains `Bash(rtk:*)`, `Bash(rtk git:*)`, `Bash(git status:*)` and `Bash(git diff:*)`, and that it never contains `git push`. If action item 6 is accepted, it also asserts `Bash(git rev-parse:*)` and `Bash(git merge-base:*)`. Source: retrospective finding F11, proposal TP-5."
+verify = "The test parses the `--allowedTools` line in `docs/orchestration/coordinator-prompt.md` and asserts it contains `Bash(rtk:*)`, `Bash(rtk git:*)`, `Bash(git status:*)` and `Bash(git diff:*)` and never contains `git push`; if action item 6 is accepted, it also asserts `Bash(git rev-parse:*)` and `Bash(git merge-base:*)`."
+covers = []
+after = []
+hitl = false
+refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Plan test counts match the suite"
+description = "A test that, for each plan with a `## Auto Run Result`, takes the last \"N/N pass\" figure given for a named `tests/test_*.py` suite and compares N with the number of `def test_` in that file. Advisory first, because older plans may quote historical counts. Source: retrospective finding F13, proposal TP-6."
+verify = "For each plan with a `## Auto Run Result`, the last \"N/N pass\" figure given for a named `tests/test_*.py` suite equals the number of `def test_` in that file; advisory first, because older plans may quote historical counts."
+covers = []
+after = []
+hitl = false
+refine = true

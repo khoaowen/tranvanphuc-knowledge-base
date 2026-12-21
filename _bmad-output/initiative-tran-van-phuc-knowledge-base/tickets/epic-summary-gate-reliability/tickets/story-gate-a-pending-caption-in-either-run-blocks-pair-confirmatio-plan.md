@@ -3,7 +3,7 @@ title: 'Gate: a pending caption in either run blocks pair confirmation'
 type: feature
 ticket: '6'
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '6332f8efd09d54920dcfc604fa52de5b8882cefe'
 route: full
 route_source: auto
