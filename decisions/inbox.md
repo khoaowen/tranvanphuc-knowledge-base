@@ -175,3 +175,43 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** tests/test_plan_test_counts.py only
 - **Branch/worktree:** story-3.8
 - **Status:** built-on-default
+
+## D-030 | story-2.9 | 2026-12-21 18:00
+- **Question:** `draft_omissions.py --model-omissions` needs a video dir holding `review.md`, but `review.md` lives only in the audit dir and copying to a scratch dir was not permitted. How to produce the omission entries?
+- **Options:** A) Skip the helper, write the brief from `review.md` and name the exact command for the owner. B) Copy `review.md` into `videos/`. C) Hand-write JSON entries in the brief.
+- **Default taken:** A (B would touch `videos/`; C risks wrong caption hashes)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** the brief only; `omissions-decided.json` is unchanged
+- **Branch/worktree:** brief-2.9j-20261221
+- **Status:** built-on-default
+
+## D-031 | story-2.9 | 2026-12-21 18:01
+- **Question:** How to group the 61 pending caption gaps in the brief?
+- **Options:** A) Use the 10 windows from `gate-run9/record.md`, one decision block each. B) One block per gap (61). C) One block for all.
+- **Default taken:** A (matches the record and the 300 s limit per entry; the 41-gap window is 133 s)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** `owner-brief-gate-run9.md` only
+- **Branch/worktree:** brief-2.9j-20261221
+- **Status:** built-on-default
+
+## D-032 | story-2.9 | 2026-12-21 18:02
+- **Question:** Should the brief recommend a disposition for each omission and gap?
+- **Options:** A) List the choices with neutral considerations and leave every selection box empty. B) Recommend a disposition per item.
+- **Default taken:** A (only the owner decides dispositions; the brief fills no disposition, rationale or date)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** the brief only
+- **Branch/worktree:** brief-2.9j-20261221
+- **Status:** built-on-default
+
+## D-033 | story-2.9 | 2026-12-21 18:03
+- **Question:** Where does the brief live and may it be committed with the run-9 audit files?
+- **Options:** A) New file `owner-brief-gate-run9.md` in the `regenerated-2.9j` audit dir, committed on this branch, no push. B) Under `decisions/`. C) Do not commit.
+- **Default taken:** A (the audit dir holds the run's evidence; no gate run, no `videos/` change, V-Qfwjo28Zg stays blocked)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** one new file plus these inbox entries
+- **Branch/worktree:** brief-2.9j-20261221
+- **Status:** built-on-default
