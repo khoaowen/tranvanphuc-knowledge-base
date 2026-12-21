@@ -125,3 +125,43 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** epic-summary-gate-reliability-retrospective.md only. Inbox ids D-010 to D-012 may collide with ids taken on other open branches (retrospective F9)
 - **Branch/worktree:** retro-epic-3
 - **Status:** built-on-default
+
+## D-013 | story-3.8 | 2026-12-21 17:00
+- **Question:** The local `main` ref has no `decisions/inbox.md`, so the last id on main could not be read. Which id should this story continue from?
+- **Options:** A) Continue after D-012, the last id in this branch, which descends from main at f65bbb6. B) Wait for a human to confirm main's last id. C) Use a high id range to avoid collisions.
+- **Default taken:** A (the branch history contains main's inbox; B is not allowed in an unattended run; C breaks the format's sequence)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** decisions/inbox.md ids only; another open branch may have taken D-013 onward (retrospective F9)
+- **Branch/worktree:** story-3.8
+- **Status:** built-on-default
+
+## D-014 | story-3.8 | 2026-12-21 17:01
+- **Question:** The build workflow normally writes a `*-plan.md` for the story, which this build's own test would scan, and R8 and the scope exception allow only the new test file. Write the plan file?
+- **Options:** A) Write no plan file; record the run in this inbox and the final report. B) Write the plan file beside the story. C) Write it outside `_bmad-output/`.
+- **Default taken:** A (R8 says the diff holds only the new test file; a plan with an Auto Run Result and suite figures would also become input to the new check)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** this story has no plan file; the HALT step writes nothing for it
+- **Branch/worktree:** story-3.8
+- **Status:** built-on-default
+
+## D-015 | story-3.8 | 2026-12-21 17:02
+- **Question:** Story R8 and Invariants say `decisions/inbox.md` must not change, but the run instruction requires logging decisions there. Which wins?
+- **Options:** A) Append the entries to `decisions/inbox.md`, as the run instruction requires; entries are append-only and no existing one is edited. B) Skip logging. C) Log to a new file.
+- **Default taken:** A (the explicit run instruction names this file and its lint)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** the commit holds the new test file and these inbox entries; the strict R8 check `git diff --stat` shows two files
+- **Branch/worktree:** story-3.8
+- **Status:** built-on-default
+
+## D-016 | story-3.8 | 2026-12-21 17:03
+- **Question:** The story names figures as `N/N pass` on a line with a suite name. How should a line with both a path and a `-p` pattern, or a figure like `12/16 pass`, be read?
+- **Options:** A) Use the first suite name on the line and N from the first `N/M pass`. B) Require N to equal M. C) Use the last suite name.
+- **Default taken:** A (simplest reading of R2 and R6; the real 3.6 plan has one suite per line)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** tests/test_plan_test_counts.py only
+- **Branch/worktree:** story-3.8
+- **Status:** built-on-default
