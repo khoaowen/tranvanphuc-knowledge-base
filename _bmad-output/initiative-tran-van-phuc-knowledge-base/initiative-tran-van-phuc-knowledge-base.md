@@ -134,3 +134,10 @@ The automated pipeline (detection, transcript fetch, summarization, repo organiz
 
 - Decision: 2026-12-19, the owner extended the 2026-11-27 scope exception to story 3.6 (epic-summary-gate-reliability, "Gate: a pending caption in either run blocks pair confirmation"; closes retrospective finding F1). 3.6 may change `scripts/owner_gate.py`, its tests and `docs/review-summaries.md`, verified on synthetic fixtures only.
 - No paid or real gate run, no changes to `videos/`, transcripts or V-Qfwjo28Zg artifacts or decisions, no 2.9 change, no release record, no publishing. `scripts/fidelity.py`, the `N accepted omission(s)` wording and the plain-`pass` rule in `queue_state.current_review` stay unchanged.
+
+## Scope exception extension — 2026-12-21 (stories 3.7 and 3.8)
+
+- Decision: 2026-12-21, the owner extended the 2026-11-27 scope exception to story 3.7 (epic-summary-gate-reliability, "The worker allowed-tools set is pinned"; closes retrospective prevention step TP-5 of finding F11) and story 3.8 ("Plan test counts match the suite"; closes TP-6 of finding F13). Owner approval recorded 2026-12-21.
+- 3.7 may add one new test file, `tests/test_coordinator_prompt.py`, which only reads the worker `--allowedTools` set line in `docs/orchestration/coordinator-prompt.md`. It does not edit that prompt (story 3.7 R6); adding `git rev-parse`, `git merge-base` or `git branch` (retrospective action item 6) is not authorized.
+- 3.8 may add one new advisory test/checker, `tests/test_plan_test_counts.py`, which only reads `*-plan.md` files under `_bmad-output/` and the named `tests/test_<name>.py` files. It edits no plan (the stale 3.6 plan figure, action item 4, is a separate docs change) and fails on no mismatch.
+- Both: verified on synthetic fixtures and the repository only; no network, secrets or model calls. No change to `scripts/`, existing tests, `.github/`, `scripts/scan_secrets.py`, the retrospective or `decisions/inbox.md`. No paid or real gate run, no changes to `videos/`, transcripts or V-Qfwjo28Zg artifacts or decisions, no 2.9 change, no release record, no publishing.
