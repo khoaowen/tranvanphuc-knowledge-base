@@ -175,3 +175,53 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** tests/test_plan_test_counts.py only
 - **Branch/worktree:** story-3.8
 - **Status:** built-on-default
+
+## D-020 | coordinator-followup | 2026-12-21 18:00
+- **Question:** The task names "TP-1" as the full-suite CI job, but the retrospective's TP-1 is the readable ticket tree and its TP-3 is the full-suite job. Which numbering do the tickets follow?
+- **Options:** A) Follow the retrospective: TP-1 is the tree check (hitl false), TP-3 is the full-suite job (hitl true, workflow change), and the task's CI rule applies to every ticket that changes a workflow. B) Follow the task: mark the tree check as the CI ticket. C) Skip TP-1 until the owner clarifies.
+- **Default taken:** A (the retrospective is the source of the findings; the task's intent, a hitl CI ticket, is met by 3.12 and 3.11; TP-3 was in the task's list either way)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** tickets 3.9, 3.11 and 3.12 only; no code
+- **Branch/worktree:** coordinator-followup-20261221
+- **Status:** built-on-default
+
+## D-021 | coordinator-followup | 2026-12-21 18:01
+- **Question:** TP-2 needs a lint change and a workflow change. One ticket or two?
+- **Options:** A) Two stories: 3.10 (script and tests, hitl false) and 3.11 (workflow wiring, hitl true, after 3.10). B) One hitl story covering both. C) Lint only, wiring left unticketed.
+- **Default taken:** A (keeps the workflow change isolated for owner review while the script part can be built and tested without it)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** tickets.toml order and ids 3.10 and 3.11
+- **Branch/worktree:** coordinator-followup-20261221
+- **Status:** built-on-default
+
+## D-022 | coordinator-followup | 2026-12-21 18:02
+- **Question:** With the owner's TP-8 choice (archive resolved entries), how does the Status enum, the TP-2 id check and the existing resolved entries interact?
+- **Options:** A) Keep the enum unchanged. The base-id check counts `decisions/archive/*.md`, the linter warns on a `Resolution` entry left in the inbox, and moving D-002, D-003, D-008 and D-009 waits for the owner's approval inside story 3.15. B) Move the four entries now. C) Fail the lint on any resolved entry in the inbox.
+- **Default taken:** A (this run creates tickets only and does not edit decision entries; a hard failure would break main until the move lands)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** stories 3.10 and 3.15 requirements; decisions/inbox.md is untouched except for these entries
+- **Branch/worktree:** coordinator-followup-20261221
+- **Status:** built-on-default
+
+## D-023 | coordinator-followup | 2026-12-21 18:03
+- **Question:** TP-4 would warn on legacy plans 3.1, 3.2, 3.4 and 3.5. How does the ticket treat them?
+- **Options:** A) Advisory warning only, no allow-list, no waiver written by the build; the owner reviews or waives the legacy plans later, so the story is hitl true. B) Fail now with a grandfather list. C) Fail now and let the owner fix the plans first.
+- **Default taken:** A (AGENTS.md forbids silencing a gate with allow-lists; waivers are owner decisions; the same advisory pattern is used by story 3.8)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** story 3.13 only
+- **Branch/worktree:** coordinator-followup-20261221
+- **Status:** built-on-default
+
+## D-024 | coordinator-followup | 2026-12-21 18:04
+- **Question:** Should the new stories be refined (`refined: true`) now, and does the coordinator treat them as buildable?
+- **Options:** A) Write them as refined stories like 3.7 and 3.8, each noting that a scope exception in the initiative file is needed before build, and mark the two workflow stories (3.11, 3.12) as owner-review-first. B) Leave them as thin entries. C) Record the scope exception myself.
+- **Default taken:** A (matches 3.7 and 3.8; C is an owner decision; `tickets.py next` lists 3.12 as ready because it has no `after`, so the coordinator must read `hitl: true` and the story Notes before dispatching)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** stories 3.9 to 3.15; the coordinator's ready list includes 3.12, which must not be dispatched
+- **Branch/worktree:** coordinator-followup-20261221
+- **Status:** built-on-default
