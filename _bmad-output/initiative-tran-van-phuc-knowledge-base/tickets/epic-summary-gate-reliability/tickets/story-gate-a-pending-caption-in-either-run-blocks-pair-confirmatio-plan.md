@@ -166,14 +166,14 @@ The proposed change is saved as `story-gate-a-pending-caption-in-either-run-bloc
 
 **Commands:**
 - `python3 -m unittest discover -s tests -p 'test_gate_pending_pair.py' -v` -- expected: all pass
-- `python3 -m unittest discover -s tests` -- expected (patch applied): only `test_weekly_sync...test_workflow_scopes_key_and_forbids_claude_and_raw_check` fails (fails at baseline, D-003)
+- `python3 -m unittest discover -s tests` -- expected (patch applied): all pass. At the time of the build only `test_weekly_sync...test_workflow_scopes_key_and_forbids_claude_and_raw_check` failed (baseline failure, D-003, since fixed by #22); on 2026-12-21 the suite runs 787 tests, OK
 - `git status --short videos/ scripts/fidelity.py scripts/queue_state.py scripts/review_summaries.py scripts/draft_omissions.py` -- expected: empty. Not run in the first two sessions (denied there; see Auto Run Result for the substitute check); run in the code-review follow-up
 
 ## Auto Run Result
 
 Status: built
 
-**Summary.** `confirm_full` lists every caption either run leaves pending (`pending_captions_needed`, with the runs that leave it pending). The pair does not confirm while that list is non-empty, and `finalize` copies the list to the final result. Verdicts are unchanged. `RULES_VERSION` is `owner-gate-7`. This closes retrospective F1: a pair that shares a pending caption no longer reads `confirmed: true` on a `fail`.
+**Summary.** `confirm_full` lists every caption either run leaves pending (`pending_captions_needed`, with the runs that leave it pending). The pair does not confirm while that list is non-empty, and `finalize` copies the list to the final result. Verdicts are unchanged. `RULES_VERSION` is `owner-gate-7`. This closes retrospective F1: a pair that shares a pending caption no longer reads `confirmed: true` on a `fail`. Current suite count (2026-12-21, on this branch): 787 tests, OK, including the 16 in `tests/test_gate_pending_pair.py`; the 768 counted at the end of the 3.6 build, with the D-003 baseline failure, predates #22 and later suite growth.
 
 **History.** First run 2026-12-20: implemented and verified, then stopped as blocked on owner decision D-002 (7 existing tests) before review. Resumed 2026-12-20 after the owner resolved D-002 (R-A: apply the proposed patch). The patch was applied, the R2 tests strengthened, the R5 matrix row fixed, D-002 marked resolved, and the review run.
 

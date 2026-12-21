@@ -31,7 +31,8 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Reversible:** yes
 - **Blast radius:** tests/test_weekly_sync.py; the full-suite gate fails on every branch cut from main until it is fixed
 - **Branch/worktree:** story-3.6
-- **Status:** open
+- **Status:** built-on-default (CLOSED 2026-12-21; see Resolution. The Status enum has no closed state, D-007)
+- **Resolution:** Fixed on main by merged PR #22 (`32b5425`), which added `lint-decisions.yml` to the workflow list in `tests/test_weekly_sync.py`. The full suite passes again (787 tests, OK on 2026-12-21).
 
 ## D-004 | story-3.6 | 2026-12-20 07:16
 - **Question:** Where should the pending-caption result go in the pair confirmation?
@@ -94,3 +95,33 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** story-3.6
 - **Status:** open (RESOLVED 2026-12-20 by the owner; see Resolution. `open` only because the inbox enum has no resolved state, D-007)
 - **Resolution:** Owner approved the review's recommended fix, option (a): `pending_captions_needed` now splits rows at every range boundary of either run, so each row's `pending_in` holds for every caption in it. The example now gives `00:02:10-00:02:11` for both runs and `00:02:11-00:02:12` for provisional only. `confirmed` is unchanged. A new test pins this and fails with the old exact-string grouping. The docs and the plan's Design Notes were updated.
+
+## D-010 | retro-epic-3 | 2026-12-21 16:20
+- **Question:** `tickets.py status` exits 1 on the epic folder: the 3.6 code-review report has a `ticket: '6'` frontmatter key, so the tool reads it as a second plan for ticket 6. The retrospective skill says to stop on a non-zero exit. Stop, or work around?
+- **Options:** A) Load `tickets.py` in memory, ignore the `ticket` key on `*-code-review.md` files, write nothing, and record the failure as retrospective finding F8. B) Stop the retrospective as CRITICAL. C) Edit the report's frontmatter.
+- **Default taken:** A (read-only and reversible; the epic's evidence is unchanged; C edits a tree file, which the retrospective must not do; B leaves the epic with no retro over a tooling defect with a known cause)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** the retrospective's status and trace inputs only; every `tickets.py` verb on this epic still fails until F8 is fixed
+- **Branch/worktree:** retro-epic-3
+- **Status:** built-on-default
+
+## D-011 | retro-epic-3 | 2026-12-21 16:25
+- **Question:** A retrospective file already exists for epic 3 (2026-12-18, F1-F7). How should 3.6 and the orchestration lessons be added?
+- **Options:** A) Update the file in place: keep F1-F7 with their text, mark changes as "Update 2026-12-21", close F1 with its evidence, add F8 onward, set `headless: true` and the new date. B) Write a second retrospective file. C) Rewrite the file from scratch.
+- **Default taken:** A (the skill uses one fixed file name, and the user asked to keep earlier findings)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** epic-summary-gate-reliability-retrospective.md only
+- **Branch/worktree:** retro-epic-3
+- **Status:** built-on-default
+
+## D-012 | retro-epic-3 | 2026-12-21 16:30
+- **Question:** How should the ticket proposals and the diff-scope review be handled in a docs-only headless run?
+- **Options:** A) Write the proposals (TP-1 to TP-8) only in the retrospective, not in `tickets.toml`, and use 3.6's thorough four-lens report as the diff-scope review instead of rerunning `bmad-review`. B) Add the proposals as `tickets.toml` entries. C) Rerun `bmad-review` over the whole epic diff.
+- **Default taken:** A (new entries would reopen the epic and are Sofia's job after owner approval; the 3.6 review already covers the only diff since the first pass; the narrowing is recorded in the retrospective)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** epic-summary-gate-reliability-retrospective.md only. Inbox ids D-010 to D-012 may collide with ids taken on other open branches (retrospective F9)
+- **Branch/worktree:** retro-epic-3
+- **Status:** built-on-default
