@@ -31,7 +31,8 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Reversible:** yes
 - **Blast radius:** tests/test_weekly_sync.py; the full-suite gate fails on every branch cut from main until it is fixed
 - **Branch/worktree:** story-3.6
-- **Status:** open
+- **Status:** built-on-default (CLOSED 2026-12-21; see Resolution. The Status enum has no closed state, D-007)
+- **Resolution:** Fixed on main by merged PR #22 (`32b5425`), which added `lint-decisions.yml` to the workflow list in `tests/test_weekly_sync.py`. The full suite passes again (787 tests, OK on 2026-12-21).
 
 ## D-004 | story-3.6 | 2026-12-20 07:16
 - **Question:** Where should the pending-caption result go in the pair confirmation?

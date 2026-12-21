@@ -1,6 +1,5 @@
 ---
 title: 'Code review: Gate: a pending caption in either run blocks pair confirmation'
-ticket: '6'
 ref: '3.6'
 plan: story-gate-a-pending-caption-in-either-run-blocks-pair-confirmatio-plan.md
 reviewed: '2026-12-20'
