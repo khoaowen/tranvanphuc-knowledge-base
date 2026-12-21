@@ -126,7 +126,17 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** retro-epic-3
 - **Status:** built-on-default
 
-## D-013 | story-3.8 | 2026-12-21 17:00
+## D-013 | 3.7 | 2026-12-21 17:00
+- **Question:** The story and scope exception say the build must not change `decisions/inbox.md`, but the run instructions require logging decisions there. Also the skill wants a plan file; the exception allows one new test file only.
+- **Options:** A) Append this entry to the inbox as instructed and build only `tests/test_coordinator_prompt.py`, no plan file. B) Leave the inbox untouched and report decisions in chat only. C) Add a plan file under `_bmad-output/`.
+- **Default taken:** A (the run instruction is explicit and its forbidden-file list omits the inbox; the exception's inbox clause is about the build's own artifacts; flagged for the owner)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** decisions/inbox.md, tests/test_coordinator_prompt.py
+- **Branch/worktree:** story-3.7
+- **Status:** built-on-default
+
+## D-014 | story-3.8 | 2026-12-21 17:00
 - **Question:** The local `main` ref has no `decisions/inbox.md`, so the last id on main could not be read. Which id should this story continue from?
 - **Options:** A) Continue after D-012, the last id in this branch, which descends from main at f65bbb6. B) Wait for a human to confirm main's last id. C) Use a high id range to avoid collisions.
 - **Default taken:** A (the branch history contains main's inbox; B is not allowed in an unattended run; C breaks the format's sequence)
@@ -136,7 +146,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** story-3.8
 - **Status:** built-on-default
 
-## D-014 | story-3.8 | 2026-12-21 17:01
+## D-015 | story-3.8 | 2026-12-21 17:01
 - **Question:** The build workflow normally writes a `*-plan.md` for the story, which this build's own test would scan, and R8 and the scope exception allow only the new test file. Write the plan file?
 - **Options:** A) Write no plan file; record the run in this inbox and the final report. B) Write the plan file beside the story. C) Write it outside `_bmad-output/`.
 - **Default taken:** A (R8 says the diff holds only the new test file; a plan with an Auto Run Result and suite figures would also become input to the new check)
@@ -146,7 +156,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** story-3.8
 - **Status:** built-on-default
 
-## D-015 | story-3.8 | 2026-12-21 17:02
+## D-016 | story-3.8 | 2026-12-21 17:02
 - **Question:** Story R8 and Invariants say `decisions/inbox.md` must not change, but the run instruction requires logging decisions there. Which wins?
 - **Options:** A) Append the entries to `decisions/inbox.md`, as the run instruction requires; entries are append-only and no existing one is edited. B) Skip logging. C) Log to a new file.
 - **Default taken:** A (the explicit run instruction names this file and its lint)
@@ -156,7 +166,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** story-3.8
 - **Status:** built-on-default
 
-## D-016 | story-3.8 | 2026-12-21 17:03
+## D-017 | story-3.8 | 2026-12-21 17:03
 - **Question:** The story names figures as `N/N pass` on a line with a suite name. How should a line with both a path and a `-p` pattern, or a figure like `12/16 pass`, be read?
 - **Options:** A) Use the first suite name on the line and N from the first `N/M pass`. B) Require N to equal M. C) Use the last suite name.
 - **Default taken:** A (simplest reading of R2 and R6; the real 3.6 plan has one suite per line)
