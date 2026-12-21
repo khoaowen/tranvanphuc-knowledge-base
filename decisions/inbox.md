@@ -125,3 +125,13 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** epic-summary-gate-reliability-retrospective.md only. Inbox ids D-010 to D-012 may collide with ids taken on other open branches (retrospective F9)
 - **Branch/worktree:** retro-epic-3
 - **Status:** built-on-default
+
+## D-013 | 3.7 | 2026-12-21 17:00
+- **Question:** The story and scope exception say the build must not change `decisions/inbox.md`, but the run instructions require logging decisions there. Also the skill wants a plan file; the exception allows one new test file only.
+- **Options:** A) Append this entry to the inbox as instructed and build only `tests/test_coordinator_prompt.py`, no plan file. B) Leave the inbox untouched and report decisions in chat only. C) Add a plan file under `_bmad-output/`.
+- **Default taken:** A (the run instruction is explicit and its forbidden-file list omits the inbox; the exception's inbox clause is about the build's own artifacts; flagged for the owner)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** decisions/inbox.md, tests/test_coordinator_prompt.py
+- **Branch/worktree:** story-3.7
+- **Status:** built-on-default
