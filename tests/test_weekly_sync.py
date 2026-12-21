@@ -685,7 +685,17 @@ class SecretsTest(Harness):
         # Every workflow is listed, so a new one fails here until its secret and permission
         # posture is checked below.
         workflows = sorted(p.name for p in (REPO_ROOT / ".github/workflows").glob("*.yml"))
-        self.assertEqual(workflows, ["codeql.yml", "secret-scan.yml", "summarize-seed.yml", "weekly-sync.yml"])
+        self.assertEqual(workflows, ["codeql.yml", "lint-decisions.yml", "secret-scan.yml",
+                                     "summarize-seed.yml", "weekly-sync.yml"])
+
+    def test_lint_decisions_workflow_has_no_key_no_claude_and_read_only(self):
+        text = "\n".join(l for l in (REPO_ROOT / ".github/workflows/lint-decisions.yml").read_text(encoding="utf-8")
+                         .splitlines() if not l.lstrip().startswith("#"))
+        for forbidden in ("secrets.", "GEMINI", "claude", "self-hosted", "pull_request_target", "workflow_run",
+                          "continue-on-error"):
+            self.assertNotIn(forbidden, text)
+        self.assertNotRegex(text, r"(?m)^\s*[\w-]+:\s*write\s*$")
+        self.assertRegex(text, r"(?m)^permissions:\n  contents: read\n")
 
     def test_codeql_workflow_has_no_key_no_claude_and_least_privilege(self):
         text = "\n".join(l for l in (REPO_ROOT / ".github/workflows/codeql.yml").read_text(encoding="utf-8")

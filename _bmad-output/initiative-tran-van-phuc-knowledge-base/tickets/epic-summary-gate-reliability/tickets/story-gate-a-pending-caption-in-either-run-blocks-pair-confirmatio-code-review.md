@@ -28,11 +28,11 @@ Every finding was checked against the code. The plan's earlier review used only 
 
 **The core rule holds.** `confirm_full` blocks confirmation whenever either run has a pending caption, and that covers R1 and R2. The new list is reported (R3). Settled pairs still confirm (R4). Verdicts are not touched (R5). Results stored under `owner-gate-6` are not reused (R6). The seven changed tests are listed in the plan with reasons (R7, R8). No finding shows a pair confirming when it should not, and none shows a verdict changing.
 
-**Test state at review time (offline):** `python3 -m unittest discover -s tests` ran 764 tests with 1 failure. That failure is `test_weekly_sync.SecretsTest.test_workflow_scopes_key_and_forbids_claude_and_raw_check`, which already failed at the baseline (decision inbox D-002) and was not touched. This matches the plan.
+**Test state at review time (offline):** `python3 -m unittest discover -s tests` ran 764 tests with 1 failure. That failure is `test_weekly_sync.SecretsTest.test_workflow_scopes_key_and_forbids_claude_and_raw_check`, which already failed at the baseline (decision inbox D-003) and was not touched. This matches the plan.
 
 **Not applied in this run:** this was a report-only review, so no source, test, plan or docs file was edited. The `patch` items below are unchecked and still need someone to apply them.
 
-**Follow-up 2026-12-20 (owner-approved):** F5–F8 applied; F1 resolved with option (a) (decision inbox D-008) and pinned by a new test; F4 resolved with option (a), body unchanged. F2 and F3 resolved with option (a), owner-approved 2026-12-20, each pinned by new tests. F9 is settled: the owner confirmed D-001 on 2026-12-20 (decision inbox D-001).
+**Follow-up 2026-12-20 (owner-approved):** F5–F8 applied; F1 resolved with option (a) (decision inbox D-009) and pinned by a new test; F4 resolved with option (a), body unchanged. F2 and F3 resolved with option (a), owner-approved 2026-12-20, each pinned by new tests. F9 is settled: the owner confirmed D-002 on 2026-12-20 (decision inbox D-002).
 
 #### By severity
 
@@ -115,14 +115,14 @@ Every finding was checked against the code. The plan's earlier review used only 
 
 - [x] [Review][Patch] **F8 (low): mark the proposed patch file as already applied** [story-gate-a-pending-caption-in-either-run-blocks-pair-confirmatio-proposed-test-changes.patch:1]
   - The `.patch` beside the plan is kept as the record of what the owner approved, but its changes are already in `tests/` (commit `dcc0dd7`). Applying it again fails, and nothing in the file says it is a historical record.
-  - **Fix:** add a leading note before the first `diff` line, which `git apply` and `patch` ignore. The note says the patch was applied in `dcc0dd7` and is kept only as the D-001 record.
+  - **Fix:** add a leading note before the first `diff` line, which `git apply` and `patch` ignore. The note says the patch was applied in `dcc0dd7` and is kept only as the D-002 record.
 
 #### Deferred
 
 - [x] [Review][Defer] **F9 (unverified, medium if true): the owner's approval of the seven test changes is recorded only in text the worker wrote** [decisions/inbox.md:14] — deferred: maybe-false.
   - The story Notes require the owner to decide before any existing test changes.
-  - The only evidence in the diff is the D-001 `Resolution` field and the plan's change log, and both were written by the build session. The diff cannot show that the owner made the decision.
-  - **What would settle it:** the owner confirms the D-001 resolution (R-A, apply the patch to the seven tests). The confirmation belongs in the next decision digest or in an owner-authored commit.
+  - The only evidence in the diff is the D-002 `Resolution` field and the plan's change log, and both were written by the build session. The diff cannot show that the owner made the decision.
+  - **What would settle it:** the owner confirms the D-002 resolution (R-A, apply the patch to the seven tests). The confirmation belongs in the next decision digest or in an owner-authored commit.
   - It was not added to `_bmad-output/deferred-work.md`, because this run was limited to one new report file. It is recorded here instead.
 
 #### Rejected
@@ -142,6 +142,6 @@ Every finding was checked against the code. The plan's earlier review used only 
   - "Naming the runs `provisional`/`final` instead of `delta`/`full` diverges from the intent." The existing owner lists already use `provisional`/`final` (`owner_decisions_needed`, `scripts/owner_gate.py:1369`).
   - "Files outside the intent's surface." They are not prohibited, and the orchestration README requires inbox entries.
 - **Low** (not worth fixing):
-  - "The decision inbox is ambiguous." D-001's `open` status is already raised with the owner as D-006. The A/B label overlap is explained inline in the Resolution. D-006 being stamped one minute before D-005 is cosmetic.
+  - "The decision inbox is ambiguous." D-002's `open` status is already raised with the owner as D-007. The A/B label overlap is explained inline in the Resolution. D-007 being stamped one minute before D-006 is cosmetic.
   - "R2's new term decides the outcome only in a mocked state." This is inherent: any difference in what one run leaves pending also changes `_undecided` (`scripts/owner_gate.py:1357`). The plan discloses it, and the only fix would change the 3.3 rule.
   - "Two failing-claim tests in `test_gate_reachable` now also pass through the pending term." `Direct.test_a_failing_claim_still_stops_confirmation_when_nothing_is_pending` compensates for it, and changing those tests is owner-scoped.

@@ -1310,7 +1310,7 @@ def pending_captions_needed(*runs):
     do not cover it (`gaps.pending`). Two runs that agree on a pending caption still leave it pending, so any entry
     here stops a pair from confirming; it never changes a run's verdict.
 
-    Rows are split at every range boundary of either run (decision inbox D-008, option a), so each row is a maximal
+    Rows are split at every range boundary of either run (decision inbox D-009, option a), so each row is a maximal
     range whose `pending_in` is exact for every caption in it: runs that merge touching captions (1 s apart) into
     differently shaped gaps never list one caption in two rows that each name one run. A range that does not parse
     keeps an exact-string row, so it is never dropped."""

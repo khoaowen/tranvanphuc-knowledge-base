@@ -164,7 +164,7 @@ class Direct(Case):
         self.assertEqual(og.pending_captions_needed(("provisional", {}), ("final", {"gaps": {"pending": None}})), [])
 
     def test_touching_captions_merged_differently_are_split_so_each_row_names_every_run_that_leaves_it_pending(self):
-        """Decision inbox D-008: captions 00:02:10 and 00:02:11 sit exactly one second apart. The provisional run leaves
+        """Decision inbox D-009: captions 00:02:10 and 00:02:11 sit exactly one second apart. The provisional run leaves
         both uncovered, so its gaps merge into one range; the final run leaves only 00:02:10. Caption 00:02:10 is
         pending in both runs and must appear in one row naming both, never in two rows that each name one run."""
         provisional = {"gaps": og.reconcile(og.merge([(130, 131), (131, 132)]), [])}
