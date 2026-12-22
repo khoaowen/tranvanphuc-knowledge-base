@@ -88,3 +88,87 @@ after = []
 hitl = false
 risk = "low"
 refine = true
+
+[[entry]]
+id = 9
+type = "story"
+title = "The ticket tree stays readable"
+description = "A test runs tickets.py status and trace on every epic folder and a lint rule keeps stray ticket keys out of non-plan files. Source: retrospective finding F8, proposal TP-1."
+verify = "Every epic folder exits 0 for status and trace; a non-plan file with a ticket key and no type is reported; plans and leaves pass."
+covers = []
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 10
+type = "story"
+title = "Inbox ids are checked against the base branch"
+description = "lint_decisions.py gets a --base mode that fails on renumbered, lower or removed ids against the merge base; ids stay numeric. Source: retrospective finding F9, proposal TP-2, owner decision 2026-12-21."
+verify = "On temp repositories, a renumbered id, a new id not above the base highest and a removed id each exit 1; an archived base id counts; a missing base inbox passes; plain mode is unchanged."
+covers = []
+after = []
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 11
+type = "story"
+title = "CI passes the PR base to the inbox lint"
+description = "The lint-decisions workflow runs the --base mode against the PR base. Workflow change: owner review before build. Source: proposal TP-2."
+verify = "The posture test asserts the base argument, history depth and unchanged read-only, no-secret posture; the owner confirms on a throwaway PR."
+covers = []
+after = [10]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 12
+type = "story"
+title = "Every PR runs the full offline suite"
+description = "A new workflow runs the full unittest suite on every pull request, with read-only permissions and no secrets. Workflow change: owner review before build. Source: retrospective finding F10, proposal TP-3."
+verify = "A PR with a broken test fails the job; a posture test asserts read-only, no secrets, no network step; the pinned workflow list names the new file."
+covers = []
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 13
+type = "story"
+title = "High-risk plans record a thorough review"
+description = "An advisory test warns when a built or done high-risk plan shows only a quick review and no owner waiver. Source: retrospective finding F7, proposal TP-4."
+verify = "Synthetic frontmatter cases warn or not as listed; the real repository warns for the legacy plans and the test still passes; no waiver is written by the build."
+covers = []
+after = []
+hitl = true
+risk = "low"
+refine = true
+
+[[entry]]
+id = 14
+type = "story"
+title = "Cited commits are reachable from main"
+description = "An advisory test checks that commits cited in built or done plans are ancestors of origin/main. Source: retrospective finding F14, proposal TP-7."
+verify = "On temp repositories only the side-branch commit warns; shallow clones skip; the real 3.6 plan's branch commits appear as warnings; the test passes."
+covers = []
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 15
+type = "story"
+title = "Resolved inbox entries are archived"
+description = "Resolved entries move from decisions/inbox.md to decisions/archive/ and the Status enum stays unchanged. Source: retrospective finding F16, proposal TP-8, owner decision 2026-12-21."
+verify = "The linter warns on a resolved entry in the inbox, lints the archive, and fails on an id in both files; the archiver moves entries unchanged and is idempotent; the README names archiving."
+covers = []
+after = [10]
+hitl = true
+risk = "medium"
+refine = true
