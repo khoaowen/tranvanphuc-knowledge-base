@@ -2,7 +2,7 @@
 
 Status: V-Qfwjo28Zg stays **blocked**. No gate was run for this brief. Nothing here is a decision: `omissions-decided.json`, `summary.md`, `videos/`, `transcript.md` and `raw/` are untouched. Only the owner fills `disposition`, `source`, `rationale` and `date`.
 
-Evidence: `gate-run9/record.md` and `gate-run9/review.md` (`owner_gate.model_coverage.omissions`, `owner_gate.gaps.pending`), transcript SHA `dedb6e4d…76e4`, summary SHA `12ae7919…48d7`. Verdict is `provisional fail`: 590 claims, 579 pass, 11 owner_asserted, 0 fail, 0 concerns, 4 model omissions, 61 pending caption gaps. Inbox ids for this brief: D-080..D-083.
+Evidence: `gate-run9/record.md` and `gate-run9/review.md` (`owner_gate.model_coverage.omissions`, `owner_gate.gaps.pending`), transcript SHA `dedb6e4d…76e4`, summary SHA `12ae7919…48d7`. Verdict is `provisional fail`: 590 claims, 579 pass, 11 owner_asserted, 0 fail, 0 concerns, 4 model omissions, 61 pending caption gaps. Inbox ids for this brief: D-100..D-103.
 
 Timestamps below are transcript captions (`transcript.md`). `*` marks the caption(s) the gate reports.
 
