@@ -265,3 +265,23 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** story 3.11; merge order or renumbering of open branches with lower ids
 - **Branch/worktree:** story-3.10
 - **Status:** built-on-default
+
+## D-060 | story-3.9 | 2026-12-22 21:03
+- **Question:** The story defines a leaf as any file with a `type` key, but `tickets.py` treats only `story`, `spike` and `bug` as leaves. A report with `type: code-review` and a `ticket` key passes the lint and is still read as a plan. Which definition does the lint use?
+- **Options:** A) The story's: any `type` key is exempt. B) `tickets.py`'s: only the three leaf types are exempt. C) Stop the story as a spec contradiction.
+- **Default taken:** A (R3 and R3b are explicit and catch the F8 file shape; the status and trace cases still fail on a real collision when they can run; rated a gap in the story's definition, not a CRITICAL contradiction; the owner can overturn that)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** `tests/test_ticket_tree.py`; a typed report can still reach the tree unflagged by the lint
+- **Branch/worktree:** story-3.9
+- **Status:** built-on-default
+
+## D-061 | story-3.9 | 2026-12-22 21:03
+- **Question:** The story lists `decisions/inbox.md` under "Must not change", but the run instructions require logging decisions there. Is the inbox appended?
+- **Options:** A) Append the entries; the invariant covers the build's own changes, not the worker decision log. B) Leave the inbox untouched and report decisions only in the plan.
+- **Default taken:** A (the run instruction is direct and specific; only new entries are added)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `decisions/inbox.md`
+- **Branch/worktree:** story-3.9
+- **Status:** built-on-default
