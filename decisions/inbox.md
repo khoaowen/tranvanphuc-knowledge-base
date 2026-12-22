@@ -225,3 +225,43 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** stories 3.9 to 3.15; the coordinator's ready list includes 3.12, which must not be dispatched
 - **Branch/worktree:** coordinator-followup-20261221
 - **Status:** built-on-default
+
+## D-050 | story-3.10 | 2026-12-22 09:42
+- **Question:** The plan's manual check renumbers an entry in a scratch clone, but the session denied the clone commands. How is the check done?
+- **Options:** A) Renumber one entry in this worktree (D-010 to D-025), run `--base origin/main`, and restore it. B) Skip the check and rely on the temp-repository tests. C) Recreate the clone through another tool.
+- **Default taken:** A (same observation on the real inbox; C would get around the denial). Result: exit 1, `D-010: present at origin/main but removed from inbox and archive`.
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** verification of story 3.10 only
+- **Branch/worktree:** story-3.10
+- **Status:** built-on-default
+
+## D-051 | story-3.10 | 2026-12-22 09:55
+- **Question:** The story Description says the inbox is compared at the merge base, but R1 to R4 say at `<ref>`. The two differ when the base branch gained entries after the fork. Which is compared?
+- **Options:** A) `<ref>` itself, as R1 says. B) `git merge-base <ref> HEAD`. C) Stop the story as a spec contradiction.
+- **Default taken:** A (the requirements are the testable text, and B misses an id added to main since the fork, the F9 collision the story exists to catch; in a PR merge checkout both give the same result, so this is rated a wording mismatch, not a CRITICAL spec contradiction; the owner can overturn that)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** `scripts/lint_decisions.py`; story 3.11 wiring; a local run on a branch behind its base fails until it merges the base
+- **Branch/worktree:** story-3.10
+- **Status:** built-on-default
+
+## D-052 | story-3.10 | 2026-12-22 09:56
+- **Question:** R2 names only the base inbox and the working inbox, and R6 does not say what a base with an archive but no inbox means. Where does the identity check apply?
+- **Options:** A) Check every base id (inbox and archive) against working inbox and archive; a missing base inbox is empty, and base archive files still count. B) Check base inbox ids against the working inbox only, and ignore the base archive when the base has no inbox.
+- **Default taken:** A (also catches a new entry that reuses an archived id, and keeps R5 true)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `scripts/lint_decisions.py` and its base-mode tests; story 3.15 archiving
+- **Branch/worktree:** story-3.10
+- **Status:** built-on-default
+
+## D-053 | story-3.10 | 2026-12-22 09:57
+- **Question:** R3 requires a new id to be above the base's highest, but parallel workers get reserved id ranges (this run: D-050 to D-059). Once a higher range merges, a branch with a lower range fails. Should R3 allow that?
+- **Options:** A) Build R3 as written and leave ranges to the coordinator. B) Fail only on reuse of an id, not on a lower new id.
+- **Default taken:** A (R3 is explicit and owner-sourced; nothing runs `--base` in CI until story 3.11)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** story 3.11; merge order or renumbering of open branches with lower ids
+- **Branch/worktree:** story-3.10
+- **Status:** built-on-default

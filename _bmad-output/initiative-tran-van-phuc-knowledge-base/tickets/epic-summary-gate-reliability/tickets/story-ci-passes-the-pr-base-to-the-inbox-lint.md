@@ -57,3 +57,4 @@ Verify: run `python3 -m unittest discover -s tests`; the owner then reads the wo
 - Decision (2026-12-21, owner): TP-2 keeps numeric ids and adds base-branch checks.
 - Needs owner review before build (workflow change). Not started by any automatic run.
 - Open question: none. The base ref comes from the PR event; the owner confirms the depth setting in review.
+- From 3.10: lint_decisions.py --base needs the base commit in the CI checkout (actions/checkout is shallow by default), and the workflow path filters and test step should include tests/test_lint_decisions_base.py.
