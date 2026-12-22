@@ -4,6 +4,10 @@
 Format: docs/orchestration/decisions/README.md. Checks each `## D-NNN | story | date`
 entry for required fields, allowed enum values, unique ids and CRITICAL handling.
 
+A linted `inbox.md` brings `archive/*.md` beside it, and a linted archive file
+brings the inbox, so ids must be unique across all of them. An inbox entry with a
+`Resolution` field is a warning (move it with scripts/archive_decisions.py).
+
 Usage: lint_decisions.py [--base <ref>] [path ...]
        (default path: decisions/inbox.md if present)
 
@@ -14,7 +18,7 @@ share both is not seen. It fails when an id at <ref> was renumbered, collided or
 removed, or when a new id is not greater than the highest id at <ref>. <ref> is
 compared as given (not the merge base), so a branch behind it must merge it first.
 
-Exit codes: 0 ok (or nothing to lint); 1 violations found, --base has no value,
+Exit codes: 0 ok (or nothing to lint), warnings included; 1 violations found, --base has no value,
 or git failed.
 """
 
@@ -40,13 +44,19 @@ def first_word(value):
     return re.split(r"[\s(]", value.strip(), maxsplit=1)[0]
 
 
-def lint_text(text, name="inbox"):
-    errors, seen, entry = [], set(), None
+def lint_text(text, name="inbox", seen=None, warnings=None):
+    """Return the errors in text. Pass one `seen` set to check ids across files,
+    and a `warnings` list to collect the entries that have a `Resolution` field."""
+    errors, entry = [], None
+    seen = set() if seen is None else seen
 
     def finish():
         if not entry:
             return
         id_, fields, line = entry["id"], entry["fields"], entry["line"]
+        if warnings is not None and "Resolution" in fields:
+            warnings.append(f"{name}:{line}: warning: {id_} is resolved but still in the inbox "
+                            "(run scripts/archive_decisions.py)")
         for key in REQUIRED:
             if not fields.get(key):
                 errors.append(f"{name}:{line}: {id_} missing or empty '{key}'")
@@ -85,6 +95,34 @@ def lint_text(text, name="inbox"):
             entry["fields"][key] = m.group(2).strip()
     finish()
     return errors
+
+
+def with_related(paths):
+    """paths, plus the archive files beside an inbox and the inbox beside an archive file."""
+    found, done, queue = [], set(), list(paths)
+    while queue:
+        path = queue.pop(0)
+        real = path.resolve()
+        if real in done:
+            continue
+        done.add(real)
+        found.append(path)
+        inbox = real.parent.parent / "inbox.md"
+        if real.parent.name == "archive" and inbox.is_file():
+            queue.append(Path(os.path.relpath(inbox)))
+        if path.name == "inbox.md":
+            queue += sorted(p for p in path.parent.glob("archive/*.md") if p.is_file())
+    return found
+
+
+def lint_files(paths):
+    """Lint paths and their related files; return (errors, warnings). Skips missing files."""
+    errors, warnings, seen = [], [], set()
+    for path in with_related(paths):
+        if path.exists():
+            errors += lint_text(path.read_text(encoding="utf-8"), str(path), seen,
+                                warnings if path.name == "inbox.md" else None)
+    return errors, warnings
 
 
 class GitError(Exception):
@@ -185,19 +223,17 @@ def main(argv):
             default = Path(os.path.relpath(root / default))
         except GitError as e:
             errors.append(f"--base {ref}: {e}")
-    for path in [Path(p) for p in given] or [default]:
-        if not path.exists():
-            if given:
-                errors.append(f"{path}: not found")
-            continue
-        errors += lint_text(path.read_text(encoding="utf-8"), str(path))
+    paths = [Path(p) for p in given]
+    errors += [f"{path}: not found" for path in paths if not path.exists()]
+    found, warnings = lint_files(paths or [default])
+    errors += found
     if root:
         try:
             base = collect_ids(base_texts(ref, root))
             errors += compare_ids(base, collect_ids(working_texts(root)), ref)
         except GitError as e:
             errors.append(f"--base {ref}: {e}")
-    for e in errors:
+    for e in warnings + errors:
         print(e, file=sys.stderr)
     return 1 if errors else 0
 

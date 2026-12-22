@@ -26,5 +26,19 @@ Workers (`bmad-build-auto` sessions) append one entry per non-trivial decision t
 
 ## Lifecycle
 
-`open` -> digest -> `approved` | `challenged` -> `applied` | `superseded`.
-Applied entries move to `decisions/archive/`.
+An entry is appended to the inbox and goes into a digest. When it is resolved,
+add a `- **Resolution:**` field saying what was decided, and leave `Status` as it
+is: the only values are `open`, `blocked` and `built-on-default`. A new entry has
+no `Resolution` field.
+
+The end state is the archive. Move resolved entries to `decisions/archive/` with:
+
+```sh
+python3 scripts/archive_decisions.py
+```
+
+The script moves every inbox entry that has a `Resolution` field to
+`decisions/archive/resolved.md`, without changing its text or id. It writes
+nothing if the inbox or the archive fails lint. `scripts/lint_decisions.py` lints
+the archive with the inbox, requires ids to be unique across both, and warns about
+a resolved entry still in the inbox.
