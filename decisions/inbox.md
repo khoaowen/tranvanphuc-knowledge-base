@@ -271,3 +271,63 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** docs/orchestration/coordinator-prompt.md; until it is updated a coordinator may not add `Resolution` or run the script
 - **Branch/worktree:** story-3.15
 - **Status:** built-on-default
+
+## D-080 | story-2.9 | 2026-12-21 18:00
+- **Question:** `draft_omissions.py --model-omissions` needs a video dir holding `review.md`, but `review.md` lives only in the audit dir and copying to a scratch dir was not permitted. How to produce the omission entries?
+- **Options:** A) Skip the helper, write the brief from `review.md` and name the exact command for the owner. B) Copy `review.md` into `videos/`. C) Hand-write JSON entries in the brief.
+- **Default taken:** A (B would touch `videos/`; C risks wrong caption hashes)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** the brief only; `omissions-decided.json` is unchanged
+- **Branch/worktree:** brief-2.9j-20261221
+- **Status:** built-on-default
+
+## D-081 | story-2.9 | 2026-12-21 18:01
+- **Question:** How to group the 61 pending caption gaps in the brief?
+- **Options:** A) Use the 10 windows from `gate-run9/record.md`, one decision block each. B) One block per gap (61). C) One block for all.
+- **Default taken:** A (matches the record and the 300 s limit per entry; the 41-gap window is 133 s)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** `owner-brief-gate-run9.md` only
+- **Branch/worktree:** brief-2.9j-20261221
+- **Status:** built-on-default
+
+## D-082 | story-2.9 | 2026-12-21 18:02
+- **Question:** Should the brief recommend a disposition for each omission and gap?
+- **Options:** A) List the choices with neutral considerations and leave every selection box empty. B) Recommend a disposition per item.
+- **Default taken:** A (only the owner decides dispositions; the brief fills no disposition, rationale or date)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** the brief only
+- **Branch/worktree:** brief-2.9j-20261221
+- **Status:** built-on-default
+
+## D-083 | story-2.9 | 2026-12-21 18:03
+- **Question:** Where does the brief live and may it be committed with the run-9 audit files?
+- **Options:** A) New file `owner-brief-gate-run9.md` in the `regenerated-2.9j` audit dir, committed on this branch, no push. B) Under `decisions/`. C) Do not commit.
+- **Default taken:** A (the audit dir holds the run's evidence; no gate run, no `videos/` change, V-Qfwjo28Zg stays blocked)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** one new file plus these inbox entries
+- **Branch/worktree:** brief-2.9j-20261221
+- **Status:** built-on-default
+
+## D-084 | story-2.9 | 2026-12-22 09:39
+- **Question:** The task is to merge origin/main into this branch to resolve the `decisions/inbox.md` conflict, but both `git merge --no-ff --no-commit origin/main` and `git merge origin/main` were refused with "This command requires approval" in an unattended run. How to proceed?
+- **Options:** A) Stop, leave the merge undone, log and report. B) Reproduce the merge with other git commands or by hand-editing main's entries into the inbox.
+- **Default taken:** A (B would get around the approval gate, and a hand copy would not be a merge commit)
+- **Severity:** CRITICAL
+- **Reversible:** yes
+- **Blast radius:** the branch still conflicts with origin/main; D-020..D-024 are not on it. Whoever runs the merge must keep them and D-080..D-084 unchanged.
+- **Branch/worktree:** brief-2.9j-20261221
+- **Status:** blocked
+
+## D-085 | story-2.9 | 2026-12-22 12:00
+- **Question:** The copied D-034 body names `D-030..D-034` as these same entries. Does "content unchanged except ids" cover that mention?
+- **Options:** A) Renumber it to `D-080..D-084` too, leaving `D-020..D-024` as written. B) Renumber only the entry headings.
+- **Default taken:** A (it refers to the renumbered entries, and the old ids would point elsewhere here)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** decisions/inbox.md only; D-084 keeps its historical `blocked` status, copied as is
+- **Branch/worktree:** brief-2.9k-20261222
+- **Status:** built-on-default
