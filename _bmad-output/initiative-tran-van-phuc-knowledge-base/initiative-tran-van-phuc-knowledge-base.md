@@ -141,3 +141,9 @@ The automated pipeline (detection, transcript fetch, summarization, repo organiz
 - 3.7 may add one new test file, `tests/test_coordinator_prompt.py`, which only reads the worker `--allowedTools` set line in `docs/orchestration/coordinator-prompt.md`. It does not edit that prompt (story 3.7 R6); adding `git rev-parse`, `git merge-base` or `git branch` (retrospective action item 6) is not authorized.
 - 3.8 may add one new advisory test/checker, `tests/test_plan_test_counts.py`, which only reads `*-plan.md` files under `_bmad-output/` and the named `tests/test_<name>.py` files. It edits no plan (the stale 3.6 plan figure, action item 4, is a separate docs change) and fails on no mismatch.
 - Both: verified on synthetic fixtures and the repository only; no network, secrets or model calls. No change to `scripts/`, existing tests, `.github/`, `scripts/scan_secrets.py`, the retrospective or `decisions/inbox.md`. No paid or real gate run, no changes to `videos/`, transcripts or V-Qfwjo28Zg artifacts or decisions, no 2.9 change, no release record, no publishing.
+
+## Scope exception extension — 2026-12-21 (stories 3.9-3.15)
+
+- Decision: 2026-12-21, the owner approved ("Approve all") a scope exception covering stories 3.9-3.15 of epic-summary-gate-reliability.
+- These stories may change `scripts/lint_decisions.py`, add tests and add an archive helper. Stories 3.11 and 3.12 only may also change `.github/workflows/`, and each still needs owner review of its workflow diff before build.
+- All other Boundaries stay in effect. `scripts/scan_secrets.py` stays untouched.
