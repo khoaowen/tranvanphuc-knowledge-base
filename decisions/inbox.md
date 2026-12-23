@@ -521,3 +521,13 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** owner-A01..owner-A04 appended to audit/V-Qfwjo28Zg/regenerated-2.9j/omissions-decided.json, accepted-omitted, 2026-12-23, source owner, rationales as saved in D-180. Each end is one second after the owner's stated last caption because decision ranges are end-exclusive: 01:20:33, 01:38:36, 02:08:14, 04:12:30. D-180 is not edited; no other entry changed; no gate run
 - **Branch/worktree:** omissions-2.9
 - **Status:** built-on-default
+
+## D-190 | gate-2.9k | 2026-12-23 22:00
+- **Question:** The owner said yes to one paid gate run 10 on regenerated-2.9k with 2.9k annotations.json and omissions-decided.json, but 2.9k holds only summary.md. The only ledger (regenerated-2.9j/annotations.json) and its 11 owner approvals are bound to the 2.9j summary SHA-256. How should run 10 proceed?
+- **Options:** A) Stop without launching; the owner supplies a 2.9k ledger with approvals bound to SHA-256 1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8. B) Run with the 2.9j ledger. C) Run without a ledger. D) Rebind the 2.9j ledger to the 2.9k hash.
+- **Default taken:** A (B is refused by the script before any model call: offline preflight gives 1 ledger error and 11 unbound approvals; C is not run 9's setup; D writes owner approvals the owner did not give)
+- **Severity:** CRITICAL
+- **Reversible:** yes
+- **Blast radius:** gate run 10 not started, no model call, nothing paid, the owner's yes is unused; no gate-run10 folder, review or verdict exists; V-Qfwjo28Zg stays blocked
+- **Branch/worktree:** gate-2.9k
+- **Status:** blocked
