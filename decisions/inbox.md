@@ -361,3 +361,43 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** this branch fails the base check until the entries are renumbered or the id rule changes
 - **Branch/worktree:** story-3.14b
 - **Status:** built-on-default
+
+## D-130 | story-2.10 | 2026-12-23 10:00
+- **Question:** Should the fix edit the 2.9j summary in place or write a new candidate?
+- **Options:** A) New folder regenerated-2.9k, 2.9j untouched. B) Edit 2.9j in place.
+- **Default taken:** A (epic 2 says preserve audit artifacts; gate run 9 evidence is bound to the 2.9j SHA-256)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** story 2.10 requirements only; no summary edited now
+- **Branch/worktree:** po-summary-fix
+- **Status:** built-on-default
+
+## D-131 | story-2.10 | 2026-12-23 10:01
+- **Question:** Where does the story go and how is it ordered against story 2.9?
+- **Options:** A) Epic 2 as entry 10, listed before entry 9, after [8], entry 9 unchanged. B) Also make 2.9 depend on it. C) Backlog.
+- **Default taken:** A (2.9 work lives in epic 2; changing 2.9 prerequisites was not asked, so which candidate 2.9 gates stays open)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** tickets.toml and one new story file
+- **Branch/worktree:** po-summary-fix
+- **Status:** built-on-default
+
+## D-132 | story-2.10 | 2026-12-23 10:02
+- **Question:** Does the bold question line above the 02:06:24 answer, which names iron-deficiency anaemia, also change?
+- **Options:** A) Leave it; fix only the answer. B) Rewrite it too.
+- **Default taken:** A (the request names the answer line; the question line does not attribute that wording to the viewer)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** one line of the future candidate
+- **Branch/worktree:** po-summary-fix
+- **Status:** built-on-default
+
+## D-133 | story-2.10 | 2026-12-23 10:03
+- **Question:** Can the story be marked refined with no human to approve it?
+- **Options:** A) refined false with refine true on the entry. B) refined true.
+- **Default taken:** A (only an approval sets refined true)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** story 2.10 shows as waiting for refinement approval
+- **Branch/worktree:** po-summary-fix
+- **Status:** built-on-default
