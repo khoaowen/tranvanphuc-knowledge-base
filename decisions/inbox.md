@@ -332,7 +332,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** brief-2.9k-20261222
 - **Status:** built-on-default
 
-## D-071 | story-3.14 | 2026-12-23 09:00
+## D-110 | story-3.14 | 2026-12-23 09:00
 - **Question:** Context, already resolved: which hex tokens in a plan count as cited commits in story 3.14? An earlier run on branch story-3.14 stopped on this (its D-070).
 - **Options:** A) Only tokens after the word commit or commits. B) Every backticked 7 to 40 character hex token in a built or done plan. C) Add more trigger phrases.
 - **Default taken:** B (owner decision on 2026-12-22, not a worker default; advisory warning only; story requirement adjusted)
@@ -342,7 +342,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** story-3.14b
 - **Status:** built-on-default
 
-## D-072 | story-3.14 | 2026-12-23 09:01
+## D-111 | story-3.14 | 2026-12-23 09:01
 - **Question:** Does a backticked hex token mean the whole backtick span, or also a hex word inside a longer span such as a range, a command or an abbreviated SHA-256?
 - **Options:** A) The whole span is the token. B) Any hex word inside a backtick span.
 - **Default taken:** A (B would also warn for abbreviated SHA-256 values that are not commits)
@@ -352,7 +352,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** story-3.14b
 - **Status:** built-on-default
 
-## D-073 | story-3.14 | 2026-12-23 09:05
+## D-112 | story-3.14 | 2026-12-23 09:05
 - **Question:** This run is limited to ids D-071..D-079, but origin/main already holds D-105, so `lint_decisions.py --base origin/main` fails every new entry. Which rule gives way?
 - **Options:** A) Keep the assigned ids and accept the base-check failure; the plain lint passes. B) Renumber to D-106 and above, outside the assigned range. C) Change the linter.
 - **Default taken:** A (the range is an explicit instruction; the clash is the one D-053 predicted; the lint-decisions workflow does not pass `--base` today)

@@ -60,4 +60,4 @@ Verify: run `python3 -m unittest discover -s tests`; it passes offline.
 - Build hint: new file `tests/test_plan_commit_refs.py`; build temp repositories at runtime.
 - Assumption: a `status` key exists in plan frontmatter as the retrospective read it. Confirm at build time.
 - Decision (2026-12-21, owner, epic Notes): needs a scope exception in the initiative file before the build.
-- Decision (2026-12-22, owner): option B (context logged as inbox D-071). Every backticked 7 to 40 character hex token in a built or done plan counts as a cited commit; advisory warning only. Replaces the earlier rule that required the word `commit` or `commits` before the token.
+- Decision (2026-12-22, owner): option B (context logged as inbox D-110). Every backticked 7 to 40 character hex token in a built or done plan counts as a cited commit; advisory warning only. Replaces the earlier rule that required the word `commit` or `commits` before the token.

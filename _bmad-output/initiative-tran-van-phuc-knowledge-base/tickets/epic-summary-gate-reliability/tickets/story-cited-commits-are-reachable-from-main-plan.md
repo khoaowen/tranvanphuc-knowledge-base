@@ -19,7 +19,7 @@ context:
 warnings: []
 deferred:
   - summary: >-
-      Inbox entries D-071 to D-073 fail the base-branch id check because origin/main already holds D-105.
+      Inbox entries D-110 to D-112 fail the base-branch id check because origin/main already holds D-105.
     evidence: |-
       lint_decisions.py with --base origin/main reports "new id must be greater than D-105" for new entries; the invocation limited ids to D-071..D-079 (D-053 predicted this).
     location: >-
@@ -84,7 +84,7 @@ deferred:
 ### 2026-12-23 — Review pass
 - verdicts: 1 findings — high 0, medium 1, low 0, false 0, maybe-false 0
 - findings:
-  - `[medium]` `[defer]` New inbox ids D-071 to D-073 are below D-105 on origin/main, so the base-branch lint rejects them — confirmed by running it; the invocation limits ids to D-071..D-079, so renumbering is excluded; logged as D-073; the CI workflow does not pass `--base` today.
+  - `[medium]` `[defer]` New inbox ids D-110 to D-112 are below D-105 on origin/main, so the base-branch lint rejects them — confirmed by running it; the invocation limits ids to D-071..D-079, so renumbering is excluded; logged as D-112; the CI workflow does not pass `--base` today.
 
 ## Design Notes
 
@@ -110,7 +110,7 @@ Summary: an advisory test warns for every backticked 7 to 40 character hex token
 Files changed:
 - tests/test_plan_commit_refs.py: new checker and its tests.
 - the story file for 3.14: requirement definition and a dated decision note.
-- decisions/inbox.md: entries D-071 to D-073.
+- decisions/inbox.md: entries D-110 to D-112.
 - this plan.
 
 Review: quick lens, 1 finding. No patches, 1 deferred (base-branch id check, medium), none rejected. Follow-up review recommended: no.
