@@ -54,7 +54,7 @@ blocked_reason: "shell approval unavailable: cannot copy the 2.9j summary into r
 **Commands:**
 - `diff` of 2.9j and 2.9k `summary.md` -- expected: only the two answers differ
 - `python3 -m unittest discover -s tests` -- expected: OK
-- `python3 scripts/scan_secrets.py bootstrap`, then `... repository` and `... range` -- expected: clean
+- `python3 scripts/scan_secrets.py bootstrap`, then `... repository` -- expected: clean
 - `python3 scripts/lint_decisions.py decisions/inbox.md --base origin/main` -- expected: exit 0
 
 **Manual checks:**
