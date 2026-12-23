@@ -16658,6 +16658,207 @@
     "[05:23:30] [âm nhạc]"
    ],
    "summarised_by_candidates": []
+  },
+  {
+   "id": "owner-B01",
+   "range": "00:15:07-00:15:08",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "repeats the point the section already makes",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-000907": "2b6fd057fe453b954ef6fdf0ca739f05f86b1cdf81ae8b8572a34c709f5dd8f1"
+    }
+   }
+  },
+  {
+   "id": "owner-B02",
+   "range": "00:38:04-00:40:17",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "analogy and repetition, the one real fact (hydroxyl is an OH group with a lone electron) is in the summary",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-002284": "65e4b22f4db708ef7b58bc5d5c669a9c31ea1387566d98b03f512dbb28951685",
+     "cap-002286": "d2ef7cde4b62fe5c95dd001ed525b870af36f450d2c5b269eb07a1abe60e071f",
+     "cap-002289": "b474948ccc65370cfc9a53e22850ffb85968fe942eba28e86a44c372a2e8b4b3",
+     "cap-002291": "973103cb9c4d9e8af34fac7d73a92e7013e68c979d3a3a18d24a17a19d1b57e3",
+     "cap-002293": "53aa6c5f5b593ff25074c162d3c53539c743f2605f0e6ee2ce383aec35d06a59",
+     "cap-002295": "73e042cdd3aebf9ff5375849150a5fc14379940232f9e3a28788494c7dcfa3d2",
+     "cap-002298": "9df09b7e072809838c843ebfd3c08d1577d29c1a15f515d00dca1955fc77d8dd",
+     "cap-002301": "5b8df2e64bb5c44b230da82b7f88e6d2d7515b00731ba065dcf478caa7419ae4",
+     "cap-002302": "adc1f72eb00e812c0fbf49b4774b218c78916460522b026c577f6bc364a60f33",
+     "cap-002305": "7e49daa84d6f2f47283e5901f7dc8cf84df0ee45d77865ea67049e64c606eecb",
+     "cap-002307": "94c2c6dd623bd5dbf4c6b6c83a8198f1700aaeaf35d764676ae77f84fd4ae7a3",
+     "cap-002310": "76a03b268db4389e2a9a331af618033d8dbfbb8f4c8fd6f9d3abaa6b3cb35f37",
+     "cap-002312": "0504d45d6ff1ead8162bfed24e168e111061c33d476dac5536ad1d4c419ec616",
+     "cap-002314": "c328210728c5efd24d66965753905b65325cab6570f32b3b35764c3f252b173d",
+     "cap-002316": "9d61e0c23532780accbd5647aa3a8e96b049655baf30916c84cea2986a2df4b2",
+     "cap-002317": "bec698e6e97854383e43e0d96ed09b3450c7589ffe04bf2b6457f9fa5fed49ff",
+     "cap-002320": "db5199415dbce65e06920654a9c4cd6e7a8235e5a8ae5a20f27ea01787e9217f",
+     "cap-002322": "ee4a3cb426abc656ae45a635037d836ae5dc88a6592473aa7ac3bb7701b710e2",
+     "cap-002324": "820a9700cf61605a24d07babfcf8cfcaa5dee4390093ed7b75115ca55417e693",
+     "cap-002324-2": "208b7a004302b7a5d50334514d93290548690056576015a5cacfab5bc3fb3c8a",
+     "cap-002327": "07c1451d1975c6979aec3a71c1bd282e44db37268a02969e2badf162d30f31bd",
+     "cap-002328": "ce57bdba25331a72e024310794657d6740357a53ede3b518c331176b24bfaf8f",
+     "cap-002329": "4c4183064224d210f4da1173d83c6356c8864c22030e0c523fc925e24a3e7a7e",
+     "cap-002332": "9737872e6cbd9713591d8063abeb308ec24fde53a7bf9c0d25d4dc12eca28bf7",
+     "cap-002334": "07950eadfd21b69a580f538ed4ca90ae65005b931d5902f73340a9756d452080",
+     "cap-002336": "313e1530f2ad9e2829dc3403cc76c5d915c412312e0adba82f95cd7a7772c7e6",
+     "cap-002338": "7d6187e6276ce301c03c748fc6646169d3c8005ce195f35115a9061fe6538b86",
+     "cap-002340": "e9f97cfdbc8ca9f937d3b8c78db35b97acc94a69ef58b431dd8e30e346fcf591",
+     "cap-002342": "ca17a6fcbf0700ecc4bebba56b63a0ef7c1875f438d849a45d1df1dd12301e29",
+     "cap-002344": "b70e4f6708b4de9f82bf34f22667f70e41f7a52fba372aa73b2f2ffe6303abda",
+     "cap-002347": "6372ca672919472747ce2d056f6b8b724fa4664715b66e4306a8c1dda7ccd5c3",
+     "cap-002351": "c8a6576c2601add6373fabc05b4ad29eceaadbf086c3e4626fe90e86f526dfd3",
+     "cap-002353": "db36c28c91af1a41e50f68ae5a647c2a4e202b394f5e53a7112dc298b0557765",
+     "cap-002354": "1990b3a402ecd0011ef87de9155732dc54803215f081e32d0bfa6f7e8c5c1e9f",
+     "cap-002356": "671f35fc52bd755a816df7ddce8db8ccc152a037ba22cd3cfd8d198933072ddf",
+     "cap-002357": "c7004b29e48f3c461e210cbfa5010b178fda88aedf159cb869454bb1b0b7bdc1",
+     "cap-002362": "9720a553eb6cdc14a29c79b6879561c64ce76e2d16d1e3f4afc6b55153ca60bd",
+     "cap-002363": "02719ebc23da39dc44b4d6763abcec397ccee899f48873df3f3bfbaf9a30b8fa",
+     "cap-002364": "1cb2c61bd7ccad50ff934631554531d73106da1e99ba3e8307e2e8370d0f8b8c",
+     "cap-002366": "f32c3aa9a31461dd5fb5fb463b555498dbd9d9dc9b8c0f16b831176ea5b35ace",
+     "cap-002369": "766ad9ce6fa8c321502ec16cf0465c9295cb6c63b65ea662af96269d930dda11",
+     "cap-002372": "6de4c9d8ea6ea134cb667bd4f1fd5445f3fe29d5d6a5eb846fd29fc0c100bb8d",
+     "cap-002374": "6d858c86a686847af86cbdbbbfb6fd81bb7470cc91d6cf4e9798966aea7a77d9",
+     "cap-002376": "77e35fba86aeb19552d939c6cd08c0cc5433fb3c26df88a58c4aa4607f5a5548",
+     "cap-002379": "960fe2637678fa0431c6a028bac31029c060a6abfceb4cef6f4456f2bb39d309",
+     "cap-002381": "6094f6d49d429c7732c0341f3845646f2341c69a9ecbb274378aef57ff55bbb4",
+     "cap-002382": "aca0b195a2ca3c11c54af83c2ca7d563f4b4a640b324fbffa5366de3f6aeca46",
+     "cap-002388": "d4d0e0ed7ca65c042e9ab1ed7998654dffd5d54b2adbea61e532eeaf587f4d21",
+     "cap-002391": "541324d46bcec045388c45626b029d98f5b3179e616317a270769e21e24ac5b2",
+     "cap-002392": "111985a075eb2dbe6b68fc1cb1a3f1aaf251ec59be6bb9b68e31a1e3e5e9f6a4",
+     "cap-002395": "7583926b92f0d5c2d5c6784e49347e3d7d62b043f4fed384f688fd6ed61cba06",
+     "cap-002397": "e6be564b29e3d6cd03899e1055a3234d4b862d5f8abe4e7e11989b8d98f7b1db",
+     "cap-002399": "8be6613676533f947a4599fdf316b48d6f4b084e30095705d111d17d854609ee",
+     "cap-002399-2": "6096de4eca68d9f7ddb330e930118e6249cfda9ae08c758593fac2788e7115d1",
+     "cap-002402": "b0fd489545e2abd1d1ecf4d678724647b51931c9f1370bcc4438b5c8a3c1eb8e",
+     "cap-002404": "d94c3f5c99a07b197bc055f41593b1f38196b29fdec70b6426411aaf475c69c6",
+     "cap-002408": "4b6b79a4b38d1c444381ca2b9913b4e8516b14dca9135fb559b3ea4bf02a5ce8",
+     "cap-002411": "32146a5f58912959f442f90d6607f2fb0d6e5182466c89b1261fb8822efafb5d",
+     "cap-002414": "7f8ab1fed5f2ccc2092a9991cfe7125a8e322a0108274c0cb44818356a4caaa3",
+     "cap-002416": "53f5f7681ea72d969298bf31908a0c690cc1304af984b66b1947a74ccbff593f"
+    }
+   }
+  },
+  {
+   "id": "owner-B03",
+   "range": "01:06:39-01:06:40",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "host interjection",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-003999": "03abcfaeac2c5ee8359d549f6ec1e58b5349332a86a1205f317de26097f55532"
+    }
+   }
+  },
+  {
+   "id": "owner-B04",
+   "range": "01:21:42-01:21:43",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "summary already gives the 2017 onset year",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-004902": "23c959660bd1ceea08325aa928088bbb516ca04878061e6c901e04ade950c40d"
+    }
+   }
+  },
+  {
+   "id": "owner-B05",
+   "range": "01:37:20-01:37:21",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "summary already renders the sentence",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-005840": "1e071ab561f37ecda998f3893522b5c61e20fb69bf50b20848c6a4ee57bdd763"
+    }
+   }
+  },
+  {
+   "id": "owner-B06",
+   "range": "01:47:16-01:47:21",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "autumn scene-setting",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-006436": "934d334c18646029e34cf9c11b63c2a78cf954103068c2a61ac38783a203874c",
+     "cap-006438": "113e01eacf7d3f054a697960167767ba3c433d5a5a96c34c2e32a85c3fcc758d",
+     "cap-006440": "9985e20f485ee4154cad6d219f281abd19b598ce605bceb90d541f294f8984a0"
+    }
+   }
+  },
+  {
+   "id": "owner-B07",
+   "range": "02:55:39-02:55:40",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "sentence break with no new fact",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-010539": "dc8bd37fb9adb72a9524d6f490468519ef6ca412c2972351424c9467e717851e"
+    }
+   }
+  },
+  {
+   "id": "owner-B08",
+   "range": "03:10:49-03:10:54",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "summary already states severe muscle loss",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-011449": "9e1f6f71f5de348d6f14fcf4e9ac187851d7166f8b34527ab5e46bfefdfb07b7",
+     "cap-011451": "62576270d6009550baba764d5f812811e1437759b13fd09d44cceeca3de0fc19",
+     "cap-011453": "259a8523cdf2b4e7f530fe3aa126bbf51717e46494a5cef78833e8169e16624e"
+    }
+   }
+  },
+  {
+   "id": "owner-B09",
+   "range": "04:08:26-04:08:31",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "summary already covers elderly people needing help from children",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-014906": "311afa23acfe31831afb3bd65d62a78ee83cb8efe4302f24a0fefc2c14384157",
+     "cap-014908": "5a75b06128c9bfdcd381a7e5ea74fce179ac9eab78b8596b8a394ca0bd5a97fa",
+     "cap-014910": "c21830c32b5111a950b45ec791e186b90b1d11a8e0551939af942210c5d6ac2b"
+    }
+   }
+  },
+  {
+   "id": "owner-B10",
+   "range": "04:44:59-04:45:12",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "the cofactor point is stated in the summary (2.9k adds it to section 04:44:28)",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-017099": "81ef4519bf3a148da1680fdb198edc5d6ecb3f9880697e5de1e7a58966776179",
+     "cap-017101": "485a04ab9a0a848fc69c0cc2b40b6f02865c8cff890f366076a1eae1e49dc531",
+     "cap-017103": "86d0ec1de6182338706eb7ef1237ae1f6d434317b9621ad6c697805158648f7a",
+     "cap-017106": "b7dd5317b1e30d44989dcde15777b593c5306cf9563516ecf8a034459bb6b3ed",
+     "cap-017107": "6ee1927e0f0dbdb683fcc43e86049c7799c181e7d1953a242cd617572c969e5b",
+     "cap-017109": "8ea11c4b5c3203dd88fb874f188e4145c7db8f86f06e5d3b146b8aabc364544f",
+     "cap-017111": "86ca104f719ae208cbeff5348bd737206473edf079dc377d8aeaefbf4520a6f8"
+    }
+   }
   }
  ]
 }

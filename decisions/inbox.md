@@ -491,3 +491,23 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** resolves D-170; 2.9k candidate created, only lines 323 and 721 differ from 2.9j; new SHA-256 1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8; reviews bound to 2.9j are void for it; no independent review run; V-Qfwjo28Zg stays blocked
 - **Branch/worktree:** story-2.10
 - **Status:** built-on-default
+
+## D-180 | omissions-2.9 | 2026-12-23 21:00
+- **Question:** The owner gave model-omission decisions A1 01:20:23-01:20:32, A2 01:38:03-01:38:35, A3 02:08:05-02:08:13 and A4 04:12:21-04:12:29 (all accepted-omitted, 2026-12-23, source owner). Each lies inside an existing caption-gap entry (draft-016, draft-020, draft-025, draft-049), and the instruction says an overlapping range must not be forced. Should they be added?
+- **Options:** A) Hold A1-A4 and add only B1-B10. B) Add A1-A4 as `kind: model-omission` entries; docs/review-summaries.md says caption and model-omission entries are separate, a passage that is both needs both, and they raise no conflict.
+- **Default taken:** A (the instruction is explicit; the rationales are kept below)
+- **Severity:** CRITICAL
+- **Reversible:** yes
+- **Blast radius:** the four model omissions stay undecided in the decisions file. Rationales: A1 one viewer's self-reported outcome inside a letter, the doctor makes no claim, publishing it would put a health outcome on a page that carries no medical advice; A2 the doctor's own childhood nutrient list, the summary stays self-contained without it; A3 the carotene premise is stated correctly in the 2.9k candidate summary, the remaining detail is not needed; A4 the doctor gives no mechanism (very complicated), adding it would state a clinical mechanism he did not explain. Check the ends when adding them: decision ranges are end-exclusive, so an omission whose last caption is at the stated end second needs an end one second later
+- **Branch/worktree:** omissions-2.9
+- **Status:** blocked
+
+## D-181 | omissions-2.9 | 2026-12-23 21:01
+- **Question:** The instruction names videos/<V-Qfwjo28Zg dir>/omissions-decided.json, but no such file exists; the one holding 63 entries is in the audit folder regenerated-2.9j. Which file gets the new entries?
+- **Options:** A) Append to audit/V-Qfwjo28Zg/regenerated-2.9j/omissions-decided.json. B) Create a file under videos/.
+- **Default taken:** A (it holds the 63 entries the instruction says to keep; nothing under videos/ changes)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** B1-B10 appended as owner-B01..owner-B10 under the owner's one-task override of the AGENTS.md owner-decision rule; caption entries bind caption hashes, not a summary, so they also hold for 2.9k; no gate run, no status change
+- **Branch/worktree:** omissions-2.9
+- **Status:** built-on-default
