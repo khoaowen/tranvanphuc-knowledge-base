@@ -696,6 +696,24 @@ class SecretsTest(Harness):
             self.assertNotIn(forbidden, text)
         self.assertNotRegex(text, r"(?m)^\s*[\w-]+:\s*write\s*$")
         self.assertRegex(text, r"(?m)^permissions:\n  contents: read\n")
+        self.assertEqual(text.count("permissions:"), 1)  # no job widens it
+
+    def test_lint_decisions_workflow_passes_the_pr_base_with_full_history(self):
+        text = (REPO_ROOT / ".github/workflows/lint-decisions.yml").read_text(encoding="utf-8")
+        self.assertRegex(text, r"(?m)^  pull_request:$")
+        steps = [s for s in re.split(r"(?m)^      - ", text.split("    steps:\n")[1]) if s.strip()]
+        checkout = [s for s in steps if "actions/checkout@" in s]
+        self.assertEqual(len(checkout), 1)
+        self.assertRegex(checkout[0], r"(?m)^          fetch-depth: 0$")
+        self.assertRegex(checkout[0], r"(?m)^          persist-credentials: false$")
+        # The PR step is the only one with a base; the plain lint covers the other events.
+        lint = [s for s in steps if "scripts/lint_decisions.py" in s]
+        self.assertEqual(len(lint), 2)
+        self.assertRegex(lint[0], r'(?m)^        run: python scripts/lint_decisions\.py '
+                                  r'--base "origin/\$GITHUB_BASE_REF"$')
+        self.assertRegex(lint[0], r"(?m)^        if: \$\{\{ github\.event_name == 'pull_request' \}\}$")
+        self.assertNotIn("--base", lint[1])
+        self.assertIn("github.event_name != 'pull_request'", lint[1])
 
     def test_codeql_workflow_has_no_key_no_claude_and_least_privilege(self):
         text = "\n".join(l for l in (REPO_ROOT / ".github/workflows/codeql.yml").read_text(encoding="utf-8")
