@@ -402,7 +402,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** po-summary-fix
 - **Status:** built-on-default
 
-## D-120 | story-3.11 | 2026-12-23 12:55
+## D-140 | story-3.11 | 2026-12-23 12:55
 - **Question:** The run says to touch only the lint-decisions workflow and its posture test, but the build workflow needs a plan file and the run needs this inbox. Which files may the commit hold?
 - **Options:** A) The two named files, plus the story's plan file and these inbox entries. B) The two named files and the inbox, with no plan file. C) The two named files only.
 - **Default taken:** A (the limit is read as the code scope; stories 3.10, 3.14 and 3.15 committed their plan the same way, and the ticket tree reads the story's state from it)
@@ -412,7 +412,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** story-3.11
 - **Status:** built-on-default
 
-## D-121 | story-3.11 | 2026-12-23 12:56
+## D-141 | story-3.11 | 2026-12-23 12:56
 - **Question:** Which base does CI pass to `--base`, and how much history does the checkout fetch?
 - **Options:** A) `origin/$GITHUB_BASE_REF` with `fetch-depth: 0`. B) `github.event.pull_request.base.sha`. C) `HEAD^1` with `fetch-depth: 2`.
 - **Default taken:** A (R1 says the PR base ref; the runner sets the variable, so no expression is pasted into the shell; depth 0 fetches the base branch and is what secret-scan.yml uses; the owner confirms the depth in review)
@@ -422,7 +422,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** story-3.11
 - **Status:** built-on-default
 
-## D-122 | story-3.11 | 2026-12-23 12:57
+## D-142 | story-3.11 | 2026-12-23 12:57
 - **Question:** The lint step also runs on push and manual runs, which have no PR base, and it is skipped when the inbox file is missing. How is the base mode added?
 - **Options:** A) A separate pull-request step with `--base` and no file check, and the plain step kept for the other events. B) One step with a shell condition. C) Drop the push and manual triggers.
 - **Default taken:** A (no shell logic in the workflow; a PR that deletes the inbox now fails instead of skipping the lint; C narrows the existing gate)

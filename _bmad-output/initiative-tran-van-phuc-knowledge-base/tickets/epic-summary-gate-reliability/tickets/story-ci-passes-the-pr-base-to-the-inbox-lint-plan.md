@@ -45,7 +45,7 @@ deferred:
 - The owner approved the workflow change for build on 2026-12-23, as stated in the run instruction. Owner review before merge is still required.
 - `.github/workflows/lint-decisions.yml`: full-history checkout, a pull-request step with `--base "origin/$GITHUB_BASE_REF"`, the plain step kept for other events, and the base-mode tests in the test step and path filters (the 3.10 note on the story).
 - `tests/test_weekly_sync.py`: the existing posture test also asserts one permissions block; a new test asserts the base ref, the event conditions and the checkout depth.
-- `decisions/inbox.md`: D-120 (files in the commit), D-121 (base ref and depth), D-122 (separate steps, no file check on pull requests).
+- `decisions/inbox.md`: D-140 (files in the commit), D-141 (base ref and depth), D-142 (separate steps, no file check on pull requests).
 
 ## Plan Change Log
 
@@ -55,7 +55,7 @@ deferred:
 - verdicts: 3 findings — high 0, medium 1, low 1, false 1, maybe-false 0
 - findings:
   - `[false]` `[reject]` The pre-build owner approval has no direct record in the repository — the build did not start without approval: the run instruction states that the owner approved the workflow change for build on 2026-12-23, and the Implementation Notes record that. The workflow may not edit the ticket; the owner can add a dated note there.
-  - `[low]` `[reject]` The story's R5 check expects two files in `git diff --stat`, and the commit holds four — R5 itself holds (no other workflow, `scripts/scan_secrets.py` unchanged); the extra files are this plan and the inbox entries the run requires, disclosed in D-120.
+  - `[low]` `[reject]` The story's R5 check expects two files in `git diff --stat`, and the commit holds four — R5 itself holds (no other workflow, `scripts/scan_secrets.py` unchanged); the extra files are this plan and the inbox entries the run requires, disclosed in D-140.
   - `[medium]` `[defer]` The coordinator prompt tells workers to lint without `--base`, so a clean local lint can still fail in CI — confirmed at `docs/orchestration/coordinator-prompt.md:31`; it is an agent-instruction file outside this story.
 
 ## Verification
@@ -77,10 +77,10 @@ Status: built
 **Files changed:**
 - `.github/workflows/lint-decisions.yml` -- checkout depth, the pull-request lint step, the base-mode tests in the test step and path filters.
 - `tests/test_weekly_sync.py` -- posture test extended, and a new test for the base ref and history depth.
-- `decisions/inbox.md` -- added D-120 to D-122; no existing entry changed.
+- `decisions/inbox.md` -- added D-140 to D-142; no existing entry changed.
 - this plan.
 
-**Review (quick, 3 findings):** patched none; deferred 1 medium (coordinator prompt lints without `--base`). Rejected 2: the approval record (false: the run instruction states it) and the four-file diff (low: disclosed in D-120).
+**Review (quick, 3 findings):** patched none; deferred 1 medium (coordinator prompt lints without `--base`). Rejected 2: the approval record (false: the run instruction states it) and the four-file diff (low: disclosed in D-140).
 
 **Follow-up review recommended:** false (no patches).
 
@@ -93,4 +93,4 @@ Status: built
 
 **Residual risks:**
 - The workflow has not run on GitHub. The owner's throwaway-branch check is still to do.
-- A branch whose new ids are lower than the base's highest, or that is behind its base, now fails this check on a pull request (D-053, D-121).
+- A branch whose new ids are lower than the base's highest, or that is behind its base, now fails this check on a pull request (D-053, D-141).
