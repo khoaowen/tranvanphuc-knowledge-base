@@ -1,0 +1,1273 @@
+{
+ "te_bao": [
+  {
+   "name": "body_front",
+   "file": "te_bao/body_front.png",
+   "size": [
+    670,
+    636
+   ],
+   "pivot_px": [
+    335,
+    318
+   ],
+   "source_bbox": [
+    446,
+    132,
+    1116,
+    768
+   ],
+   "role": "reference_only (face baked in); rig with *_blank + expr_* overlays"
+  },
+  {
+   "name": "body_3q",
+   "file": "te_bao/body_3q.png",
+   "size": [
+    613,
+    640
+   ],
+   "pivot_px": [
+    306,
+    320
+   ],
+   "source_bbox": [
+    1235,
+    130,
+    1848,
+    770
+   ],
+   "role": "reference_only (face baked in); rig with *_blank + expr_* overlays"
+  },
+  {
+   "name": "head",
+   "file": "te_bao/head.png",
+   "size": [
+    442,
+    414
+   ],
+   "pivot_px": [
+    221,
+    393
+   ],
+   "source_bbox": [
+    561,
+    820,
+    1003,
+    1234
+   ],
+   "role": "reference_only (would double features on the pose bodies)"
+  },
+  {
+   "name": "arm_l",
+   "file": "te_bao/arm_l.png",
+   "size": [
+    134,
+    195
+   ],
+   "pivot_px": [
+    67,
+    23
+   ],
+   "source_bbox": [
+    1348,
+    849,
+    1482,
+    1044
+   ],
+   "role": "reference_only (would double features on the pose bodies)"
+  },
+  {
+   "name": "arm_r",
+   "file": "te_bao/arm_r.png",
+   "size": [
+    134,
+    193
+   ],
+   "pivot_px": [
+    67,
+    23
+   ],
+   "source_bbox": [
+    1592,
+    849,
+    1726,
+    1042
+   ],
+   "role": "reference_only (would double features on the pose bodies)"
+  },
+  {
+   "name": "leg_l",
+   "file": "te_bao/leg_l.png",
+   "size": [
+    117,
+    125
+   ],
+   "pivot_px": [
+    58,
+    12
+   ],
+   "source_bbox": [
+    1400,
+    1075,
+    1517,
+    1200
+   ],
+   "role": "reference_only (would double features on the pose bodies)"
+  },
+  {
+   "name": "leg_r",
+   "file": "te_bao/leg_r.png",
+   "size": [
+    117,
+    125
+   ],
+   "pivot_px": [
+    58,
+    12
+   ],
+   "source_bbox": [
+    1559,
+    1075,
+    1676,
+    1200
+   ],
+   "role": "reference_only (would double features on the pose bodies)"
+  },
+  {
+   "name": "face_calm",
+   "file": "te_bao/face_calm.png",
+   "size": [
+    373,
+    343
+   ],
+   "pivot_px": [
+    186,
+    172
+   ],
+   "source_bbox": [
+    527,
+    1286,
+    900,
+    1629
+   ],
+   "role": "reference_only (would double features on the pose bodies)"
+  },
+  {
+   "name": "face_stressed",
+   "file": "te_bao/face_stressed.png",
+   "size": [
+    374,
+    343
+   ],
+   "pivot_px": [
+    187,
+    172
+   ],
+   "source_bbox": [
+    966,
+    1286,
+    1340,
+    1629
+   ],
+   "role": "reference_only (would double features on the pose bodies)"
+  },
+  {
+   "name": "face_relieved",
+   "file": "te_bao/face_relieved.png",
+   "size": [
+    374,
+    343
+   ],
+   "pivot_px": [
+    187,
+    172
+   ],
+   "source_bbox": [
+    1406,
+    1286,
+    1780,
+    1629
+   ],
+   "role": "reference_only (would double features on the pose bodies)"
+  },
+  {
+   "name": "body_front_blank",
+   "file": "te_bao/body_front_blank.png",
+   "size": [
+    670,
+    636
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "body_3q_blank",
+   "file": "te_bao/body_3q_blank.png",
+   "size": [
+    613,
+    640
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "expr_calm",
+   "file": "te_bao/expr_calm.png",
+   "size": [
+    279,
+    196
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "expr_stressed",
+   "file": "te_bao/expr_stressed.png",
+   "size": [
+    294,
+    201
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "expr_relieved",
+   "file": "te_bao/expr_relieved.png",
+   "size": [
+    284,
+    192
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "arm_hang_l",
+   "file": "te_bao/arm_hang_l.png",
+   "size": [
+    269,
+    432
+   ],
+   "px_scale": 2,
+   "pivot_px": [
+    213,
+    102
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "arm_raised_l",
+   "file": "te_bao/arm_raised_l.png",
+   "size": [
+    336,
+    382
+   ],
+   "px_scale": 2,
+   "pivot_px": [
+    274,
+    279
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "arm_side_l",
+   "file": "te_bao/arm_side_l.png",
+   "size": [
+    396,
+    292
+   ],
+   "px_scale": 2,
+   "pivot_px": [
+    328,
+    106
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "arm_hang_r",
+   "file": "te_bao/arm_hang_r.png",
+   "size": [
+    270,
+    427
+   ],
+   "px_scale": 2,
+   "pivot_px": [
+    62,
+    110
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "arm_raised_r",
+   "file": "te_bao/arm_raised_r.png",
+   "size": [
+    337,
+    383
+   ],
+   "px_scale": 2,
+   "pivot_px": [
+    73,
+    285
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "arm_side_r",
+   "file": "te_bao/arm_side_r.png",
+   "size": [
+    396,
+    293
+   ],
+   "px_scale": 2,
+   "pivot_px": [
+    70,
+    123
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "body_front_noarms",
+   "file": "te_bao/body_front_noarms.png",
+   "size": [
+    670,
+    636
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "expr_stressed_hq",
+   "file": "te_bao/expr_stressed_hq.png",
+   "size": [
+    803,
+    442
+   ],
+   "px_scale": 3,
+   "role": "rig part"
+  }
+ ],
+ "goc_tu_do": [
+  {
+   "name": "pose_scheming",
+   "file": "goc_tu_do/pose_scheming.png",
+   "size": [
+    640,
+    580
+   ],
+   "pivot_px": [
+    320,
+    290
+   ],
+   "source_bbox": [
+    174,
+    91,
+    814,
+    671
+   ]
+  },
+  {
+   "name": "spark_a",
+   "file": "goc_tu_do/spark_a.png",
+   "size": [
+    109,
+    227
+   ],
+   "pivot_px": [
+    54,
+    114
+   ],
+   "source_bbox": [
+    705,
+    148,
+    814,
+    375
+   ]
+  },
+  {
+   "name": "pose_3q",
+   "file": "goc_tu_do/pose_3q.png",
+   "size": [
+    595,
+    588
+   ],
+   "pivot_px": [
+    298,
+    294
+   ],
+   "source_bbox": [
+    885,
+    85,
+    1480,
+    673
+   ]
+  },
+  {
+   "name": "pose_plain",
+   "file": "goc_tu_do/pose_plain.png",
+   "size": [
+    597,
+    494
+   ],
+   "pivot_px": [
+    298,
+    247
+   ],
+   "source_bbox": [
+    1552,
+    133,
+    2149,
+    627
+   ]
+  },
+  {
+   "name": "pose_hands_together",
+   "file": "goc_tu_do/pose_hands_together.png",
+   "size": [
+    592,
+    572
+   ],
+   "pivot_px": [
+    296,
+    286
+   ],
+   "source_bbox": [
+    178,
+    726,
+    770,
+    1298
+   ]
+  },
+  {
+   "name": "pose_attack",
+   "file": "goc_tu_do/pose_attack.png",
+   "size": [
+    655,
+    583
+   ],
+   "pivot_px": [
+    328,
+    292
+   ],
+   "source_bbox": [
+    828,
+    718,
+    1483,
+    1301
+   ]
+  },
+  {
+   "name": "pose_defeated",
+   "file": "goc_tu_do/pose_defeated.png",
+   "size": [
+    509,
+    527
+   ],
+   "pivot_px": [
+    254,
+    264
+   ],
+   "source_bbox": [
+    1576,
+    782,
+    2085,
+    1309
+   ]
+  },
+  {
+   "name": "spike_a",
+   "file": "goc_tu_do/spike_a.png",
+   "size": [
+    90,
+    240
+   ],
+   "pivot_px": [
+    45,
+    120
+   ],
+   "source_bbox": [
+    394,
+    1386,
+    484,
+    1626
+   ],
+   "role": "fx_or_reference_only"
+  },
+  {
+   "name": "spike_layered",
+   "file": "goc_tu_do/spike_layered.png",
+   "size": [
+    137,
+    313
+   ],
+   "pivot_px": [
+    68,
+    156
+   ],
+   "source_bbox": [
+    504,
+    1330,
+    641,
+    1643
+   ],
+   "role": "fx_or_reference_only"
+  },
+  {
+   "name": "star_small",
+   "file": "goc_tu_do/star_small.png",
+   "size": [
+    150,
+    201
+   ],
+   "pivot_px": [
+    75,
+    100
+   ],
+   "source_bbox": [
+    674,
+    1446,
+    824,
+    1647
+   ],
+   "role": "fx_or_reference_only"
+  },
+  {
+   "name": "spike_b",
+   "file": "goc_tu_do/spike_b.png",
+   "size": [
+    182,
+    177
+   ],
+   "pivot_px": [
+    91,
+    88
+   ],
+   "source_bbox": [
+    786,
+    1353,
+    968,
+    1530
+   ],
+   "role": "fx_or_reference_only"
+  },
+  {
+   "name": "arm_a",
+   "file": "goc_tu_do/arm_a.png",
+   "size": [
+    209,
+    220
+   ],
+   "pivot_px": [
+    104,
+    26
+   ],
+   "source_bbox": [
+    1177,
+    1424,
+    1386,
+    1644
+   ],
+   "role": "fx_or_reference_only | also the open claw of the snatch rig (rigs.json goc_tu_do.arm, pivot [31,24])"
+  },
+  {
+   "name": "arm_b",
+   "file": "goc_tu_do/arm_b.png",
+   "size": [
+    194,
+    154
+   ],
+   "pivot_px": [
+    97,
+    18
+   ],
+   "source_bbox": [
+    1261,
+    1382,
+    1455,
+    1536
+   ],
+   "role": "fx_or_reference_only"
+  },
+  {
+   "name": "arm_c",
+   "file": "goc_tu_do/arm_c.png",
+   "size": [
+    139,
+    263
+   ],
+   "pivot_px": [
+    70,
+    32
+   ],
+   "source_bbox": [
+    1423,
+    1372,
+    1562,
+    1635
+   ],
+   "role": "fx_or_reference_only"
+  },
+  {
+   "name": "spark_b",
+   "file": "goc_tu_do/spark_b.png",
+   "size": [
+    138,
+    224
+   ],
+   "pivot_px": [
+    69,
+    112
+   ],
+   "source_bbox": [
+    1870,
+    1372,
+    2008,
+    1596
+   ]
+  },
+  {
+   "name": "spike_c",
+   "file": "goc_tu_do/spike_c.png",
+   "size": [
+    204,
+    100
+   ],
+   "pivot_px": [
+    102,
+    50
+   ],
+   "source_bbox": [
+    945,
+    1510,
+    1149,
+    1610
+   ],
+   "role": "fx_or_reference_only"
+  },
+  {
+   "name": "mouth_grin",
+   "file": "goc_tu_do/mouth_grin.png",
+   "size": [
+    205,
+    94
+   ],
+   "pivot_px": [
+    102,
+    47
+   ],
+   "source_bbox": [
+    1616,
+    1495,
+    1821,
+    1589
+   ],
+   "role": "fx_or_reference_only"
+  },
+  {
+   "name": "arm_a_closed",
+   "file": "goc_tu_do/arm_a_closed.png",
+   "size": [
+    260,
+    260
+   ],
+   "pivot_px": [
+    31,
+    24
+   ],
+   "source_bbox": null,
+   "role": "rig part: closed/clenched claw variant of arm_a for the snatch gesture; derived by tools/make_closed_claw.py from goc_tu_do/arm_a.png (same canvas origin and shoulder pivot); look follows assets/master/goc_tu_do_sheet.jpeg"
+  },
+  {
+   "name": "claw_open",
+   "file": "goc_tu_do/claw_open.png",
+   "size": [
+    450,
+    435
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "pivot_px": [
+    43,
+    300
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "claw_fist_e",
+   "file": "goc_tu_do/claw_fist_e.png",
+   "size": [
+    402,
+    461
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "pivot_px": [
+    41,
+    305
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "claw_fist",
+   "file": "goc_tu_do/claw_fist.png",
+   "size": [
+    384,
+    425
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "pivot_px": [
+    41,
+    264
+   ],
+   "role": "rig part"
+  },
+  {
+   "name": "claw_hang",
+   "file": "goc_tu_do/claw_hang.png",
+   "size": [
+    255,
+    580
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "pivot_px": [
+    46,
+    48
+   ],
+   "role": "rig part"
+  }
+ ],
+ "glutathion": [
+  {
+   "name": "pose_front",
+   "file": "glutathion/pose_front.png",
+   "size": [
+    630,
+    560
+   ],
+   "pivot_px": [
+    315,
+    280
+   ],
+   "source_bbox": [
+    142,
+    160,
+    772,
+    720
+   ]
+  },
+  {
+   "name": "pose_3q",
+   "file": "glutathion/pose_3q.png",
+   "size": [
+    635,
+    564
+   ],
+   "pivot_px": [
+    318,
+    282
+   ],
+   "source_bbox": [
+    819,
+    160,
+    1454,
+    724
+   ]
+  },
+  {
+   "name": "pose_shield",
+   "file": "glutathion/pose_shield.png",
+   "size": [
+    636,
+    537
+   ],
+   "pivot_px": [
+    318,
+    268
+   ],
+   "source_bbox": [
+    1505,
+    182,
+    2141,
+    719
+   ]
+  },
+  {
+   "name": "helmet_empty",
+   "file": "glutathion/helmet_empty.png",
+   "size": [
+    342,
+    276
+   ],
+   "pivot_px": [
+    171,
+    138
+   ],
+   "source_bbox": [
+    315,
+    813,
+    657,
+    1089
+   ]
+  },
+  {
+   "name": "head_determined",
+   "file": "glutathion/head_determined.png",
+   "size": [
+    342,
+    292
+   ],
+   "pivot_px": [
+    171,
+    277
+   ],
+   "source_bbox": [
+    880,
+    810,
+    1222,
+    1102
+   ]
+  },
+  {
+   "name": "head_strained",
+   "file": "glutathion/head_strained.png",
+   "size": [
+    341,
+    291
+   ],
+   "pivot_px": [
+    170,
+    276
+   ],
+   "source_bbox": [
+    1290,
+    810,
+    1631,
+    1101
+   ]
+  },
+  {
+   "name": "head_triumphant",
+   "file": "glutathion/head_triumphant.png",
+   "size": [
+    341,
+    292
+   ],
+   "pivot_px": [
+    170,
+    277
+   ],
+   "source_bbox": [
+    1699,
+    810,
+    2040,
+    1102
+   ]
+  },
+  {
+   "name": "torso_blank",
+   "file": "glutathion/torso_blank.png",
+   "size": [
+    343,
+    349
+   ],
+   "pivot_px": [
+    172,
+    174
+   ],
+   "source_bbox": [
+    1695,
+    1190,
+    2038,
+    1539
+   ]
+  },
+  {
+   "name": "cape",
+   "file": "glutathion/cape.png",
+   "size": [
+    480,
+    343
+   ],
+   "pivot_px": [
+    240,
+    172
+   ],
+   "source_bbox": [
+    176,
+    1216,
+    656,
+    1559
+   ]
+  },
+  {
+   "name": "shield",
+   "file": "glutathion/shield.png",
+   "size": [
+    309,
+    309
+   ],
+   "pivot_px": [
+    154,
+    154
+   ],
+   "source_bbox": [
+    725,
+    1223,
+    1034,
+    1532
+   ]
+  },
+  {
+   "name": "arm_a",
+   "file": "glutathion/arm_a.png",
+   "size": [
+    167,
+    228
+   ],
+   "pivot_px": [
+    84,
+    27
+   ],
+   "source_bbox": [
+    1096,
+    1197,
+    1263,
+    1425
+   ]
+  },
+  {
+   "name": "leg_a",
+   "file": "glutathion/leg_a.png",
+   "size": [
+    139,
+    219
+   ],
+   "pivot_px": [
+    70,
+    22
+   ],
+   "source_bbox": [
+    1204,
+    1376,
+    1343,
+    1595
+   ]
+  },
+  {
+   "name": "leg_b",
+   "file": "glutathion/leg_b.png",
+   "size": [
+    139,
+    219
+   ],
+   "pivot_px": [
+    70,
+    22
+   ],
+   "source_bbox": [
+    1400,
+    1376,
+    1539,
+    1595
+   ]
+  },
+  {
+   "name": "arm_b",
+   "file": "glutathion/arm_b.png",
+   "size": [
+    168,
+    229
+   ],
+   "pivot_px": [
+    84,
+    27
+   ],
+   "source_bbox": [
+    1470,
+    1196,
+    1638,
+    1425
+   ]
+  },
+  {
+   "name": "arm_far_r4",
+   "file": "glutathion/arm_far_r4.png",
+   "size": [
+    357,
+    532
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "pivot_px": [
+    257,
+    72
+   ],
+   "role": "superseded by arm_far_r9"
+  },
+  {
+   "name": "arm_near_r4",
+   "file": "glutathion/arm_near_r4.png",
+   "size": [
+    369,
+    527
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "pivot_px": [
+    84,
+    82
+   ],
+   "role": "superseded by arm_near_r9"
+  },
+  {
+   "name": "arm_straight_l",
+   "file": "glutathion/arm_straight_l.png",
+   "size": [
+    214,
+    482
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "role": "spare, not rigged"
+  },
+  {
+   "name": "arm_straight_r",
+   "file": "glutathion/arm_straight_r.png",
+   "size": [
+    205,
+    481
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "role": "spare, not rigged"
+  },
+  {
+   "name": "hand_rim_front",
+   "file": "glutathion/hand_rim_front.png",
+   "size": [
+    218,
+    261
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "role": "spare, not rigged"
+  },
+  {
+   "name": "hand_rim_side",
+   "file": "glutathion/hand_rim_side.png",
+   "size": [
+    193,
+    268
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "role": "spare, not rigged"
+  },
+  {
+   "name": "hand_open_l",
+   "file": "glutathion/hand_open_l.png",
+   "size": [
+    214,
+    264
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "role": "spare, not rigged"
+  },
+  {
+   "name": "hand_fist",
+   "file": "glutathion/hand_fist.png",
+   "size": [
+    187,
+    239
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "role": "spare, not rigged"
+  },
+  {
+   "name": "hand_open_r",
+   "file": "glutathion/hand_open_r.png",
+   "size": [
+    224,
+    277
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "role": "spare, not rigged"
+  },
+  {
+   "name": "hand_point",
+   "file": "glutathion/hand_point.png",
+   "size": [
+    233,
+    242
+   ],
+   "px_scale": 2,
+   "source": "raw/parts (round 4 art)",
+   "role": "spare, not rigged"
+  },
+  {
+   "name": "arm_far_r9",
+   "file": "glutathion/arm_far_r9.png",
+   "size": [
+    357,
+    513
+   ],
+   "px_scale": 2,
+   "pivot_px": [
+    257,
+    72
+   ],
+   "role": "rig part",
+   "source": "raw/parts (round 4 arm) + assets/master/glutathion_sheet.jpeg (fist)"
+  },
+  {
+   "name": "arm_near_r9",
+   "file": "glutathion/arm_near_r9.png",
+   "size": [
+    316,
+    520
+   ],
+   "px_scale": 2,
+   "pivot_px": [
+    84,
+    82
+   ],
+   "role": "rig part",
+   "source": "raw/parts (round 4 arm) + assets/master/glutathion_sheet.jpeg (fist)"
+  }
+ ],
+ "chorus": [
+  {
+   "name": "stand",
+   "file": "chorus/stand.png",
+   "size": [
+    494,
+    471
+   ],
+   "pivot_px": [
+    247,
+    236
+   ],
+   "source_bbox": [
+    248,
+    316,
+    742,
+    787
+   ]
+  },
+  {
+   "name": "cheer",
+   "file": "chorus/cheer.png",
+   "size": [
+    565,
+    472
+   ],
+   "pivot_px": [
+    282,
+    236
+   ],
+   "source_bbox": [
+    870,
+    316,
+    1435,
+    788
+   ]
+  },
+  {
+   "name": "march",
+   "file": "chorus/march.png",
+   "size": [
+    565,
+    475
+   ],
+   "pivot_px": [
+    282,
+    238
+   ],
+   "source_bbox": [
+    1537,
+    315,
+    2102,
+    790
+   ]
+  },
+  {
+   "name": "shield",
+   "file": "chorus/shield.png",
+   "size": [
+    572,
+    471
+   ],
+   "pivot_px": [
+    286,
+    236
+   ],
+   "source_bbox": [
+    193,
+    1000,
+    765,
+    1471
+   ]
+  },
+  {
+   "name": "jump",
+   "file": "chorus/jump.png",
+   "size": [
+    601,
+    481
+   ],
+   "pivot_px": [
+    300,
+    240
+   ],
+   "source_bbox": [
+    855,
+    921,
+    1456,
+    1402
+   ]
+  },
+  {
+   "name": "wave",
+   "file": "chorus/wave.png",
+   "size": [
+    527,
+    475
+   ],
+   "pivot_px": [
+    264,
+    238
+   ],
+   "source_bbox": [
+    1551,
+    995,
+    2078,
+    1470
+   ]
+  }
+ ],
+ "_notes": "Pivots are rough defaults; refine in rig preview. Te Bao body_* has face baked in (no headless body); head+face_* discs are for an overlay head.",
+ "te_bao_rig": {
+  "type": "pose-swap body with blank face + expression overlay",
+  "placement": "assets/puppets/te_bao/_expr_placement.json (scale and eye midpoint per body)",
+  "limbs": "painted on body; animate by body squash/bob/tilt only"
+ },
+ "goc_tu_do_rig": {
+  "type": "whole-pose swap (scheming/3q/plain/hands_together/attack/defeated) + independent spark; no detached head/limbs",
+  "reference_only": [
+   "arm_a",
+   "arm_b",
+   "arm_c",
+   "mouth_grin",
+   "spike_a",
+   "spike_b",
+   "spike_c",
+   "spike_layered",
+   "star_small"
+  ],
+  "note": "spikes/arms/mouth are for shatter/debris FX or reference; do not layer on poses (would double features) EXCEPTION (step 1 fix): arm_a / arm_a_closed are rigged as the shoulder claw arm on arm-less bodies (pose_plain); see rigs.json goc_tu_do.arm."
+ },
+ "glutathion_rig": {
+  "type": "articulated: torso_blank + head_* (on helmet_empty? use head_*) + cape + shield + arm_a/b + leg_a/b; whole poses for stunts",
+  "note": "arm_a/arm_b and leg_a/leg_b sides to be fixed in rig preview"
+ },
+ "chorus_rig": {
+  "type": "whole-sprite swap; extras only"
+ }
+}

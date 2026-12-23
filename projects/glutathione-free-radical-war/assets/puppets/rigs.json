@@ -1,0 +1,399 @@
+{
+ "_schema": "cutout-rig v1: single-hinge paper-cutout limbs (rotate about pivot). Coordinates are part-local pixels at unit scale; world origin = feet centre on floor, y down. Not the IK schema of rigs.js drawArticulatedRig (that expects two-bone thigh/shin kits; these paper limbs are one piece).",
+ "glutathion": {
+  "scale_default": 0.7,
+  "z_order": [
+   "cape",
+   "leg_far",
+   "leg_near",
+   "arm_far",
+   "arm_near",
+   "torso",
+   "emblem",
+   "head",
+   "shield"
+  ],
+  "torso": {
+   "file": "glutathion/torso_blank.png",
+   "origin": [
+    -172,
+    -442
+   ],
+   "sockets": {
+    "neck": [
+     172,
+     135
+    ],
+    "shoulder_l": [
+     40,
+     165
+    ],
+    "shoulder_r": [
+     303,
+     165
+    ],
+    "hip_l": [
+     105,
+     280
+    ],
+    "hip_r": [
+     240,
+     280
+    ],
+    "cape": [
+     172,
+     40
+    ],
+    "emblem": [
+     172,
+     205
+    ]
+   }
+  },
+  "emblem": {
+   "file": "glutathion/emblem.png",
+   "centre_on": "emblem"
+  },
+  "head": {
+   "files": {
+    "determined": "glutathion/head_determined.png",
+    "strained": "glutathion/head_strained.png",
+    "triumphant": "glutathion/head_triumphant.png"
+   },
+   "pivot": [
+    171,
+    265
+   ],
+   "socket": "neck",
+   "range_deg": [
+    -14,
+    14
+   ]
+  },
+  "arm_far": {
+   "file": "glutathion/arm_far_r9.png",
+   "px_scale": 2,
+   "pivot": [
+    128.4,
+    36.1
+   ],
+   "hand": [
+    70.0,
+    227.5
+   ],
+   "socket": "shoulder_l",
+   "rest_deg": 0,
+   "range_deg": [
+    -10,
+    100
+   ],
+   "note": "r4 arm, fist from the master sheet (back of hand, thumb on the body side)"
+  },
+  "arm_near": {
+   "file": "glutathion/arm_near_r9.png",
+   "px_scale": 2,
+   "pivot": [
+    42.0,
+    40.8
+   ],
+   "hand": [
+    120.8,
+    230.0
+   ],
+   "socket": "shoulder_r",
+   "rest_deg": 0,
+   "range_deg": [
+    -95,
+    0
+   ],
+   "note": "r4 arm, fist from the master sheet. Grip is hidden: the shield is drawn over the near arm and fist, the cuff leads into its back. cuff_line = bottom of the cuff in arm-file pixels (below it is the glove; tools/check_shield.py requires it fully covered). boot_lift: when leg_near swings outward (negative) past from_deg, the drawn arm angle is capped at -per_deg*(-leg_near - from_deg), so a pose arm_near near 0 is raised to keep the shield off the boot.",
+   "cuff_line": [
+    [
+     192,
+     402
+    ],
+    [
+     301,
+     398
+    ]
+   ],
+   "boot_lift": {
+    "from_deg": 10,
+    "per_deg": 0.75
+   }
+  },
+  "shield": {
+   "file": "glutathion/shield.png",
+   "pivot": [
+    154,
+    154
+   ],
+   "scale": 0.72,
+   "attach": "arm_near.hand",
+   "follow": 0.3,
+   "note": "centre = hand + grip_offset (unit px, screen axes, x mirrored on flip), constant at every arm angle; the shield tilts by follow*arm_deg + tilt. Drawn above torso, head and near arm (no hand overlay).",
+   "tilt": 22.5,
+   "grip_offset": [
+    50,
+    -30
+   ]
+  },
+  "leg_far": {
+   "file": "glutathion/leg_a.png",
+   "pivot": [
+    80,
+    45
+   ],
+   "socket": "hip_l",
+   "range_deg": [
+    -35,
+    35
+   ]
+  },
+  "leg_near": {
+   "file": "glutathion/leg_b.png",
+   "pivot": [
+    47,
+    45
+   ],
+   "socket": "hip_r",
+   "range_deg": [
+    -35,
+    35
+   ]
+  },
+  "cape": {
+   "file": "glutathion/cape.png",
+   "pivot": [
+    307,
+    50
+   ],
+   "socket": "cape",
+   "range_deg": [
+    -10,
+    10
+   ],
+   "note": "behind torso; flutter by rotation or mesh-deform.js"
+  }
+ },
+ "te_bao": {
+  "scale_default": 0.62,
+  "bodies": {
+   "front": "te_bao/body_front_blank.png",
+   "three_quarter": "te_bao/body_3q_blank.png",
+   "front_noarms": "te_bao/body_front_noarms.png"
+  },
+  "expressions": {
+   "calm": "te_bao/expr_calm.png",
+   "stressed": "te_bao/expr_stressed_hq.png",
+   "relieved": "te_bao/expr_relieved.png"
+  },
+  "placement": "te_bao/_expr_placement.json (+ _align.json disc offsets)",
+  "feet_y": "body bbox bottom",
+  "motion": "body squash/bob/tilt about the feet; separate arm parts on the armless front body",
+  "arms": {
+   "px_scale": 2,
+   "sockets_l": [
+    70,
+    318
+   ],
+   "sockets_r": [
+    600,
+    318
+   ],
+   "parts": {
+    "hang_l": {
+     "file": "te_bao/arm_hang_l.png",
+     "pivot": [
+      106.7,
+      51.1
+     ]
+    },
+    "raised_l": {
+     "file": "te_bao/arm_raised_l.png",
+     "pivot": [
+      136.9,
+      139.5
+     ]
+    },
+    "side_l": {
+     "file": "te_bao/arm_side_l.png",
+     "pivot": [
+      164.0,
+      53.0
+     ],
+     "socket_dx": 36
+    },
+    "hang_r": {
+     "file": "te_bao/arm_hang_r.png",
+     "pivot": [
+      31.0,
+      55.2
+     ]
+    },
+    "raised_r": {
+     "file": "te_bao/arm_raised_r.png",
+     "pivot": [
+      36.3,
+      142.5
+     ]
+    },
+    "side_r": {
+     "file": "te_bao/arm_side_r.png",
+     "pivot": [
+      35.1,
+      61.5
+     ],
+     "socket_dx": -14
+    }
+   },
+   "note": "front body only (3/4 body keeps its painted arms). flat pose was not delivered."
+  }
+ },
+ "goc_tu_do": {
+  "scale_default": 0.58,
+  "poses": {
+   "plain": "goc_tu_do/pose_plain.png",
+   "scheming": "goc_tu_do/pose_scheming.png",
+   "three_quarter": "goc_tu_do/pose_3q.png",
+   "hands_together": "goc_tu_do/pose_hands_together.png",
+   "attack": "goc_tu_do/pose_attack.png",
+   "defeated": "goc_tu_do/pose_defeated.png"
+  },
+  "float_height_px": 90,
+  "spark": {
+   "files": [
+    "goc_tu_do/spark_a.png",
+    "goc_tu_do/spark_b.png"
+   ],
+   "string_top": [
+    38,
+    11
+   ],
+   "rest_deg": 22,
+   "anchor_bold": {
+    "plain": [
+     123,
+     134
+    ],
+    "scheming": [
+     125,
+     138
+    ],
+    "three_quarter": [
+     127,
+     135
+    ],
+    "hands_together": [
+     124,
+     137
+    ],
+    "attack": [
+     149,
+     141
+    ]
+   },
+   "anchor": {
+    "plain": [
+     101,
+     110
+    ],
+    "scheming": [
+     103,
+     114
+    ],
+    "three_quarter": [
+     102,
+     109
+    ],
+    "hands_together": [
+     101,
+     111
+    ],
+    "attack": [
+     124,
+     115
+    ]
+   },
+   "note": "dangling electron on a fuse tied to the upper-left spike: put string_top on anchor[pose] (pose image px), rotate rest_deg + swing about it, draw over the body; snatch target electron = spark_b scaled ~0.6 centred on its yellow disc"
+  },
+  "motion": "hover bob (it floats, no feet) + whole-pose swap on beat",
+  "arm": {
+   "px_scale": 2,
+   "shoulder_offset": [
+    185,
+    62
+   ],
+   "range_deg": [
+    -55,
+    30
+   ],
+   "states": {
+    "open": {
+     "file": "goc_tu_do/claw_open.png",
+     "hand_file": "goc_tu_do/claw_open_hand.png",
+     "pivot": [
+      21.5,
+      149.9
+     ],
+     "hand": [
+      162.0,
+      42.2
+     ]
+    },
+    "closed": {
+     "file": "goc_tu_do/claw_fist_e.png",
+     "hand_file": "goc_tu_do/claw_fist_e_hand.png",
+     "pivot": [
+      20.6,
+      152.5
+     ],
+     "hand": [
+      133.4,
+      65.4
+     ]
+    },
+    "empty": {
+     "file": "goc_tu_do/claw_fist.png",
+     "hand_file": "goc_tu_do/claw_fist_hand.png",
+     "pivot": [
+      20.6,
+      131.8
+     ],
+     "hand": [
+      133.4,
+      62.5
+     ]
+    },
+    "hang": {
+     "file": "goc_tu_do/claw_hang.png",
+     "hand_file": "goc_tu_do/claw_hang_hand.png",
+     "pivot": [
+      23.0,
+      23.9
+     ],
+     "hand": [
+      68.5,
+      213.9
+     ]
+    }
+   },
+   "note": "r4 art drawn behind the body, hand layer re-drawn in front. closed = fist holding the electron (electron is painted in the part)."
+  },
+  "floor": {
+   "hover": "float_height_px above floor; shadow shrinks/fades with height and breathes with bob",
+   "defeated": "hover 0, body lowest alpha rows rest on floor, tight contact shadow"
+  }
+ },
+ "chorus": {
+  "scale_default": 0.4,
+  "sprites": {
+   "stand": "chorus/stand.png",
+   "cheer": "chorus/cheer.png",
+   "march": "chorus/march.png",
+   "shield": "chorus/shield.png",
+   "jump": "chorus/jump.png",
+   "wave": "chorus/wave.png"
+  }
+ }
+}

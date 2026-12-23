@@ -1,0 +1,48 @@
+{
+  "title": "Cuộc chiến gốc tự do và glutathion",
+  "fps": 24,
+  "target_lufs": -14.0,
+  "voices": {
+    "narrator": {
+      "voice": "af_heart",
+      "lang_code": "a",
+      "speed": 1.05
+    }
+  },
+  "speaker_pan": {
+    "narrator": 0.0
+  },
+  "pronunciations": {},
+  "extra_pause_after": {},
+  "foley_plan": [],
+  "chapters": {
+    "1": {
+      "id": "ch01_chiec_la_mua_thu",
+      "title": "Chiếc lá mùa thu"
+    },
+    "2": {
+      "id": "ch02_dua_tre_lac_loai",
+      "title": "Đứa trẻ lạc loài"
+    },
+    "3": {
+      "id": "ch03_tu_dau_ma_ra",
+      "title": "Từ đâu mà ra?"
+    },
+    "4": {
+      "id": "ch04_nhung_ke_cuop",
+      "title": "Những kẻ cướp"
+    },
+    "5": {
+      "id": "ch05_buc_tuong_gach",
+      "title": "Bức tường gạch"
+    },
+    "6": {
+      "id": "ch06_ba_buoc_phan_cong",
+      "title": "Ba bước phản công"
+    },
+    "7": {
+      "id": "ch07_giu_can_bang",
+      "title": "Giữ cân bằng"
+    }
+  }
+}

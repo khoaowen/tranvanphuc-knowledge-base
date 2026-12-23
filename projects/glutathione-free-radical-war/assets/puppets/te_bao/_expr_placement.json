@@ -1,0 +1,24 @@
+{
+ "body_front": {
+  "scale": 1.0844,
+  "eye_mid_in_body": [
+   334.0,
+   203.7
+  ],
+  "disc_eye_mid": [
+   184.9,
+   170.6
+  ]
+ },
+ "body_3q": {
+  "scale": 1.0082,
+  "eye_mid_in_body": [
+   257.7,
+   205.1
+  ],
+  "disc_eye_mid": [
+   184.9,
+   170.6
+  ]
+ }
+}

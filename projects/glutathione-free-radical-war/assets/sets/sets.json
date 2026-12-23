@@ -1,0 +1,101 @@
+{
+ "cell": {
+  "bg": "sets/cell/bg.png",
+  "bg_variants": {
+   "calm": "sets/cell/bg.png",
+   "attack": "sets/cell/bg_attack.png",
+   "restored": "sets/cell/bg_restored.png"
+  },
+  "depth": "sets/cell/bg_depth.png",
+  "planes": {
+   "Z1": {
+    "y": 880,
+    "scale": 0.78
+   },
+   "Z2": {
+    "y": 955,
+    "scale": 1.0
+   }
+  },
+  "floor_bounds": {
+   "x_min": 340,
+   "x_max": 1580,
+   "y_min": 852,
+   "y_max": 990
+  },
+  "occluders": [
+   {
+    "id": "fg_frame",
+    "img": "sets/cell/occ_fg_frame_calm.png",
+    "variants": {
+     "calm": "sets/cell/occ_fg_frame_calm.png",
+     "attack": "sets/cell/occ_fg_frame_attack.png",
+     "restored": "sets/cell/occ_fg_frame_restored.png"
+    },
+    "x": 960,
+    "y_floor": 1080,
+    "scale": 1.0,
+    "plane": "Z3"
+   },
+   {
+    "id": "mid_sides",
+    "img": "sets/cell/occ_mid_sides_calm.png",
+    "variants": {
+     "calm": "sets/cell/occ_mid_sides_calm.png",
+     "attack": "sets/cell/occ_mid_sides_attack.png",
+     "restored": "sets/cell/occ_mid_sides_restored.png"
+    },
+    "x": 960,
+    "y_floor": 1080,
+    "scale": 1.0,
+    "plane": "Z1"
+   }
+  ],
+  "no_cover_zones": [
+   {
+    "label": "caption strip",
+    "x": 160,
+    "y": 990,
+    "w": 1600,
+    "h": 90
+   },
+   {
+    "label": "nucleus focal",
+    "x": 760,
+    "y": 280,
+    "w": 400,
+    "h": 340
+   }
+  ],
+  "nucleus": {
+   "x": 760,
+   "y": 280,
+   "w": 400,
+   "h": 340
+  },
+  "attack_entry": {
+   "x": 1320,
+   "y": 700,
+   "w": 260,
+   "h": 300
+  },
+  "anchors": {
+   "stage_center": {
+    "x": 960,
+    "y": 930
+   },
+   "nucleus_glow": {
+    "x": 960,
+    "y": 450
+   },
+   "attack_entry_right": {
+    "x": 1500,
+    "y": 900
+   }
+  },
+  "light_variants": {
+   "attack_glow": "right side red-orange, driven by lighting layer, not baked",
+   "restored_glow": "gold/teal"
+  }
+ }
+}

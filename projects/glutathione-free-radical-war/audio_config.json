@@ -1,0 +1,18 @@
+{
+  "title": "Cu\u1ed9c chi\u1ebfn g\u1ed1c t\u1ef1 do v\u00e0 glutathion",
+  "fps": 24,
+  "target_lufs": -14.0,
+  "voices": {
+    "narrator": {
+      "voice": "af_heart",
+      "lang_code": "a",
+      "speed": 1.05
+    }
+  },
+  "speaker_pan": {
+    "narrator": 0.0
+  },
+  "pronunciations": {},
+  "extra_pause_after": {},
+  "foley_plan": []
+}

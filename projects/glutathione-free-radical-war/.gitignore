@@ -1,0 +1,15 @@
+# Heavy rendered video, audio stems, and temporary caches stay off git
+raw/
+renders/
+audio/stems/*.wav
+audio/chapters/*.wav
+audio/music/*.wav
+audio/sfx/*.wav
+audio/master_mix*.wav
+qa/
+.hyperframes/
+node_modules/
+# Local rig backups and audio (the mix exceeds the secret scanner 20 MB limit)
+assets/puppets/_r*_backup/
+audio_build/**/*.wav
+audio/scratch_samples/*.wav
