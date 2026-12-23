@@ -481,3 +481,13 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** story 2.10 is not built and V-Qfwjo28Zg stays blocked; the resume command and drafted text are in the 2.10 plan
 - **Branch/worktree:** story-2.10
 - **Status:** blocked
+
+## D-171 | story-2.10 | 2026-12-23 17:30
+- **Question:** D-170 blocked story 2.10 because the shell copy needed approval. How was it resolved?
+- **Options:** A) Copy with `python3` `shutil.copyfile`, verify SHA-256 equality before editing, then edit the 2.9k copy only. B) Stay blocked until `cp` is allowed.
+- **Default taken:** A (owner decision 2026-12-23; python3 is in the allowed tool set)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** resolves D-170; 2.9k candidate created, only lines 323 and 721 differ from 2.9j; new SHA-256 1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8; reviews bound to 2.9j are void for it; no independent review run; V-Qfwjo28Zg stays blocked
+- **Branch/worktree:** story-2.10
+- **Status:** built-on-default

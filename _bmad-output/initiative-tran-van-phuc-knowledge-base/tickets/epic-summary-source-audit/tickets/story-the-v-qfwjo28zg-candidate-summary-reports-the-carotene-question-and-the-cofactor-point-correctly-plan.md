@@ -3,7 +3,7 @@ title: 'V-Qfwjo28Zg 2.9k candidate reports the carotene question and the cofacto
 type: bugfix
 ticket: '10'
 created: '2026-12-23'
-status: blocked
+status: in-review
 baseline_revision: '50b822bc6ee31140fa9937a63e1fae466098118b'
 route: oneshot
 route_source: auto
@@ -19,8 +19,6 @@ context:
   - videos/2026-10-10-so-135-glutathione-can-bang-oxy-hoa-khu-phuc-hoi-ty-the-va-bao-ve-te-bao-tu-cap-do-phan-tu/transcript.md
 warnings: []
 deferred: []
-blocked_at: "2026-12-23"
-blocked_reason: "shell approval unavailable: cannot copy the 2.9j summary into regenerated-2.9k"
 ---
 
 <intent-contract>
@@ -46,6 +44,8 @@ blocked_reason: "shell approval unavailable: cannot copy the 2.9j summary into r
 - Draft 2, `[04:44:28]` answer, first paragraph. Insert after "nhiều năm mà không đỡ.":
   "Bác sĩ nói không có các vi chất hiệp đồng thì glutathion không hoạt động được; cơ thể có đủ glutathion chăng nữa mà thiếu những chất này thì cũng không ăn thua, glutathion và các enzyme của nó cũng sẽ không hoạt động được."
 - Story report (REQ-09): old SHA-256 of 2.9j is `12ae791923a36d2c49ce91ec342817b693cee1972c244f3dd7cd9d30b6e148d7`. No new candidate exists, so there is no new SHA-256. Once 2.9k is written, review entries bound to the old SHA-256 are void for it.
+- 2026-12-23 re-drive (D-171): the owner allowed the copy through `python3` `shutil.copyfile`. SHA-256 of 2.9j and the 2.9k copy matched before any edit. Both drafts were then applied to 2.9k only. This supersedes the notes above on the missing candidate.
+- Story report (REQ-09): old SHA-256 `12ae791923a36d2c49ce91ec342817b693cee1972c244f3dd7cd9d30b6e148d7` (2.9j), new SHA-256 `1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8` (2.9k). Review entries bound to the 2.9j SHA-256 are void for the 2.9k candidate. V-Qfwjo28Zg stays blocked pending the story 2.9 gate.
 
 ## Review Triage Log
 
@@ -62,7 +62,6 @@ blocked_reason: "shell approval unavailable: cannot copy the 2.9j summary into r
 
 ## Auto Run Result
 
-Status: blocked
-Blocking condition: shell approval unavailable: cannot copy the 2.9j summary into regenerated-2.9k
+Status: in-review
 
-Stopped before implementation (REQ-11). No candidate, review or `videos/` file was changed; V-Qfwjo28Zg stays blocked. The resume command and drafted replacement text are in Implementation Notes. See D-170 in `decisions/inbox.md`.
+The 2.9k candidate exists; only lines 323 (`[02:06:24]`) and 721 (`[04:44:28]`) differ from 2.9j. The builder read both against the captions. No independent review has run, and the owner has not read them (see the ticket's Notes); do both before any gate run. No `videos/`, 2.9j, owner field, review or script change.
