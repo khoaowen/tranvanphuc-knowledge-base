@@ -451,3 +451,23 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** R5 and its index line in `tickets.toml`, `.github/workflows/offline-suite.yml`, `tests/test_weekly_sync.py`; every pull request now downloads the pinned scanner once more. A digest that reads only D-150 still shows it as blocked
 - **Branch/worktree:** story-3.12
 - **Status:** built-on-default
+
+## D-160 | story-3.13 | 2026-12-23 16:23
+- **Question:** The owner expects legacy plans 3.1, 3.2, 3.4 and 3.5 to warn, but R1 scans `*-plan.md` only. Story 3.4's `*-plan.md` is a pointer with no `risk`; its real plan is `_bmad-output/plan-3-4-owner-decides-model-coverage-omissions.md` (`risk: high`, `lenses_ran: [quick]`). Should the test reach it?
+- **Options:** A) Follow R1 as written, so 3.4 does not warn. B) Also scan `plan-*.md`. C) Move or rename the 3.4 plan.
+- **Default taken:** A (R1 is explicit, and R7 forbids editing plans; widening the scan is an owner requirement change)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `tests/test_plan_review_lenses.py`; no `plan-*.md` is checked. A second finished high-risk, quick-only plan is missed the same way: `_bmad-output/initiative-tran-van-phuc-knowledge-base/plan-pipeline-secret-leak-prevention.md`. The test does warn for 3.3 and for high-risk plans in other epics
+- **Branch/worktree:** story-3.13
+- **Status:** built-on-default
+
+## D-161 | story-3.13 | 2026-12-23 16:23
+- **Question:** Deleting the leftover `story-every-pr-runs-the-full-offline-suite-plan.patch`, as the owner asked, leaves a link to it in the 3.12 plan. Fix the link?
+- **Options:** A) Leave the plan unedited. B) Edit the 3.12 plan to drop the link.
+- **Default taken:** A (R7 says the build edits no plan; the patch stays readable in git history)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** one dead link in the 3.12 plan
+- **Branch/worktree:** story-3.13
+- **Status:** built-on-default
