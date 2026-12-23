@@ -28,7 +28,7 @@ A new workflow runs `python3 -m unittest discover -s tests` on every pull reques
 - **R2 — Failure blocks:** IF any test fails, THEN the job shall exit non-zero.
 - **R3 — Read-only posture:** The workflow shall declare `permissions: contents: read`.
 - **R4 — No secrets:** The workflow shall not reference any secret, `GEMINI_API_KEY` or `claude`.
-- **R5 — No network step:** The workflow shall run no step that fetches from the network beyond checkout and Python setup.
+- **R5 — No other network step:** The workflow shall run no step that fetches from the network beyond checkout, Python setup and one `python scripts/scan_secrets.py bootstrap` step, as in `secret-scan.yml` (checksum-verified download, no secret). Amended by the owner on 2026-12-23 (D-150 option A, recorded in D-151).
 - **R6 — Listed and posture-checked:** The workflow list pinned in `tests/test_weekly_sync.py` shall name the new file, and a posture test shall assert R3 to R5.
 - **R7 — Gate files untouched:** The build shall not edit `scripts/scan_secrets.py` or any other existing workflow.
 
