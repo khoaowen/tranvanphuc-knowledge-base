@@ -471,3 +471,13 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** one dead link in the 3.12 plan
 - **Branch/worktree:** story-3.13
 - **Status:** built-on-default
+
+## D-170 | story-2.10 | 2026-12-23 16:59
+- **Question:** The unattended build cannot copy the 120 KB 2.9j summary into `regenerated-2.9k/`, because the shell copy needs approval. How should story 2.10 proceed?
+- **Options:** A) Stop as blocked; rerun with `cp` allowed, or after the owner makes the copy. B) Retype the whole file with the file-writing tool and check it with `diff`. C) Write the copy through a script or redirect.
+- **Default taken:** A (C would sidestep the approval check; B risks silent changes to a publication candidate that must otherwise be identical)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** story 2.10 is not built and V-Qfwjo28Zg stays blocked; the resume command and drafted text are in the 2.10 plan
+- **Branch/worktree:** story-2.10
+- **Status:** blocked
