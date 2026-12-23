@@ -15,7 +15,7 @@ Owner said "go" for Gate A, to be run in a fresh session. Use the `bmad-animotio
 - Foundry gate 2 passed on a BLOCKING/MINOR split, which is looser than visual-qa.md's fail-closed rule.
   Glutathion was then refixed (fists, shield grip) and passed a fresh review. Stills only; motion unverified.
 - "go" was given without answering two questions; defaults in force: keep the blocking/minor bar, keep the fuse anchored to the spike.
-- Nothing is committed; projects/ is untracked.
+- Committed and pushed on khoaowen/test-animation. NOT in git (local to this worktree only): audio_build WAVs incl. master_mix.wav, qa/, raw/, assets/puppets/_r*_backup/.
 - Defaults: 1920x1080, living tier, 24 fps, -14 LUFS, voice byo-stems. No working Gemini key.
 - Env: put ~/.local/node/node-v24.24.0-darwin-x64/bin first on PATH.
   Python: ~/.local/share/bmad-animotion/2d-tools/.venv/bin/python3. Do not run tools/verify_composite.py (hangs).
