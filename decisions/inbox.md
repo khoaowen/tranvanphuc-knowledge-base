@@ -511,3 +511,13 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** B1-B10 appended as owner-B01..owner-B10 under the owner's one-task override of the AGENTS.md owner-decision rule; caption entries bind caption hashes, not a summary, so they also hold for 2.9k; no gate run, no status change
 - **Branch/worktree:** omissions-2.9
 - **Status:** built-on-default
+
+## D-182 | omissions-2.9 | 2026-12-23 21:30
+- **Question:** D-180 held model-omission decisions A1-A4 because they overlap caption-gap entries. How was it resolved?
+- **Options:** A) Add A1-A4 as `kind: model-omission` entries beside the caption-gap entries. B) Keep holding them.
+- **Default taken:** A (the owner resolved D-180: add A1-A4 now; docs/review-summaries.md keeps the two kinds separate, so an overlap is not a conflict)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** owner-A01..owner-A04 appended to audit/V-Qfwjo28Zg/regenerated-2.9j/omissions-decided.json, accepted-omitted, 2026-12-23, source owner, rationales as saved in D-180. Each end is one second after the owner's stated last caption because decision ranges are end-exclusive: 01:20:33, 01:38:36, 02:08:14, 04:12:30. D-180 is not edited; no other entry changed; no gate run
+- **Branch/worktree:** omissions-2.9
+- **Status:** built-on-default

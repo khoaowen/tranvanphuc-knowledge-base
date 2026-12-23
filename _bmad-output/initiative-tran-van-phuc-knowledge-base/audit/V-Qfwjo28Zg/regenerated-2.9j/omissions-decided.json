@@ -16859,6 +16859,85 @@
      "cap-017111": "86ca104f719ae208cbeff5348bd737206473edf079dc377d8aeaefbf4520a6f8"
     }
    }
+  },
+  {
+   "id": "owner-A01",
+   "kind": "model-omission",
+   "range": "01:20:23-01:20:33",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "one viewer's self-reported outcome inside a letter, the doctor makes no claim, publishing it would put a health outcome on a page that carries no medical advice",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-004823": "0835939aba322f9870cf181bd5795352b825fe7c41fce6b8e99d115de21070d4",
+     "cap-004827": "293f7fa73a11df0f791a4de0a394bc70baeca22314f7e0bfc116484df28447be",
+     "cap-004829": "0c18297ac6550c1ded026ad40dee6d665277a4a2bdfd2dc5302894bed5b799f5",
+     "cap-004832": "21ea3c54449e6e8c33e6cae10c40aa75e22613bcb7d63ae9054f448b36460a8e"
+    }
+   }
+  },
+  {
+   "id": "owner-A02",
+   "kind": "model-omission",
+   "range": "01:38:03-01:38:36",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "the doctor's own childhood nutrient list, the summary stays self-contained without it",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-005883": "d0717978396325cd10198dd86a56a8bda411a047798c39090a92bf3da49ddd2f",
+     "cap-005884": "a5d221be6d1f730a7849d4f0e4c79d70ac501f86ebd1b1560df13f0471fcf06f",
+     "cap-005887": "eaae0cb52aa8f7b6f946962da2f13b45673d197bcbf052e90bbccfb7814598ea",
+     "cap-005889": "f79d5f7511203db98ce22e8389837c7d431dd7a1f0957869459563d730aa28bc",
+     "cap-005892": "1636e04180ffbdef715f3adc8f13f337843924a42ec0a643d81fcf461681615d",
+     "cap-005894": "9863a436ef97406ff971be5802ed960080623cf6ff4229915dbe3f62843d5899",
+     "cap-005896": "4eea6a2330975ec381c96ddc668d46bedf6428a9c076ab914465989d97b12d05",
+     "cap-005899": "268cf59336fcbbb86a85a07abf1ac6877b5aa6b46e9efc36e3116c45ee0e6fd9",
+     "cap-005901": "c78f19b0e562a1cf02f02ecdd6b07f2c2563cbfe95829192922f14f0838724c7",
+     "cap-005905": "f8e38fab7a27e0786dbc64e3b949fc51f803a1946b0582703ab895682db27b8c",
+     "cap-005906": "65e9cb89a97fdc528bf0864819d30cfb55b7a5513279a0ea50ab8ce55c0116b7",
+     "cap-005909": "ba4b007f171e1434ed672cd96665a82dda3bb81e6c6d28a1073797c811758990",
+     "cap-005911": "96675d027553623ec62f81568067243ae5a0f81ee2e92dc530ac518ef5ad979c",
+     "cap-005913": "af33b120df1fe7a783d024989c5b3b76522e530f096cfbda7a7ba65c43d92c59",
+     "cap-005915": "24fed2ffaeeb1b78fb7b61d0a16f2bd11cc0f87ef47ca40f4661295d149a27fd"
+    }
+   }
+  },
+  {
+   "id": "owner-A03",
+   "kind": "model-omission",
+   "range": "02:08:05-02:08:14",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "the carotene premise is stated correctly in the 2.9k candidate summary, the remaining detail is not needed",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-007685": "3225cfc456f4c2e024499d0d45fcc8f98eb6f26d7a77f59c0d38d57b9a5219c6",
+     "cap-007688": "3488c4b86ed955d91383df078d982f4587b3bf288c7fe07f30c514aad4c3e65f",
+     "cap-007691": "16d8bb50cfa4b53e5ad0bc69d257928c6ae6eb0a3104e67e757a59a73db100a5",
+     "cap-007693": "01850cf744dc579bdf9f660eee04cb2a52b23a2f9a382f04fdfa724879fddb4c"
+    }
+   }
+  },
+  {
+   "id": "owner-A04",
+   "kind": "model-omission",
+   "range": "04:12:21-04:12:30",
+   "disposition": "accepted-omitted",
+   "source": "owner",
+   "rationale": "the doctor gives no mechanism (very complicated), adding it would state a clinical mechanism he did not explain",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-015141": "c33f43a8de06ce9cb99b67d5343f9e7da0c9611508df69fef408b5d4986154d0",
+     "cap-015144": "51ee0a5b292dcc025c8055401a8c347ea95bf7196de834f48c366e39a80132b1",
+     "cap-015146": "aebee4352bdfe8b8a47c3713a77258ad4d550b338b4155e078c3b8d029e48fa1",
+     "cap-015149": "0028700bbcdeb907f99b101d99d3b119360be6f5bad482cc029f3d2779723f03"
+    }
+   }
   }
  ]
 }
