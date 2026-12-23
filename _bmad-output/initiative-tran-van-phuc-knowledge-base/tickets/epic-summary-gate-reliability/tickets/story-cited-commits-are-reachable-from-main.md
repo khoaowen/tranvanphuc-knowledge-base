@@ -21,7 +21,7 @@ An advisory test checks that every commit a built or done plan cites is an ances
 
 ## Requirements
 
-`covers` is empty. The source is retrospective finding F14 and proposal TP-7. A cited commit is a 7 to 40 character hex token that follows the word `commit` or `commits` (or a comma list after it) in a plan whose `status` is `built` or `done`.
+`covers` is empty. The source is retrospective finding F14 and proposal TP-7. A cited commit is every backticked 7 to 40 character hex token in a plan whose `status` is `built` or `done`, whatever words surround it (owner decision 2026-12-22, option B). A finding is an advisory warning only.
 
 - **R1 — Citations found:** WHEN the test runs, it shall extract cited commits from each built or done plan under `_bmad-output/`.
 - **R2 — Ancestry checked:** The check shall run `git merge-base --is-ancestor <sha> origin/main` for each cited commit.
@@ -60,3 +60,4 @@ Verify: run `python3 -m unittest discover -s tests`; it passes offline.
 - Build hint: new file `tests/test_plan_commit_refs.py`; build temp repositories at runtime.
 - Assumption: a `status` key exists in plan frontmatter as the retrospective read it. Confirm at build time.
 - Decision (2026-12-21, owner, epic Notes): needs a scope exception in the initiative file before the build.
+- Decision (2026-12-22, owner): option B (context logged as inbox D-110). Every backticked 7 to 40 character hex token in a built or done plan counts as a cited commit; advisory warning only. Replaces the earlier rule that required the word `commit` or `commits` before the token.
