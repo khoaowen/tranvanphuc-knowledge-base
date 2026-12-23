@@ -685,7 +685,7 @@ class SecretsTest(Harness):
         # Every workflow is listed, so a new one fails here until its secret and permission
         # posture is checked below.
         workflows = sorted(p.name for p in (REPO_ROOT / ".github/workflows").glob("*.yml"))
-        self.assertEqual(workflows, ["codeql.yml", "lint-decisions.yml", "secret-scan.yml",
+        self.assertEqual(workflows, ["codeql.yml", "lint-decisions.yml", "offline-suite.yml", "secret-scan.yml",
                                      "summarize-seed.yml", "weekly-sync.yml"])
 
     def test_lint_decisions_workflow_has_no_key_no_claude_and_read_only(self):
@@ -714,6 +714,35 @@ class SecretsTest(Harness):
         self.assertRegex(lint[0], r"(?m)^        if: \$\{\{ github\.event_name == 'pull_request' \}\}$")
         self.assertNotIn("--base", lint[1])
         self.assertIn("github.event_name != 'pull_request'", lint[1])
+
+    def test_offline_suite_workflow_runs_every_test_on_every_pr_read_only(self):
+        text = "\n".join(l for l in (REPO_ROOT / ".github/workflows/offline-suite.yml").read_text(encoding="utf-8")
+                         .splitlines() if not l.lstrip().startswith("#")) + "\n"
+        # Every pull request: no path, branch or type filter, and no other trigger.
+        self.assertEqual(text.split("\non:\n", 1)[1].split("\npermissions:", 1)[0].strip(), "pull_request:")
+        for forbidden in ("secrets", "GEMINI", "claude", "github.token", "self-hosted", "continue-on-error",
+                          "||", "if:", "env:", "container:", "services:"):
+            # The scanner's own file name is the one allowed use of the word "secrets".
+            self.assertNotIn(forbidden, text.replace("scripts/scan_secrets.py", ""))
+        self.assertRegex(text, r"(?m)^permissions:\n  contents: read\n\n")
+        self.assertEqual(text.count("permissions:"), 1)  # no job widens it
+        self.assertEqual(re.findall(r"(?m)^\s*runs-on:.*$", text), ["    runs-on: ubuntu-latest"])
+        # The network is for checkout, Python setup and the pinned scanner download (R5 as amended
+        # by D-151), so those three and the suite are the only steps.
+        self.assertEqual(text.count("steps:"), 1)
+        steps = [s for s in re.split(r"(?m)^      - ", text.split("    steps:\n")[1]) if s.strip()]
+        self.assertEqual(len(steps), 4)
+        self.assertRegex(steps[0], r"\Auses: actions/checkout@[0-9a-f]{40} # v4\n"
+                                   r"        with:\n"
+                                   r"          fetch-depth: 0\n"
+                                   r"          persist-credentials: false\n\Z")
+        self.assertRegex(steps[1], r"\Auses: actions/setup-python@[0-9a-f]{40} # v5\n"
+                                   r"        with:\n"
+                                   r"          python-version: '3\.12'\n\Z")
+        self.assertEqual(steps[2], "name: Verify pinned secret scanner\n"
+                                   "        run: python scripts/scan_secrets.py bootstrap\n")
+        self.assertEqual(steps[3], "name: Full offline suite\n"
+                                   "        run: python3 -m unittest discover -s tests\n")
 
     def test_codeql_workflow_has_no_key_no_claude_and_least_privilege(self):
         text = "\n".join(l for l in (REPO_ROOT / ".github/workflows/codeql.yml").read_text(encoding="utf-8")

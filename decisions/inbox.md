@@ -431,3 +431,23 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** `.github/workflows/lint-decisions.yml` and its posture test; a direct push gets no base check
 - **Branch/worktree:** story-3.11
 - **Status:** built-on-default
+
+## D-150 | story-3.12 | 2026-12-23 14:24
+- **Question:** Story 3.12 contradicts an existing CI guard. R5 allows no network step beyond checkout and Python setup, but `tests/test_scan_secrets.py` line 52 raises on import when `CI` is set and the pinned secret scanner is not installed, and the scanner is a download. A workflow that follows R1 and R5 fails on every pull request. Which rule gives way?
+- **Options:** A) Amend R5 to allow one more step, `python scripts/scan_secrets.py bootstrap`, as secret-scan.yml does (checksum-verified download, no secret). B) Clear `CI` for the suite step, so the real-scanner tests skip. C) Change the guard in `tests/test_scan_secrets.py`, for example to skip in this workflow only.
+- **Default taken:** A (recommended only, not applied: the story is stopped, because A changes an owner requirement, and B and C weaken a security guard whose comment says never to let CI pass with those tests skipped)
+- **Severity:** CRITICAL
+- **Reversible:** yes
+- **Blast radius:** story 3.12 is not built; no pull request runs the full suite until this is decided. The attempted change is saved as a patch beside the story's plan
+- **Branch/worktree:** story-3.12
+- **Status:** blocked
+
+## D-151 | story-3.12 | 2026-12-23 14:47
+- **Question:** D-150 is resolved: the owner chose its option A on 2026-12-23, so story 3.12 is no longer blocked. How is that applied, given that D-150 itself stays unedited?
+- **Options:** A) Amend R5 to allow exactly one more step, `python scripts/scan_secrets.py bootstrap`, assert that step and nothing else beyond checkout and Python setup in the posture test, leave the guard in `tests/test_scan_secrets.py` as it is, and record the resolution here. B) Also add a `Resolution` field to D-150 and archive it.
+- **Default taken:** A (owner decision and run instruction; D-150 keeps its `blocked` status until the owner has it closed and archived)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** R5 and its index line in `tickets.toml`, `.github/workflows/offline-suite.yml`, `tests/test_weekly_sync.py`; every pull request now downloads the pinned scanner once more. A digest that reads only D-150 still shows it as blocked
+- **Branch/worktree:** story-3.12
+- **Status:** built-on-default
