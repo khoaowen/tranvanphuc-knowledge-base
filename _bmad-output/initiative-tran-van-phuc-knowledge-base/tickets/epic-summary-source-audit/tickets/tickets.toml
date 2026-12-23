@@ -104,6 +104,19 @@ refine = true
 references = ["../../../audit/V-Qfwjo28Zg/regenerated-2.8/decision-brief.md", "../../../audit/V-Qfwjo28Zg/regenerated-2.6/final-record.md", "../../../audit/V-Qfwjo28Zg/human-decisions.md"]
 
 [[entry]]
+id = 10
+type = "story"
+title = "The V-Qfwjo28Zg candidate summary reports the carotene question and the cofactor point correctly"
+description = "Fix two errors in the 2.9j candidate in a new candidate folder regenerated-2.9k/: the viewer's carotene question in section [02:06:24] and the missing cofactor point in section [04:44:28]. No gate runs and nothing is applied to videos/."
+verify = "Only the two named answers differ from 2.9j, both match the cited captions with speaker attribution, old review entries are reported void, owner fields and videos/ are unchanged, and V-Qfwjo28Zg stays blocked."
+covers = ["E2-R3", "E2-R4"]
+after = [8]
+hitl = false
+risk = "high"
+refine = true
+references = ["../../../audit/V-Qfwjo28Zg/regenerated-2.9j/summary.md", "../../../audit/V-Qfwjo28Zg/regenerated-2.9j/owner-brief-gate-run9.md"]
+
+[[entry]]
 id = 9
 type = "story"
 title = "The owner decides whether V-Qfwjo28Zg is unblocked, and the review gate runs on the chosen summary"
