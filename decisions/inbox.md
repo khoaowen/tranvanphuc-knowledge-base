@@ -521,3 +521,34 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** owner-A01..owner-A04 appended to audit/V-Qfwjo28Zg/regenerated-2.9j/omissions-decided.json, accepted-omitted, 2026-12-23, source owner, rationales as saved in D-180. Each end is one second after the owner's stated last caption because decision ranges are end-exclusive: 01:20:33, 01:38:36, 02:08:14, 04:12:30. D-180 is not edited; no other entry changed; no gate run
 - **Branch/worktree:** omissions-2.9
 - **Status:** built-on-default
+
+## D-190 | gate-2.9k | 2026-12-23 22:00
+- **Question:** The owner said yes to one paid gate run 10 on regenerated-2.9k with 2.9k annotations.json and omissions-decided.json, but 2.9k holds only summary.md. The only ledger (regenerated-2.9j/annotations.json) and its 11 owner approvals are bound to the 2.9j summary SHA-256. How should run 10 proceed?
+- **Options:** A) Stop without launching; the owner supplies a 2.9k ledger with approvals bound to SHA-256 1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8. B) Run with the 2.9j ledger. C) Run without a ledger. D) Rebind the 2.9j ledger to the 2.9k hash.
+- **Default taken:** A (B is refused by the script before any model call: offline preflight gives 1 ledger error and 11 unbound approvals; C is not run 9's setup; D writes owner approvals the owner did not give)
+- **Severity:** CRITICAL
+- **Reversible:** yes
+- **Blast radius:** gate run 10 not started, no model call, nothing paid, the owner's yes is unused; no gate-run10 folder, review or verdict exists; V-Qfwjo28Zg stays blocked
+- **Branch/worktree:** gate-2.9k
+- **Status:** blocked
+- **Resolution:** the owner (Khoa) agreed on 2026-12-23 that the same 11 approvals (ann-001..ann-011) are re-bound to the 2.9k hash and that run 10 uses the 2.9j omissions-decided.json, and confirmed yes to the single paid run. See D-191.
+
+## D-191 | gate-2.9k | 2026-12-23 21:45
+- **Question:** May each of the 11 owner approvals be re-bound from the 2.9j summary hash to the 2.9k hash, given that lines 323 and 721 changed?
+- **Options:** A) Re-bind all 11. B) Hold back any entry whose wording touches the changed content, and stop.
+- **Default taken:** A (every anchor is on an unchanged line: 520, 633, 654, 689 three times, 738, 333, 343, 435 and 780; the closest is ann-009, line 343, which names the same viewer as line 323 but states only the outcome, which did not change)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** audit/V-Qfwjo28Zg/regenerated-2.9k/annotations.json and a byte-identical omissions-decided.json; anchors, rationales, approved_by and approved_at are as in 2.9j, and a top-level note names the 2026-12-23 owner agreement, so approved_at still shows the original 2026-12-08 approval; offline check 11 valid, 0 errors, 77 decisions valid; carries the owner agreement, no new approval
+- **Branch/worktree:** gate-2.9k
+- **Status:** built-on-default
+
+## D-192 | gate-2.9k | 2026-12-23 22:57
+- **Question:** Gate run 10 on 2.9k gave provisional fail: no failing claim and no concern, but 4 new undecided model omissions and 54 pending caption gaps. How should story 2.9 proceed?
+- **Options:** A) Keep V-Qfwjo28Zg blocked; the owner decides the 4 omissions and the open captions, then gives a separate yes for another run. B) Run the gate again now. C) Apply 2.9k anyway.
+- **Default taken:** A (one paid run was approved and it is used; only the owner decides omissions; C is not allowed without a gate pass)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. Omissions to decide: 00:48:17-00:48:22, 01:39:15-01:39:23, 02:20:10-02:20:24, 04:52:51-04:52:58. The pending gaps moved again between runs 9 and 10 because the model quotes different captions, so deciding only these 54 may leave others open next time; docs/review-summaries.md has `draft_omissions.py --reviewed`, which drafts every caption no gap entry covers yet. Record: audit/V-Qfwjo28Zg/regenerated-2.9k/gate-run10/
+- **Branch/worktree:** gate-2.9k
+- **Status:** blocked
