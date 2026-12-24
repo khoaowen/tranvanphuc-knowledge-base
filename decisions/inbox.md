@@ -633,3 +633,33 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. ann-006 needs a `contradiction_review` with its own owner approval; its rationale already says the captions read 'GSGS', but the gate does not count that as a review. The summary need not change unless the owner picks `to-add` for the omission. Record: audit/V-Qfwjo28Zg/regenerated-2.9l/gate-run12/
 - **Branch/worktree:** gate-2.9l-r12
 - **Status:** blocked
+
+## D-260 | prep-run13 | 2026-12-24 23:59
+- **Question:** The owner stated on 2026-12-23 that the run 12 model omission 02:50:57-02:51:05 is accepted-omitted. How is it written, given that a decided range excludes its end second?
+- **Options:** A) model-006 with range 02:50:57-02:51:06, the form `draft_omissions.py` uses, so that it contains the whole omission. B) Range 02:50:57-02:51:05 as quoted, which would leave the omission undecided.
+- **Default taken:** A (same captions the owner decided on; `source` and `rationale` cite the reply)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** one new entry in audit/V-Qfwjo28Zg/regenerated-2.9l/omissions-decided.json (now 113 decisions); no other entry changed
+- **Branch/worktree:** prep-run13
+- **Status:** built-on-default
+
+## D-261 | prep-run13 | 2026-12-24 23:59
+- **Question:** The owner said yes to a contradiction review on ann-006 for c499. What evidence and approval time does it record?
+- **Options:** A) The one quote and time range of run 12's finding, `approved_at` 2026-12-23T00:00:00+00:00 because the reply gives a date only. B) Also add the other quote spans that older runs cited for the same 'GSGS' captions.
+- **Default taken:** A (the owner authorised this review only; run 12 is the finding they answered)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** `contradiction_review` added to ann-006 in audit/V-Qfwjo28Zg/regenerated-2.9l/annotations.json; the ledger file hash changes, the summary and transcript bindings do not
+- **Branch/worktree:** prep-run13
+- **Status:** built-on-default
+
+## D-262 | prep-run13 | 2026-12-24 23:59
+- **Question:** A contradiction review covers a finding only when its words and time range match. Of 5 stored 'GSGS' findings on this claim, 2 match the recorded evidence (run 12 and the first stored review) and 3 do not (04:31:44-04:31:52 twice, 04:31:42-04:31:58 in run 8). Should the other spans be reviewed before another run?
+- **Options:** A) Leave the single reviewed span; if a run cites another span, c499 fails again and the owner reviews it. B) The owner also approves the other spans for ann-006 before the next run.
+- **Default taken:** A (adding spans needs the owner's yes)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** the next paid gate run can fail on c499 again although GSSG is confirmed
+- **Branch/worktree:** prep-run13
+- **Status:** built-on-default

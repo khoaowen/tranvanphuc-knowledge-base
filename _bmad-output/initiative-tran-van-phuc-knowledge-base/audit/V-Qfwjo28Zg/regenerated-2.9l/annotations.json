@@ -91,6 +91,21 @@
         "approved_at": "2026-12-08T21:11:01+00:00",
         "summary_sha256": "fbb4e1dd0a07fa2b46b778f4a6f1bc5d6f728f338e8509a597e70991c7b9fb13",
         "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+      },
+      "contradiction_review": {
+        "note": "Owner reply 2026-12-23: yes to a contradiction review confirming GSSG for claim c499; the captions read 'GSGS', audio-confirmed GSSG. Transcribed by the prep-run13 worker. The reply gives a date only, so approved_at is set to the start of that day.",
+        "evidence": [
+          {
+            "quote": "hai cái kìm này bây giờ sẽ rơi\nvào trạng thái là chúng ta thấy gì? Cả\nhai kìm này đều hỏng thì các mũi kìm nó\nđám vào nhau tạm thời để tạo nên một cái\nphức hợp gọi là GSGS.",
+            "timestamp": "04:31:42-04:31:52"
+          }
+        ],
+        "approval": {
+          "approved_by": "owner",
+          "approved_at": "2026-12-23T00:00:00+00:00",
+          "summary_sha256": "fbb4e1dd0a07fa2b46b778f4a6f1bc5d6f728f338e8509a597e70991c7b9fb13",
+          "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
+        }
       }
     },
     {
