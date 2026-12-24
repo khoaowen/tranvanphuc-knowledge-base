@@ -592,3 +592,23 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. To decide: model omission 01:28:11-01:28:28, and the captions of drafts reviewed-007, 010, 029 and 030, which hold all 37 gaps. The other 17 undecided `reviewed` drafts had no gap in runs 10 or 11 but can open in a later run, so deciding all 21 at once avoids that. Record: audit/V-Qfwjo28Zg/regenerated-2.9l/gate-run11/
 - **Branch/worktree:** gate-2.9l
 - **Status:** blocked
+
+## D-240 | gate-2.9l-r12 | 2026-12-24 22:27
+- **Question:** Draft reviewed-027 (03:37:08-03:38:23, breathing exercises for bác Nghiên, who has COPD) gives reasons for the techniques that the 2.9l summary does not state. Lines 559-561 give the steps only. Missing: slow pursed-lip breathing out makes a back pressure that pushes out trapped stale air and CO2; belly breathing draws air to the bottom of the lungs; the one-beat hold gives cells time to exchange oxygen; the 7-second hold calms a tense nervous system. Is it recorded as `reviewed` or added to the summary?
+- **Options:** A) Withhold it and do not start gate run 12. The owner then picks A1) `reviewed`: the steps are enough, the summary does not change, and run 12 can start; or A2) `to-add`: add the reasons, attributed to the commentary, which makes a new summary, so the 31 `reviewed` entries and the 11 approvals must be bound again before a run. B) Record it as `reviewed` under the general reply and run the gate.
+- **Default taken:** A (the owner's safeguard says to withhold a window with uncovered health content and not to run; no earlier run reported these reasons as an omission, so A1 is also defensible)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** gate run 12 not started, no paid call, no gate-run12 folder; V-Qfwjo28Zg stays blocked, videos/ unchanged. reviewed-027 is the only caption range with no gap decision; the other 21 items are recorded and the offline check gives 0 errors
+- **Branch/worktree:** gate-2.9l-r12
+- **Status:** blocked
+
+## D-241 | gate-2.9l-r12 | 2026-12-24 22:27
+- **Question:** `draft_omissions.py --model-omissions` numbers the run 11 omission (01:28:11-01:28:29) model-003, but model-003 already names a run 10 omission that was added to the 2.9l summary. Which id does the decision get?
+- **Options:** A) model-005, the next number not used in the run 10 brief. B) Keep the drafted model-003.
+- **Default taken:** A (the id is only a label for the gate, and reusing model-003 would confuse the README and the run 11 record)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** one id in audit/V-Qfwjo28Zg/regenerated-2.9l/omissions-decided.json; range and evidence are as drafted
+- **Branch/worktree:** gate-2.9l-r12
+- **Status:** built-on-default

@@ -10,4 +10,4 @@ SHA-256:
 - 2.9l `summary.md`: `fbb4e1dd0a07fa2b46b778f4a6f1bc5d6f728f338e8509a597e70991c7b9fb13`
 - 2.9k `summary.md` (source): `1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8`
 
-Review entries bound to the 2.9k SHA-256 are void for this candidate. It is not gated, and V-Qfwjo28Zg stays blocked.
+Review entries bound to the 2.9k SHA-256 are void for this candidate. It was gated once, in run 11 (`gate-run11/`, provisional fail). Gate run 12 has not been started: the caption window 03:37:08-03:38:23 (reviewed-027) was withheld for the owner (D-240). V-Qfwjo28Zg stays blocked.
