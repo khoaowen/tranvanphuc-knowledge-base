@@ -552,3 +552,13 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. Omissions to decide: 00:48:17-00:48:22, 01:39:15-01:39:23, 02:20:10-02:20:24, 04:52:51-04:52:58. The pending gaps moved again between runs 9 and 10 because the model quotes different captions, so deciding only these 54 may leave others open next time; docs/review-summaries.md has `draft_omissions.py --reviewed`, which drafts every caption no gap entry covers yet. Record: audit/V-Qfwjo28Zg/regenerated-2.9k/gate-run10/
 - **Branch/worktree:** gate-2.9k
 - **Status:** blocked
+
+## D-200 | draft-omissions-2.9k | 2026-12-24 06:20
+- **Question:** `draft_omissions.py` reads one folder holding summary.md, transcript.md, review.md and the decisions file, and no such folder exists for run 10. Which drafts should the owner get, and how, without touching videos/ or omissions-decided.json?
+- **Options:** A) Run `--model-omissions` and `--reviewed` on copies in a temporary folder and save both outputs as regenerated-2.9k/omissions-draft-run10.json. B) Run the default mode on the copies without the decisions file, which drafts only the 54 pending gaps.
+- **Default taken:** A (D-192 and the docs point to `--reviewed`; it covers all 54 pending gaps and also the captions no gap entry covers yet, so a later run quoting different captions leaves fewer new gaps)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** two new files in audit/V-Qfwjo28Zg/regenerated-2.9k/: omissions-draft-run10.json (4 model-omission and 32 reviewed entries, all blank) and owner-brief-gate-run10.md (suggestions only); no decision recorded
+- **Branch/worktree:** draft-omissions-2.9k
+- **Status:** built-on-default

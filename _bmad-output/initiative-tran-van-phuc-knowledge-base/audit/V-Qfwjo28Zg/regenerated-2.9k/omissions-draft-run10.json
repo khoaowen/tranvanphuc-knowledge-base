@@ -1,0 +1,1398 @@
+{
+  "decisions": [
+    {
+      "id": "model-001",
+      "kind": "model-omission",
+      "range": "00:48:17-00:48:23",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-002897": "6d9b5d3cd3d319f1b1a6226d7fc09bbba1b61f315654ce762ca70c74c8ba0e87",
+          "cap-002900": "7a828ca9367ea0402eb278c32d67922903971ebaecedeb3d3c78b69ede48909a",
+          "cap-002902": "88ad67df086248f31cfd0fa539a35417293250066363acd3c07d506beddacdd8"
+        }
+      },
+      "topic": "Thứ tự mức nguy hiểm tương đối: H₂O₂ đứng thứ hai, superoxit ít nguy hiểm hơn.",
+      "quote": "Hyroen cái thứ hai thì lại đứng thứ hai.\nCòn cái đầu thì là nguy hiểm. Ít nguy\nhiểm hơn.",
+      "captions": [
+        "[00:48:17] >> Hyroen cái thứ hai thì lại đứng thứ hai.",
+        "[00:48:20] Còn cái đầu thì là nguy hiểm. Ít nguy",
+        "[00:48:22] hiểm hơn. Thế ba gốc tự do này nó sẽ tấn"
+      ]
+    },
+    {
+      "id": "model-002",
+      "kind": "model-omission",
+      "range": "01:39:15-01:39:24",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-005955": "d3c8e0d84cbb033a87c2baf890416e3fae96b1cb9b4aaaf372f5bf9e1817df85",
+          "cap-005957": "b51a17f11871509775e76a6d3cc9b6923fedb0d6623043c51b2ad7580625a16e",
+          "cap-005959": "c1bfdc6756917d5bcf2832a9f18fb52969013eb32cf1b1a3f8aabee98e537ba5",
+          "cap-005961": "5f95623a008061aea81dfbe08b3a4ad037d5973b0a564dcb6ef3a8b40d42f509",
+          "cap-005963": "5eeac09efd78a90e821a97a01450f051284502131d1de054fcce1a61f79fb5a6"
+        }
+      },
+      "topic": "Bác sĩ thuật lại lời bác Điểm rằng người con học ở nước ngoài học tốt hơn, tỉnh táo và không còn buồn ngủ trong buổi học.",
+      "quote": "thì bác có nói rằng là con bác đã học\ntốt lên con bác đã không bị buồn ngủ\ntrong những các cái buổi học con bác đã\ntỉnh táo, đã có được những cái kết quả\nthu được những cái thành tích tốt.",
+      "captions": [
+        "[01:39:15] thì bác có nói rằng là con bác đã học",
+        "[01:39:17] tốt lên con bác đã không bị buồn ngủ",
+        "[01:39:19] trong những các cái buổi học con bác đã",
+        "[01:39:21] tỉnh táo, đã có được những cái kết quả",
+        "[01:39:23] thu được những cái thành tích tốt. Thế"
+      ]
+    },
+    {
+      "id": "model-003",
+      "kind": "model-omission",
+      "range": "02:20:10-02:20:25",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-008410": "c795dfafa4ee40f747a19303b0c1c1da91b4b021bdaaa23533b9d7c70c245379",
+          "cap-008412": "5ca05636cdb0f0ba26be7ccdc4d8eafafc05b0395e3d4eae3a0112e229037204",
+          "cap-008414": "7f65bb0f415e93920830a371202d0259df33d01df5e049d330082ebc01661b1f",
+          "cap-008417": "f872a2f082b1c1ba5a83b918fae0261ed0cddb56e96b1d45fb88080bcffa151e",
+          "cap-008419": "574fd1f5b10842bce850533cf807dbf4a4abbeba235ca19af10257085a32968c",
+          "cap-008421": "fffb696fc24b7481d04110e2d93113f3d61eb84f048dc40e56b4791c9e8839fe",
+          "cap-008424": "dfb078d94dac5bc42c2772fa04dd72d153079471fb9d27d55dd8c3c792a671c7"
+        }
+      },
+      "topic": "Đau dây thần kinh số 5 ảnh hưởng đến giao tiếp và sinh hoạt: người bệnh tránh tiếp xúc, che chắn mặt kỹ và cảm thấy cuộc sống chán chường.",
+      "quote": "dẫn tới là những người đau dây thần kinh số năm luôn luôn có một khuôn mặt buồn giầu không muốn tiếp xúc ai cả, tránh tất cả mọi thứ và luôn đeo khẩu trang thật kỹ, đội nón đội khăn thật kỹ và cuộc sống của họ là chán trường.",
+      "captions": [
+        "[02:20:10] khiếp người ta không chịu được. dẫn tới",
+        "[02:20:12] là những người đau dây thần kinh số năm",
+        "[02:20:14] luôn luôn có một khuôn mặt buồn giầu",
+        "[02:20:17] không muốn tiếp xúc ai cả, tránh tất cả",
+        "[02:20:19] mọi thứ và luôn đeo khẩu trang thật kỹ,",
+        "[02:20:21] đội nón đội khăn thật kỹ và cuộc sống",
+        "[02:20:24] của họ là chán trường. Thế và giải quyết"
+      ]
+    },
+    {
+      "id": "model-004",
+      "kind": "model-omission",
+      "range": "04:52:51-04:52:59",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-017571": "46eb675cf400afe7406506e2f4beb4ee5efe968406b241318dcbb5624bf2e435",
+          "cap-017574": "91997ee42a4becd92841349fedf4c0839996e4d523e135ba8e7ee7617643a1ff",
+          "cap-017576": "554dc05dbaed65c8d2bff1570146da745ee3579e99ea69d583f120248c105cd3",
+          "cap-017578": "3d3f8ee5a5a0d08b6c3a811b4ec47794001907386bc10077f610b645705723fc"
+        }
+      },
+      "topic": "Glutathion còn tập trung phía ngoài màng ti thể để trung hòa gốc tự do lọt qua.",
+      "quote": "Tất cả phía bên ngoài này nó lại còn tập trung glutathi nữa để phòng khi có lọt ra một chỗ tí nào nó cũng trung hòa nốt.",
+      "captions": [
+        "[04:52:51] trào ra nữa. Chưa dừng lại ở đấy. Tất cả",
+        "[04:52:54] phía bên ngoài này nó lại còn tập trung",
+        "[04:52:56] glutathi nữa để phòng khi có lọt ra một",
+        "[04:52:58] chỗ tí nào nó cũng trung hòa nốt."
+      ]
+    },
+    {
+      "id": "reviewed-001",
+      "range": "00:15:05-00:15:06",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-000905": "27ca411f25abd1c5a78e5a63285f0535f1730812c2ae90295cf468ebff9afd29"
+        }
+      },
+      "captions": [
+        "[00:15:05] Đây chính là cái thành phần mà gây ra"
+      ]
+    },
+    {
+      "id": "reviewed-002",
+      "range": "00:40:19-00:40:45",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-002419": "5ef61429dda29fba54174fa58dde23131cd12a1baa30fe0263d103dac8aaf7fa",
+          "cap-002422": "e2ce4ffc4da8481b1c69c72312b123975532c8d2d71e18416c46696f116f034b",
+          "cap-002424": "d4aef7c0ff2459a80028ceba1ab796f52e3f013cefaf4124e235d344b32e81c5",
+          "cap-002425": "ede23d33d775861bd49691fcbc94104464a34b6908dd73e62847b94b42b7d382",
+          "cap-002425-2": "57ce3f3ac80ec2f2d5e57048739c462f17d8f29f91211dab9345c26329631751",
+          "cap-002427": "715728ea3fe11a72abb10d1d868e1195f51d1ab782a1173d8e69540e0f5c455d",
+          "cap-002431": "00ef3d228362ece1a7a5c6e639dc04f9f9917bb86e6817ef3649364c9adb0654",
+          "cap-002434": "14a2d7d2cce1678804400850f697ca7542a5a74b34e788da15e2302f017ca695",
+          "cap-002437": "fab9b792c91de5b9f2382ad0084c8ab68dc51e50eaa43d69847796d1b36fc977",
+          "cap-002439": "8236a063ee005cfa328487c71e12179fa21e88840372ded65fb497fea16e635f",
+          "cap-002442": "8b450432fc1011c2c79d0a89ff137f27de44987516399e52fad1283e9e7d389c",
+          "cap-002444": "c5cb449c19bee5895ea7f0fcba4948e613eaa0b879c51ad914c15109daa54821"
+        }
+      },
+      "captions": [
+        "[00:40:19] gia đình không bền vững. Không bền vững",
+        "[00:40:22] vì đang có gì ạ? Đang có một cặp vợ",
+        "[00:40:24] chồng lạc loài.",
+        "[00:40:25] >> Vâng.",
+        "[00:40:25] >> Có đúng không ạ? Một cặp vợ chồng đây là",
+        "[00:40:27] O2 dấu chấm và đây là gì? Là hai trừ",
+        "[00:40:31] đúng không ạ? Thì cái này nó là một cái",
+        "[00:40:34] quả bom ngay lập tức là hai vợ chồng nhà",
+        "[00:40:37] nó tưởng là hạnh phúc nhưng không bao",
+        "[00:40:39] giờ nó hạnh phúc cả. Nó đồng sàng dị",
+        "[00:40:42] mộng và chỉ cần một tác nhân rất nhẹ",
+        "[00:40:44] thôi là ngay lập tức là nó sẽ bị ly ly"
+      ]
+    },
+    {
+      "id": "reviewed-003",
+      "range": "00:45:43-00:45:51",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-002743": "5fbe50be9e45b9523f2082c794aca638ca202b65d13b9b5706e32b7de0bed9a7",
+          "cap-002744": "865a66676e73aa6c89ff29a01204254240adbf6b933717b98c96db0345e16917",
+          "cap-002747": "992731dc29c750f6ac926cb3226b39197ac86d1a45974f5d91117abacac94b28",
+          "cap-002748": "816d76b90ca84448dd70803f07bcf466288ddce1d9dd9d717993b255c41ac0b8",
+          "cap-002750": "7dbf8222b43957a2e942718c5fd76dedfa10b0865c240107571e7e4544f15b23"
+        }
+      },
+      "captions": [
+        "[00:45:43] >> Và chúng ta nhớ rằng đây là cái phản ứng",
+        "[00:45:44] mà khi có tia lửa điện khi mà tiếng sét",
+        "[00:45:47] nó đánh xuống ấy",
+        "[00:45:48] >> thì không khí bắt đầu xuất hiện cái khí",
+        "[00:45:50] ozon là O3."
+      ]
+    },
+    {
+      "id": "reviewed-004",
+      "range": "00:50:50-00:51:04",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-003050": "730b744814736e254ce8ff2f85340b3c9e8ef06372ce10e2db558d759b81f500",
+          "cap-003053": "8f2f65b9c5fd7002c3ce3c5a85b24a3c84ab43ffb5b1f7b0afbe0d68ac2a9772",
+          "cap-003055": "096ea8e64c7d9ea84d57261541e6654cc307386ba352b3a04f58a025a0d2a23e",
+          "cap-003058": "61051a1979441ef3bc256f0f7f51c458706c3783ea11689d14aefeab9d6a2ccd",
+          "cap-003058-2": "d3a970fd93bcd0dac06ccc55846cd881be6cedea7817aa60ae9c274392069022",
+          "cap-003061": "a33d52738eb53729884410e095eff120e2b3c587a368cb2dc9709ddf2ada66be",
+          "cap-003063": "69d1f94afb4132bd86cb9e19b0854ab240e3b7c80e02090df70c8f003f37c822"
+        }
+      },
+      "captions": [
+        "[00:50:50] >> Oxy sẽ lợi dụng. Mà oxy lợi dụng nó sẽ",
+        "[00:50:53] xâm nhập vào đây ngay lập tức nó sẽ xâm",
+        "[00:50:55] nhập vào cái lipit này.",
+        "[00:50:58] >> Vâng.",
+        "[00:50:58] >> Thế vậy thì một là phân tử oxy bình",
+        "[00:51:01] thường nó xâm nhập. Còn cái gì hay xâm",
+        "[00:51:03] nhập nhất? Cái ozon này."
+      ]
+    },
+    {
+      "id": "reviewed-005",
+      "range": "01:00:56-01:01:17",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-003656": "8891d8a485276834f227604f4282a2cb35f5d413bb9dd4102041653e8c1895f0",
+          "cap-003659": "ee6d61d89d319c8eb42fb4d6cb40464e8c81cd2421bdbcd23e05942073234ff4",
+          "cap-003662": "13b1a6825adb09220efd8513e55ac8ed1725efbeba29f2c3762121670601071f",
+          "cap-003665": "bcff69f26c7b77a709bab0aafe093bfbf144a50e952b7fe7580477cd75d76d11",
+          "cap-003667": "6d6bf2fce63b7e838df9a110c8ab4ad2c499715e104d479b6f83b6b9992d7c11",
+          "cap-003669": "540d329d5d4d549a169067ce19c9f5ce68190af66508f6a426105bffdb0760d9",
+          "cap-003671": "8f39abb986c10f03d47d45eeb424f0b7dd0a522b285052555a78c811752051c0",
+          "cap-003673": "e05d98005dd007d40c22f5ca96b4ce94185d0e4566bdb0e992bab13bcc587cc2",
+          "cap-003676": "2295a7a7d2b9183dfc2811302fb9dc83137a6f47bd73c6c9023bf56aa7f12fcb"
+        }
+      },
+      "captions": [
+        "[01:00:56] một số những các cái thành phần là gọi",
+        "[01:00:59] là cảm tử hy sinh ra coi như để là chống",
+        "[01:01:02] đỡ. Thế thì bước đầu tiên nó sẽ có bước",
+        "[01:01:05] một. Bước một đó là cái lực lượng cảm",
+        "[01:01:07] tử.",
+        "[01:01:09] Lực lượng cảm tử ở đây là gì? Là có một",
+        "[01:01:11] loạt những các cái chất, những cái thành",
+        "[01:01:13] phần mà quan trọng số một đó là vitamin",
+        "[01:01:16] C là một. Thứ hai nữa là albumin."
+      ]
+    },
+    {
+      "id": "reviewed-006",
+      "range": "01:06:19-01:06:39",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-003979": "69cd07f761c81f8627fa8fd51fec573d5b42014846125bbc432bf70b2753deab",
+          "cap-003981": "814e945890e5c9fa214fd9e6b30af85de08e91563f2c38385ed95e73908110a6",
+          "cap-003983": "a778b9eaae2ed78374a9fd44cadb29a1f98b3daa3ca012a9d9a430f979f5f04c",
+          "cap-003986": "121f02375efb49d7b2494bf64093b1a97975b5bb50028f859fce5caa5fa74c11",
+          "cap-003988": "eab73d1496a2bbb6255520d2a255576f1fbb0e371a740ad8062187af5bdb85a0",
+          "cap-003990": "4824ffc02b8d7e5ba30b1b60fd8aacd3a5a3441ed5c18ae429e6649e99744c64",
+          "cap-003992": "ba15be77c6a5d6921acff44151e0421cdf896744a7bced1964cd12568b997846",
+          "cap-003994": "c69253d07b1c98b7d1b09d98b9dd9596c09a37ff8de30be6e1e4fc815ccfc6c0",
+          "cap-003996": "06f34238992af6fe05ad7acd9c34c05c16ac79e1551d394d99cba9fce3c4d442",
+          "cap-003998": "afd3f371633083bed7843d88d4ed1507ce4f28a9812acd0b8e9130535db8409a"
+        }
+      },
+      "captions": [
+        "[01:06:19] Thì trong thời gian vừa qua trên các cái",
+        "[01:06:21] phương tiện truyền thông đại chúng người",
+        "[01:06:23] ta quảng cáo rất nhiều về glutathion để",
+        "[01:06:26] bổ sung làm cái gì ạ?",
+        "[01:06:28] >> Chủ yếu là với tác dụng là chất chống",
+        "[01:06:30] oxy hóa giúp trắng da.",
+        "[01:06:32] >> Giúp trắng da đúng không ạ? Và rất rất",
+        "[01:06:34] nhiều mu người mua cái sản phẩm này về",
+        "[01:06:36] nhất là các chị em phụ nữ muốn da trắng",
+        "[01:06:38] da"
+      ]
+    },
+    {
+      "id": "reviewed-007",
+      "range": "01:11:21-01:11:58",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-004281": "6ffc5b883ff496e7dd972ba67ad3eb80f1fa22d53cf7f6303671bb732c3541e4",
+          "cap-004283": "2589dd354cbc1439eb0f208d90a0cd0cbf2edffd56715b95ea3a568687a027df",
+          "cap-004285": "22be7a816ae786eda8c0132a4d1c6a8e22e8fd9316c7f18ce212f7d7eecf366f",
+          "cap-004288": "b0d436edccdcb13fcd6e38c6f77ed651f8ad5e966e6cf3c5d68822fb4a7c0f7a",
+          "cap-004290": "e1afd784d1a72d24268db8ddc11b4be109cd90a238288564578227c534382cc3",
+          "cap-004292": "4e6960f6387434da1ed08c5f298869d378ca02c28c346e589ef2233e47cf7822",
+          "cap-004296": "a21ca50482a432601b8d1990db6891ce84f1829e2b80cc702b640bafaab725be",
+          "cap-004298": "2da4de97d7f937fba78ad01fe72d44e49ad5c5d6d87ecada449830c318086c9d",
+          "cap-004300": "4935e1b25fbf6dfd1c0ae8cfb3c2b4f7356112f051d59e37bdd097fbcc9e7764",
+          "cap-004303": "0c42ef95e7b5d1f1a2b8dc5c4b9ffa15ef93fa11c5edc94a985d0b790208d81a",
+          "cap-004306": "9825ad085d788a6ac5c5b37329d877198a3be058642e836f30ca40fd77cf4355",
+          "cap-004309": "e9782b397795cabcad45511b8ebfe5e4b8a0a543f9b073b516d627a765386441",
+          "cap-004312": "95504f91da8b1b2b7f60f1284c7fb46b345c486483734ca4e3974dc241af1f7c",
+          "cap-004315": "51d3edcfac5e3dedc26300ce0bb68add6df1f404d1f273fea628ec64b6fc4add",
+          "cap-004317": "302111132feef13e4e45ea2f73c6309c45b94aa347dc34e743d806fc92d1a404"
+        }
+      },
+      "captions": [
+        "[01:11:21] Em là một điều dưỡng viên đang làm việc",
+        "[01:11:23] tại khoa phục hồi chức năng của một bệnh",
+        "[01:11:25] viện lớn ở Hà Nội. Đặc thù khoa em có",
+        "[01:11:28] rất nhiều bệnh nhân mắc bệnh xương khớp",
+        "[01:11:30] và liệt mặt do tổn thương dây thần kinh",
+        "[01:11:32] số 5 và số bả. Em rất muốn chia sẻ những",
+        "[01:11:36] kiến thức mà bác sĩ đã truyền tải cho",
+        "[01:11:38] người bệnh nhưng vì thời gian không cho",
+        "[01:11:40] phép khi đang làm việc em đã mở các bài",
+        "[01:11:43] chia sẻ của bác cho bệnh nhân cùng nghe.",
+        "[01:11:46] Tuy nhiên em đã bị đưa lên buổi giao ban",
+        "[01:11:49] khoa để nhắc nhở và cấm không cho mở",
+        "[01:11:52] nghe nữa. Em cũng đã bổ sung vi chất cho",
+        "[01:11:55] bố chồng bị tiểu đường, kết quả là đường",
+        "[01:11:57] huyết kiểm soát rất tốt, chỉ ở mức 5.5"
+      ]
+    },
+    {
+      "id": "reviewed-008",
+      "range": "01:21:45-01:22:07",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-004905": "1112ccede6b9eee8be8a3f2e56b3f77f19a41133c742f88a7d72ebb9729d3041",
+          "cap-004908": "275f7068c85725337ac93aa5db74a66469015f61d3346abc570481279183de88",
+          "cap-004910": "7e870b096ae788dabedb4acb877c9e801d95d08069be3f12b9c4aca44f1c4b41",
+          "cap-004914": "498348a942d13111a5820a290e696fab1c63ddda7c772155532ade88ba213715",
+          "cap-004918": "c0c6fc3a694448f8a0f2efe3ef714c3e50eaf1e9b969b62dd0f3d5c55f0d40f0",
+          "cap-004920": "5873a3fac76bb0da594c4b9146bb27e8f4225460f56cd11db86637102d2fcccc",
+          "cap-004923": "5d04a979cf63f45ccc4c56a2fa674727a1dcbc846a4a1f8752be5c61609da361",
+          "cap-004926": "ed0aae8ccc1ab1f2f900423ed7bfa9fb9e853b19930bfdae8e685a3810fedd15"
+        }
+      },
+      "captions": [
+        "[01:21:45] đến nay, da của em đặc biệt là lòng bàn",
+        "[01:21:48] tay, lòng bàn chân và da mặt, luôn bị",
+        "[01:21:50] vàng bợt, thiếu sức sống. Niêm mạc mắt",
+        "[01:21:54] và miệng vàng như 50% màu nước cam. Mặc",
+        "[01:21:58] dù hồi bé và trẻ em luôn có làn da trắng",
+        "[01:22:00] hồng. Khi nói chuyện hay đi cầu thang,",
+        "[01:22:03] em luôn bị hụt hơi. Người lúc nào cũng",
+        "[01:22:06] thiếu lượng, mất tập trung, hay quên và"
+      ]
+    },
+    {
+      "id": "reviewed-009",
+      "range": "01:27:07-01:27:36",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-005227": "baf50b8a3e92b636fadd4932825f32bacd2ae55fa614cdebfe034ea37fe3522e",
+          "cap-005230": "f73aeecf9498b71e952d72c8747f3a2582f72046db8bdde2e07827fa9d788a9e",
+          "cap-005233": "7062522131910a41c91cc38f0983539c30d2557041b452c2c7a5f79d1e2c4e20",
+          "cap-005236": "fd8ee92fab64cc13842c0a80ae9500ddda77d6137af5e0ca6f59ddf683bca268",
+          "cap-005237": "a780f881b35a1e15095e7f36da3333197f1c8478cd4daf31e46d8a2c8a82e4ae",
+          "cap-005240": "413ac25f8f030e205736270f5093ab56b7407f43c68eab8ba4a680987963757e",
+          "cap-005244": "ddc865f0702318bfab058363ee6a31ea3fed0358723a2c1f49e245406c7512a7",
+          "cap-005246": "7409be3db7c62464629162b6a4e0de9672a0cc5d429440845d7ef8484e643895",
+          "cap-005249": "ae84c8c15b05f78d75a45d47143c03ace025b85e11dde21129c66fcb1795711f",
+          "cap-005252": "50d49d5dd46206d66d2dac14bfa72d7fc6b62a5b3f6b204823440c6853da910c",
+          "cap-005255": "a4b9a4910ae21a3787cccb56e3da5eb920631ed7ec42e5ee8d4dc1b86aed8851"
+        }
+      },
+      "captions": [
+        "[01:27:07] là người con Đông Anh, Hà Nội, rất gần",
+        "[01:27:10] với quê hương của bác sĩ. Tôi mới biết",
+        "[01:27:13] đến kênh được 10 tháng.",
+        "[01:27:16] Trước đó là chuỗi ngày tăm tối nhất khi",
+        "[01:27:17] sức khỏe của tôi suy sụp hoàn toàn. Tôi",
+        "[01:27:20] mắc trứng đau nửa đầu từ năm 15 tuổi, đã",
+        "[01:27:24] chữa trị ở nhiều bệnh viện lớn tại Hà",
+        "[01:27:26] Nội. Bác sĩ chẩn đoán tôi bị nang dưới",
+        "[01:27:29] nhện góc tiểu cầu não trái. Dây thần",
+        "[01:27:32] kinh số năm bị chèn ép dẫn đến đau nửa",
+        "[01:27:35] đầu. Bình quân mỗi tháng tôi bị bảy cơn"
+      ]
+    },
+    {
+      "id": "reviewed-010",
+      "range": "01:31:53-01:32:37",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-005513": "e27694079efed1ab3db8b76db9cf70a6f98ce126ab5e158f2e9a820231a6c65a",
+          "cap-005517": "9cdcbaa2ed688a5ad434b131534f215f9601f0d6f7ad07f536bc58f0ea35f4e5",
+          "cap-005520": "94695ac26b9a207a06f476c0fb55e20ae3aa8ce20741a1607b0a48a71049341a",
+          "cap-005522": "622c1ecab7009dbece37a68ca8a67f007764d8a43e6b37b693e8b707540ee2d9",
+          "cap-005525": "71aaf3d50972c2908f1ecc646bb1283dea8883b9e39ed984ba291589307c5da6",
+          "cap-005528": "993a3c2bc04b437dab78bb0fb391047ac5e64218f4669a1c2be92ad4814e1140",
+          "cap-005530": "bcdde5166244744f09089afbc0f94d15a791a0953e7851497de256e8ec09ed77",
+          "cap-005533": "1729d0cd0ed95a188ca6b013a2f6895e99fc5d24daddc76f188ca0552aa65e54",
+          "cap-005534": "4f495721658aaff0f1165a016ff4bce6e1064bc2f2e35d0f4b852c3db15869c0",
+          "cap-005536": "bc43acecf77bd11f8fee2b97f61964d4dc546f1474dcd7e49d658375e8378835",
+          "cap-005539": "1f250b2a0b97604d37757bd8c80b9aa800b2c8d4f720a5b088af1cc1fbdcb3ca",
+          "cap-005542": "8658a150a772c9a1fb88faad4861ea48fb650a1b0cacd1770f1dd442e73e0430",
+          "cap-005545": "571b5061985dddbb4b870637e582f9fefaf788c6b917d7d040fefa01eae8f1f7",
+          "cap-005547": "5620b237d3bfaaab160b45bd30c781ec130629d7373cc8ad3afa497dededab14",
+          "cap-005551": "5563c28a5fb460007f7285d7605cbf636c80b4ff1d2f42ffa1ab5aa9a8a3b993",
+          "cap-005553": "9a78733b4529c45b608aa77391869720f3eb10a2b9a2a18e5fc7c2c19365dbdf",
+          "cap-005556": "d7eaa3fb19619cc9e05943ded9210f8f824e8534cef39f4716815342e1d3f67b"
+        }
+      },
+      "captions": [
+        "[01:31:53] của bác khán giả có tên là Nguyễn Điểm.",
+        "[01:31:57] Bác sĩ ơi, hôm nay em vui quá ạ.",
+        "[01:32:00] Hơn một năm nay em theo dõi kênh của bác",
+        "[01:32:02] sĩ, xem đi xem lại các video và tìm mua",
+        "[01:32:05] vi chất về bổ sung. Từ đó, bệnh đau đầu",
+        "[01:32:08] và đau cổ vai gái của em gần như khỏi",
+        "[01:32:10] hẳn. Trước đây em từng đi khám ở hai",
+        "[01:32:13] bệnh viện tuyến cuối mà vẫn không chữa",
+        "[01:32:14] được.",
+        "[01:32:16] Ngày đó em cứ nghĩ chắc mình có khối u ở",
+        "[01:32:19] trong não. Ngoài ra em còn khỏi cả viêm",
+        "[01:32:22] loét dạ dày, trong ngực dạ dày, tê buồn",
+        "[01:32:25] chân tay và trứng bụng đầy hơi. Thấy",
+        "[01:32:27] hiệu quả tuyệt vời, em mua vi chất về",
+        "[01:32:31] gửi về cho đại gia đình cùng sử dụng và",
+        "[01:32:33] sức khỏe của mọi người đều cải thiện rất",
+        "[01:32:36] tốt."
+      ]
+    },
+    {
+      "id": "reviewed-011",
+      "range": "01:37:24-01:37:48",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-005844": "9f0b3f2f50d47334ec70eb9554e4d8f9cd4a1735e07b5c951f404739fe11c353",
+          "cap-005846": "f08d07f371429b03d59ec4d2747a0a4e88e4a1801a5e024052c03cd6147500a0",
+          "cap-005848": "b8ac2adbee6c297a61671ac3f04537441107acf19e0c58a8c2189bcdb0edf032",
+          "cap-005850": "b83a8127b1ef09b80ad8dbea244b5119bd70c10bc9906d64f33c71980be57096",
+          "cap-005853": "ab5d34cbd420ac669b46ab86944d121cb2d24f771dd091e7f6dcba1ad916ed51",
+          "cap-005855": "ee7900ad470bfaa9cee23d40e3e2f5f2478ec25aa455386348dad61b7a5df223",
+          "cap-005857": "91a0d0b4c219ba28bbdb918bd2d88bf9ce1050ab2210f3c81690cb7de2e042ac",
+          "cap-005859": "587538d1b28208ec5dc3d0974be8f19afaccc39b2939c8283d2b6214dc84934c",
+          "cap-005862": "1172999afbaefd3fb96bae4b3806a2074ac41e90b90e410ff66885965583fa8f",
+          "cap-005864": "a49430041c5a05bd78f32f939b14e5ce84825ddb294b9d380683cfeae55cfff8",
+          "cap-005867": "9138f24fb4f5b8fd4608fe1d8cb66022abc9f327d3c789832bc4ad36556f5498"
+        }
+      },
+      "captions": [
+        "[01:37:24] trời cũng cho tất cả mọi người có được",
+        "[01:37:26] cái trí tuệ tốt, có được cái trí nhớ",
+        "[01:37:28] siêu phàm hay là có những cái năng lực",
+        "[01:37:30] tuyệt vời. Như tôi vẫn tâm sự trong",
+        "[01:37:33] nhiều số phát sóng trước đây, đó là bản",
+        "[01:37:35] thân tôi là người mà có trí tuệ không",
+        "[01:37:37] được tốt cho lắm.",
+        "[01:37:39] học cũng mọi cái của tôi cũng không phải",
+        "[01:37:42] là thông minh giỏi giang các thứ gì mà",
+        "[01:37:44] chỉ nhờ vào cái sự cần cù chịu khó, cái",
+        "[01:37:47] sự quyết tâm trong những năm tháng của"
+      ]
+    },
+    {
+      "id": "reviewed-012",
+      "range": "01:42:39-01:42:53",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-006159": "ec685c0dc8c84fe5c4178f2cad419dfa1cd3b058d73fd19bc6f81c0f2ef505ce",
+          "cap-006161": "77aa106c392c5534cb45f3e170416de126e79af88cf8c518ed3f9d688b5dab65",
+          "cap-006164": "9c2a3a998cb3bcce1086ab22a818a916452a64fd737dca0be0eb388e6eb93a41",
+          "cap-006165": "5485f404e3183e6fd08a2d011bb6f962bc3a792593b66a27c07f03497fd5a81d",
+          "cap-006168": "71efd127748496594c4ad89c488eda4707a6fe6862594e67d2eded987b7709f2",
+          "cap-006170": "003b2491242acd6b9cfa977e6e95af74c9a7481cd12aadba9b03ab213edaa759",
+          "cap-006172": "d739a2cab92b218c686cd5480329ee75bc1078522c47a8bf61e743cc176c15a1"
+        }
+      },
+      "captions": [
+        "[01:42:39] sinh các bạn sẽ tính toán được một ngày",
+        "[01:42:41] cần bao nhiêu canxi với chế độ ăn uống",
+        "[01:42:44] như vậy. Từng này thịt, từng này cá,",
+        "[01:42:45] từng này cơm, rau, củ quả, chúng ta đang",
+        "[01:42:48] có bao nhiêu canxi rồi, cần bổ sung thêm",
+        "[01:42:50] bao nhiêu nữa. Các bạn tính toán được",
+        "[01:42:52] những các cái điều đó ra, xây dựng những"
+      ]
+    },
+    {
+      "id": "reviewed-013",
+      "range": "01:47:23-01:49:05",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-006443": "97748286c72dd1ec62527ef53113a2c6c233239340f109ee289847a16d1128fc",
+          "cap-006444": "07fd00c10603f04413b217f745a5e8227454330a36cd11ced32c4161c96b2f68",
+          "cap-006447": "0ea365da072b10485167c552a6db1aad93f0ddd44c57829bd4dc9165bd4ee833",
+          "cap-006449": "4409d8c2cd978944bb8a2a8f0d3da95fb640658483088bf1ac4e5e07eb5c2f1f",
+          "cap-006452": "e6193121e84ff2acbb836a56c55cc27f0ca14dea7e92d4350e5927495ed350c1",
+          "cap-006453": "7e3158eb8891e308b8aaca9418ed2af189308082a1749dfa558baac9ea20f807",
+          "cap-006455": "aeca67c101df0ef0fd624fb4f247467d7cf0b3ca28fb2b553a8ec9314f31aaac",
+          "cap-006457": "3ea9877e3e294d40de9321fbf4182edeb5b2395c77a62b7bb2739621d059b8d9",
+          "cap-006460": "603cf3b05f9d5d8ac8811baff9f86c13b057e918fdddf537e2dd2cc851624a21",
+          "cap-006463": "2a31430726e9f577c5f4b82fa0a91223ae77d314c76b52bc1e0cb83403d229f9",
+          "cap-006465": "2382c958d71c9ab8a673d539cd66eca6d105af6afe816063d7fab142fba5a61a",
+          "cap-006467": "d916b3398a182dcd6b5b7ad716d865aee7fe5912d23a418733bf6f0b8dd5c5cb",
+          "cap-006470": "f2ef4e892a7929cc6b4616e321b2446d25bcd6d4e3ae0f24f92fbfb57e3bf3bb",
+          "cap-006472": "b0734bca765e9d266676f1b68bf529edf1a137acc212fb88e99d70b8fdedfbb5",
+          "cap-006475": "bea7e323c731167947459f4b88a83f12088524527ee54b8221cb7d816ee8eb43",
+          "cap-006477": "0120da738f55aed2b55580aa9a7bd1ad6e7295f241622f6def06bbfded68ab2e",
+          "cap-006480": "1ebb2d898961c4622f8ca41b7a23ea00296c840e1ddfff15cacc44b71aedf364",
+          "cap-006481": "f210152f3c126e99a807a26a347da97f7a7c3d123b2853d5c11e172295eb501e",
+          "cap-006483": "d0a93375244b3bc6380cf5dc47c4ff4cb44afcb2e6e16528a225722118aec4dd",
+          "cap-006485": "efeddb5d0c67960f6eef144e62a66fa07890694630b76383c6c71a4ab5e2eb7a",
+          "cap-006487": "cbfbb3dff505d1f84eaa1eff5fd68604e55cc25a5ad857aa666f0f0407b357d5",
+          "cap-006489": "a034ecea9c5443e954bf10281b394a5a69d28a9f94bfe5a699eec718e903c5a3",
+          "cap-006491": "894a35a463cc873d067000bdf490da0622a226aee6445fac80c4e22dca8363d4",
+          "cap-006493": "db9502259e1f8a5fca427f36dc26dfe4982f2c979892bf74d23df34effaa369b",
+          "cap-006498": "e989df3d748045e5d4512aa981d5959a90ac147c7eee694cd84e631bbc84cf2d",
+          "cap-006500": "192eac73da2ab18d3212b3184b87a7e0135226070da8292df4639b1d23a38fc4",
+          "cap-006503": "3a7d212e6d9ab064090ef8169577f48c873a9363cce5692e0be16b84f8ac66bb",
+          "cap-006505": "4b852f6a9807244866439302bb990a90374b747a1048f2c55064134da5e7e46d",
+          "cap-006507": "4b21af14a3acf6e1130350e9703f28e6b9787cd2e548204cef25a1cca3a92fc9",
+          "cap-006509": "5a88e87f2a2567ea3c7865a4e6f650cef5311969648ff27129c6b118fa847010",
+          "cap-006511": "b96496d806494fd9c9b82ca278a5489a5fe3753f6635688f342dcd2981a79057",
+          "cap-006512": "1ee33405710d9960a9c3b716331c13fc6c403cd3cea6a4023de7fc6f2c25e5d4",
+          "cap-006515": "12057f77e09c74d3474af881a084d845f66bb14bd9809157fb0c6bfdc763a342",
+          "cap-006518": "a5e4e561b3aa7be02cd64580fe1f88f2d568d673af394a07f84c838ec33087da",
+          "cap-006520": "2bf605cdd59a9f1245196b5c5f7b030d03bbe03c344484a1a19fca5ce35bca7a",
+          "cap-006522": "b10013ff506e6fc3f4fb5128d3f9f00b1372edd18bf68ef8fcffe395c2e50e44",
+          "cap-006524": "9a45d3c5d6969594d793aacb02eb0aa99d8d4bc1f94a2d18158629a05a7e444d",
+          "cap-006527": "a786d49184cd7af0ba83c5745a6b8e5bb4dd2bb32199e1e1ee018bdae931c7ff",
+          "cap-006529": "ccc5457c03c62473be8fe0b0bb5267bf2d6a88b74006acfa18633ee5ba096e38",
+          "cap-006531": "65bf7c22299a8d9d5c90714e9e9340eca50fa085956376b3949fb54bb4456612",
+          "cap-006534": "abf69f89fa32b18405bd5d397e8ee2bff0262a05628092acea9583634c890116",
+          "cap-006535": "7ca726620253a2ca0262e81ca3b34591c569537e854e7ffd6a4fa48fb143d0a1",
+          "cap-006537": "95427f321163ac369ed02f016bf1262956ef24a5f862eae94dc867de0dcceb1f",
+          "cap-006539": "04a3fdc2ae79414484be4252480437f404ca2dfe686eaef0ca3695ad152e4895",
+          "cap-006541": "03361d6d171cca32703bc390346be2a53fb7302e2daed936b53c73eaac5f2131",
+          "cap-006544": "7070780da1b0ee459d67de7abc3eda2c109a0e0ada2cf956aa7d858a6ac8b720"
+        }
+      },
+      "captions": [
+        "[01:47:23] thấy mùa lá dụng, chúng ta sẽ phải liên",
+        "[01:47:24] tưởng tới các gốc tự do ở trong các loài",
+        "[01:47:27] thực vật nó đang diễn ra để nó tạo cho",
+        "[01:47:29] hoa quả chín thế nào, cho nó lá dụng thế",
+        "[01:47:32] nào, cho những bức tranh đẹp nó như thế",
+        "[01:47:33] nào. Thế thì chúng ta bắt đầu chúng ta",
+        "[01:47:35] lại liên tưởng tới những cái vấn đề thơ",
+        "[01:47:37] văn. Ví dụ như là sáng mát trong như",
+        "[01:47:40] sáng năm xưa, gió thổi mùa thu hương cốm",
+        "[01:47:43] mới đúng không ạ? Ta ta nhớ những ngày",
+        "[01:47:45] thu đã qua, sáng chớm lạnh trong lòng Hà",
+        "[01:47:47] Nội những phố dài xo xác hơi may người",
+        "[01:47:50] ra đi đầu không ngoảnh lại sau lưng thềm",
+        "[01:47:52] nắng lá rơi đầy. Thế thì những bài thơ",
+        "[01:47:55] đó, những câu thơ đó nó vẽ lên được một",
+        "[01:47:57] cái bức tranh mùa thu rất đẹp, một cái",
+        "[01:48:00] bức tranh mùa thu rất lãng mạn. Thế",
+        "[01:48:01] nhưng trong bức tranh mùa thu đó, các",
+        "[01:48:03] bạn lại thấy rằng ôi những cánh đồng",
+        "[01:48:05] quây chảy máu, dây thép gai đâm nát",
+        "[01:48:07] những trời chiều vân vân. Tất cả những",
+        "[01:48:09] các cái bức tranh của một cái cuộc",
+        "[01:48:11] chiến, của một chiến trường nó đang tan",
+        "[01:48:13] hoang, nó đang rất là tàn khốc. Thì tất",
+        "[01:48:18] cả những cái điều đó dường như có cái gì",
+        "[01:48:20] đó liên quan tới gốc tự do. Thế rồi",
+        "[01:48:23] những các cái chiến sĩ mà để làm lên",
+        "[01:48:25] những cái cuộc cách mạng đó thì dường",
+        "[01:48:27] như liên quan tới cái gì đó giống giống",
+        "[01:48:29] như Glutaton. Thế thì các bạn phải đan",
+        "[01:48:31] xem những cái kiến thức này vào với",
+        "[01:48:32] nhau. Một bài thơ các bạn phải phân tích",
+        "[01:48:35] được dưới góc độ y khoa. Các bạn phải",
+        "[01:48:38] phân tích được dưới góc độ toán học. Các",
+        "[01:48:40] bạn phải phân tích được dưới góc độ vật",
+        "[01:48:42] lý học. Chỉ khi nào một bài thơ mà các",
+        "[01:48:44] bạn nhìn dưới góc độ toán học được, các",
+        "[01:48:47] bạn nhìn được dưới góc độ văn học là",
+        "[01:48:49] không đủ. Các bạn phải nhìn dưới góc độ",
+        "[01:48:51] y học, dưới góc độ sức khỏe, dưới góc độ",
+        "[01:48:54] dinh dưỡng. Và cũng trong [hắng giọng]",
+        "[01:48:55] vấn đề dinh dưỡng này các bạn lại nhìn",
+        "[01:48:57] thấy trong thơ ca ở bên trong đó. Các",
+        "[01:48:59] bạn phải thấy rằng cái chủ đề ngày hôm",
+        "[01:49:01] nay chúng tôi đề cập đến rất giống với",
+        "[01:49:04] lại tác phẩm gì ạ? Tác phẩm gọi là đêm"
+      ]
+    },
+    {
+      "id": "reviewed-014",
+      "range": "01:59:02-01:59:28",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-007142": "90becca20544208291bb875d20f4670ddac5567581d00248351a3388a27297e6",
+          "cap-007144": "4560cb2e6192596a198d577478ba9e752bd773f7539feeb62c9a27ac94fb40ad",
+          "cap-007146": "e3041edf99d46d3f119053ad09b2e6dc7502ec5a91cb0c17e839633f154b9aa9",
+          "cap-007149": "2bbe2df972a38c54b1d7c74e89e1ec9602467e9514be5cbb663b1e093882b193",
+          "cap-007151": "4ef80ad7b6a0532954e8ae5ba03b844f5ec5a5a95e574a7922a3e7afe920dfbf",
+          "cap-007153": "7ee1525db99250779f311578a53897dafcb33df60d6ecef02c45c950e3a9a597",
+          "cap-007156": "c6f2702efb4c813c5d28479127fa476c8f42d5df09db8fe1b3200f94eed340d4",
+          "cap-007158": "b08a347f8cd9c90de3e245f30257f004cefe5a5087e2d555291be45bf0d80ce2",
+          "cap-007160": "c927433782e4b0c20759f134d81a4396a7e1428594af2084d30080769422c9cd",
+          "cap-007163": "52fda55cf409942027319ed3a7f36aa3d3e2eb48aa3bfd5f9c2d79f7e5b80e0e",
+          "cap-007165": "0892668fd9bde124f952d694f3b2afa2737a7f9c755ba2b2838b7b79f28334ee",
+          "cap-007167": "a255e2e7a57e8c40014ea7ad1f65d3f98fc2711b28df605559662f6c28990cfc"
+        }
+      },
+      "captions": [
+        "[01:59:02] tìm kiếm được một bác sĩ là bây giờ một",
+        "[01:59:04] bác sĩ tốt là rất khó. Thế nhưng mà tôi",
+        "[01:59:06] nghĩ không phải như vậy. Đại đa số bác",
+        "[01:59:09] sĩ tôi tiếp xúc đến giờ phút này, tôi có",
+        "[01:59:11] thể nói hầu hết đại đa số đều là bác sĩ",
+        "[01:59:13] rất tốt, đều là bác sĩ rất giỏi. Khi đã",
+        "[01:59:16] thi đỗ được vào trường y thì đấy phải là",
+        "[01:59:18] những người xuất chúng. Tư duy của bác",
+        "[01:59:20] sĩ là những người rất xuất chúng và",
+        "[01:59:23] những người bác sĩ khi người ta đã làm",
+        "[01:59:25] trong môi trường ngành y thì đấy là",
+        "[01:59:27] những người dám dấn thân, những người"
+      ]
+    },
+    {
+      "id": "reviewed-015",
+      "range": "02:04:24-02:04:44",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-007464": "8a4b6fda8f5b30d9e7e465ba140abbf5d1eb99d1be55d7394c605d807581131e",
+          "cap-007466": "42474614a282b2708ebababea4c43d50e745b6e17995f92e1ad270b140b2d7a7",
+          "cap-007468": "9518f63847a6362970c3de97321ac20bc0d44f8e059bb3c4a8f8bacdb38361f7",
+          "cap-007471": "8a8da0598250eda1bbba127c926e212a4cf8eadf1bcf8d19106af680bbc59e1c",
+          "cap-007473": "65762cf9e19feff6a9e8f6ddd0691124383411a4e5b6f44291d22aea68eec816",
+          "cap-007475": "bad0b1db40c59ed8aad72d51a8b3ab9f62470a0d1b2b49c13ccb0245c1c82c68",
+          "cap-007477": "44b90afff5065e165a59c738598e90ecfa33166bcaa444f29ccb99a83055b63b",
+          "cap-007480": "e765d4e9b66464839012eb3f5c82f4b3596635c94c9585928263c82935ed16d2",
+          "cap-007483": "1abb591b91f392f87a11b352f84533881849f23250096382a033b1db5e65654d"
+        }
+      },
+      "captions": [
+        "[02:04:24] Nguyễn Hiền, thầy giáo vật lý bắt đầu",
+        "[02:04:26] vào trường Đại học Sư phạm tôi nhớ là",
+        "[02:04:28] năm 1971. Sau đó thầy đi dạy thầy về quê",
+        "[02:04:31] thầy chuyển chỗ này chỗ khác và thầy bị",
+        "[02:04:33] đau cột sống đau xương hông rồi bị một",
+        "[02:04:35] loạt những các cái bệnh tật mà thầy cảm",
+        "[02:04:37] tưởng rằng thầy bị đến ung thư xương.",
+        "[02:04:40] Thế thì uống đủ các loại thuốc cả kháng",
+        "[02:04:43] sinh đủ các thứ nhưng cuối cùng không đỡ"
+      ]
+    },
+    {
+      "id": "reviewed-016",
+      "range": "02:19:43-02:19:46",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-008383": "c519469220da2f1e0b6fe6250225803d71b4051647862d06b1d55ca36d6e2fa2",
+          "cap-008385": "0cc488860a77685a2ff2902ae4bf63bf24b7ecaf07def2a113c07692e8d73d2b"
+        }
+      },
+      "captions": [
+        "[02:19:43] giới là diệt xong chỉ hai năm sau nó lại",
+        "[02:19:45] tái phát lại và tái phát lại nó còn đau"
+      ]
+    },
+    {
+      "id": "reviewed-017",
+      "range": "02:29:48-02:29:58",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-008988": "76682454eb2893354bbf3861f3e286e8b540dcbc095410734203a9b5054d5630",
+          "cap-008992": "be31ac38b8731641d23ee420b0ef75ed8ced47c5387a85f8b68a4fc0840d2931",
+          "cap-008994": "bd86887b69e1c32fd4663556084a01cc4665450e0f7ff9b08ca2feb0eca4148d",
+          "cap-008997": "18c04d0136b1c4aff9ea1aab1d9cd32e4e3cb5761d324acbb688f7bb2ce34f49"
+        }
+      },
+      "captions": [
+        "[02:29:48] Glycerin. Glycerin thì glycerin là cái",
+        "[02:29:52] chất mà nằm trong một trong những cái",
+        "[02:29:54] thành phần để tạo nên glutathion mà ta",
+        "[02:29:57] đang nói ở trong cái số này."
+      ]
+    },
+    {
+      "id": "reviewed-018",
+      "range": "02:34:49-02:35:07",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-009289": "1e6cf9e22c500f3c76b8ca2f212f84d9b0204a7feb83d7905bba04cfb9a9d80e",
+          "cap-009291": "870c6ae675770f0952138cf37fd4f1216cb2402b42a66a1fdde32d46d52917f6",
+          "cap-009293": "39c6ee42877bf3752edd4c6b80ce37bc1f2e887487fdb1ed6590970caab3582c",
+          "cap-009295": "8fee42cbff748b3b9e25e42936694e38780b71cf3a34b2a2740f527fad3e5ce4",
+          "cap-009298": "057f6d947fbaa84cce0f212e89a55fa9a9222b2a11e171725c60cf4de2cdbcab",
+          "cap-009301": "f06bd26aa79b6b6482afc06de482ee40b7e541f5e0e5fd95877cbcfd17ad513b",
+          "cap-009303": "3b210f901ff8b982233c02a7d0248c144b4930fc20b042b6ad3dac7ad834e74d",
+          "cap-009303-2": "19d14ea8074b6ac69f528ce6084c435d76b7052f1fad4cfa39fc828261dd7613",
+          "cap-009305": "324e32386ee15dc8e5c02ca47b855ac3b253ff46fd45f078a499f27d541f5064",
+          "cap-009306": "05c3338391216ab76186db0ca316d5841b419d76492418e7f4058ea0d749f438"
+        }
+      },
+      "captions": [
+        "[02:34:49] số người đi ngủ sẽ đặt con dao ở dưới",
+        "[02:34:51] giường, nghĩ rằng đấy là do ma làm, đặt",
+        "[02:34:53] con dao dưới giường, thế rồi tỏi, thế",
+        "[02:34:55] rồi hành, thế rồi thì gì đủ thứ làm các",
+        "[02:34:58] cái việc đó thì chúng ta làm cái đấy đấy",
+        "[02:35:01] là liệu pháp giả dược.",
+        "[02:35:03] >> Vâng.",
+        "[02:35:03] >> Tức là về mặt tinh thần để chúng ta trấn",
+        "[02:35:05] an tâm lý. Vâng.",
+        "[02:35:06] >> Chứ còn nó hiệu quả thực sự thì nó không"
+      ]
+    },
+    {
+      "id": "reviewed-019",
+      "range": "02:40:06-02:40:17",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-009606": "faae5f7a18755400404d512981ab0762099199b49efbebbfc4f081f793dfaf41",
+          "cap-009609": "853106c66ae72325383c983564317a8a1eb19b07fc44dd2d9b859cc86fb259fb",
+          "cap-009611": "3f2955b9a21cc781d5aeb46b26b7187892922c51ff9e24eaa01ca374a7334beb",
+          "cap-009614": "a4ba62e42c871622656e19e73017dd282e53c3ac048f6790f2ccd4c9c799ac05",
+          "cap-009616": "5499b8cf87a8b011546265bd5e4f0f41e5d535cc0cc5ee3b8f3ed7419192cffe"
+        }
+      },
+      "captions": [
+        "[02:40:06] bón, bị hội chứng ruột kích thích, bị dạ",
+        "[02:40:09] dày ruột thì nó không thể tiết được",
+        "[02:40:11] serotonin. Vậy thì chúng ta cứ mơ mơ",
+        "[02:40:14] màng màng, thức ngủ ngủ thì chúng ta rất",
+        "[02:40:16] dễ bị bóng đè."
+      ]
+    },
+    {
+      "id": "reviewed-020",
+      "range": "02:45:16-02:45:20",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-009916": "73c46a7b9ff983be67b1b2fe8d554b00b364fba4d6934f283a4bbcb11bad162d",
+          "cap-009919": "f844b043d782373917165e46d2b5d962fc978f50a5c18f38062517c8ea4db9f5"
+        }
+      },
+      "captions": [
+        "[02:45:16] trên 90 thì chúng ta cẩn thận là nó sẽ",
+        "[02:45:19] bị thừa. Nó thừa nó không ổn được."
+      ]
+    },
+    {
+      "id": "reviewed-021",
+      "range": "02:50:21-02:50:34",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-010221": "1a6fe25008d7ffc5f57a7c879c8bc5c12fcd714ceb42088221592581676e7be3",
+          "cap-010225": "c5dc26c0db8387bc80b441604fae1e3a44ecb500648cb8bcf431222f1350f0c9",
+          "cap-010227": "7eded68824d003b6d491c316fa3495ea5eb3f24562fae38e745cf884bf0077fa",
+          "cap-010229": "400b44d32fed39e66e256be0e51384154a50f5e75533b2339ab308076758a6b6",
+          "cap-010231": "4605b61bda09e48372b3714eea18e7320a1338c346a96e9016835f049b7d346c",
+          "cap-010233": "abce3d774cbc4db398a13d5c2228aaf23237628ca3caaf52c7c98eb8852b1def"
+        }
+      },
+      "captions": [
+        "[02:50:21] đang trong hạn sử dụng. Ừ. Cái người bán",
+        "[02:50:25] cái nhà cung cấp vitamin D ấy,",
+        "[02:50:27] >> người ta phải bảo quản tốt.",
+        "[02:50:29] >> Chúng ta mua về cũng bảo quản tốt. Thế",
+        "[02:50:31] thì chúng ta bảo quản tốt đó là chúng ta",
+        "[02:50:33] tránh ánh sáng, chúng ta tránh gì ạ?"
+      ]
+    },
+    {
+      "id": "reviewed-022",
+      "range": "02:54:17-02:55:36",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-010457": "766e1c9dfa2a392e5b7ac07d020860cc2fafc9fdf125712b697d4003f3a3bd5b",
+          "cap-010460": "8685dc964e3faef5b5b156c5441a48dcd141149f27be0c8c096feabcf0ecd280",
+          "cap-010462": "62b8e5d3bf76f4bb985e252a3198e4241697e26744410d2c6075b23641d2ad2a",
+          "cap-010464": "e25e86860c979cdf63f905b2a5e236daacfdaa31ad937bf00f9da4e463d6e259",
+          "cap-010467": "1aa84e5708f950a8f4d1872b42b61e62604d339920d171ebac41fc30385d4533",
+          "cap-010469": "136239689ac9e7ff8a51b81e312fce2bdf4f130b737bc15f492ddfd8e8fdac27",
+          "cap-010472": "e5b710fafbb3cf395072a493a6efb335a611f053c3a907dc694e89b163da00ab",
+          "cap-010473": "8860a9023ff3a5fbfd5ab0103830b4124c9a889dee8d22df82d402e40888dd4a",
+          "cap-010476": "80dec8bc43d2033b72e1bfa294fed86dcf5b94a4f16b99c34f5ed4c1a54ade9a",
+          "cap-010478": "64d0da72f7f36417022d5087cc732adb0159db71d438ab1466f58766fd104127",
+          "cap-010481": "89bfebbbae970af1359458a45a2f69dcf80596aa77ce174e703025294a685437",
+          "cap-010483": "6ebc74a1bb512ad686b809e31a311319fa84bd05bdaa15c23f40c67bc501258e",
+          "cap-010486": "8714b4c49d29c1cbc4bb3c401cb92f28c409867aaf7e8d5297d770b148ef088d",
+          "cap-010488": "70be4d2200f3ab19352a6fa36eb6e574bcfbcd0aece5c6c26912c351e4332aaa",
+          "cap-010491": "a300b829c781a946bb01f890ecfffa70664c0fe5c3ccd168aecfb315ee366106",
+          "cap-010493": "1769e6fa5687181b8ba092105a3f41e8e7912885c22f4f3e16deefb76b85eded",
+          "cap-010496": "72b5f60a90b4ac44bf159cb113d67d59bb5a564d67801ff7172ff49eb4a763c0",
+          "cap-010498": "db8411ce534351371a94e1d285d3d8288eae098257b3d4e5b6f3b476c146a7f1",
+          "cap-010501": "9e17449bc9cb866c8cce8af1254d6ce7712326c3a00f8058f4b163b176434aea",
+          "cap-010503": "3c066d6015c30557e460458decfcc2a1fe85053dbf95625043ca8de09c81e6c5",
+          "cap-010505": "c81b66af9d1637bb5559c75cb73d6da7231b8912b164b584c4055126e42c3c4b",
+          "cap-010507": "2560196296bc74f80087bdc06cf1d9a7b08f6e34ffc3047716f02827465ec03b",
+          "cap-010509": "62991da5911915f1ada0e16cefc359ebfb4992f025215235320826b44436e077",
+          "cap-010511": "6b76f07c20ed80b3cf8e82d46a5f73caf33c1e11a2e7de6f5e413a44d203623c",
+          "cap-010514": "b77d2925714c71e923169d8301b62bcf0edbd413e4c28c3fa8d2944b6e4592fa",
+          "cap-010516": "81a8cedb3344b52dfec874ad656b180986e91724f8ae8ece29f148373b89be74",
+          "cap-010518": "878d2157c76a469cfa0873e4382b6f4bbc92bb3766f9e6cfa1cc3cddece4d077",
+          "cap-010521": "0d7d430a82bcea0cf20fd8f7d5d71d8ce6f30d610e6d7620fb234fe3544bcdd9",
+          "cap-010523": "4184dc16ad3e70b00f4534b4752e1d0845c0791234d664ef67a6c3cb07ffe015",
+          "cap-010526": "97a06650ea5481868e0d02349f9c59ceab87b490ebb1c8178da0b7780bff488f",
+          "cap-010527": "1302a91cb452d6d34fbb757a07da68e62a84412ad828a2dd60b66371d17bd3fe",
+          "cap-010530": "9089420b84392da89a0e031ba052e9b5fc4ae82636ac13ea57548fabad2ceb6f",
+          "cap-010532": "a2d39efd0a63f04c878abf8f469e85db65352fa74d4c5520e6f3e51d7ee286bf",
+          "cap-010535": "0f416d0118814f9980d89195eec72bf8ea3040048c3512816b05010bc8125da9"
+        }
+      },
+      "captions": [
+        "[02:54:17] Nghiên, sinh năm 1973 là một thương",
+        "[02:54:20] binh, từng làm nghề mộc và hiện đang",
+        "[02:54:22] sinh sống tại Hưng Yên. Bi kịch xảy đến",
+        "[02:54:24] với tôi khi mới 37 tuổi. Người vợ thân",
+        "[02:54:27] yêu đột ngột qua đời vì bệnh tim, để lại",
+        "[02:54:29] một mình tôi gà trống nuôi con. Trong",
+        "[02:54:32] những năm tháng cô đơn và đầy biến cố",
+        "[02:54:33] ấy, tôi từng tìm đến thuốc lá như một",
+        "[02:54:36] cách giải tỏa rồi bị nghiện nhiều năm.",
+        "[02:54:38] Năm ngoái, biến cố sức khỏe lại ập đến",
+        "[02:54:41] khi tôi phải đi cấp cứu vì đợt cấp của",
+        "[02:54:43] bệnh phổi tắc nghẽn mãn tính. Từ ngày",
+        "[02:54:46] xuất viện đến nay, thể trạng của tôi rất",
+        "[02:54:48] yếu và lại mang thêm trứng viêm đường",
+        "[02:54:51] ruột dằng.",
+        "[02:54:53] Giữa lúc sức khỏe suy sụp như một nhân",
+        "[02:54:56] duyên tốt lành, tôi biết đến kênh của",
+        "[02:54:58] bác sĩ Trần Văn Phúc. Ngưỡng mộ tài đức",
+        "[02:55:01] và tấm lòng của bác sĩ, tôi chăm chú",
+        "[02:55:03] theo dõi từng số phát sóng. Khi biết",
+        "[02:55:05] chương trình có mục sức khỏe của bạn,",
+        "[02:55:07] tôi đã bảo các cháu đưa đi thực hiện đầy",
+        "[02:55:09] đủ các xét nghiệm theo hướng dẫn. Hôm",
+        "[02:55:11] nay tôi gửi hồ sơ này với hy vọng may",
+        "[02:55:14] mắn được bác sĩ quan tâm phân tích và",
+        "[02:55:16] cho tôi lời khuyên cùng hướng điều chỉnh",
+        "[02:55:18] lối sống dinh dưỡng phù hợp để có thể",
+        "[02:55:21] cải thiện sức khỏe sống vui cùng con",
+        "[02:55:23] cháu. Tôi xin chân thành cảm ơn bác sĩ",
+        "[02:55:26] và kính chúc toàn thể ekip luôn luôn",
+        "[02:55:27] mạnh khỏe.",
+        "[02:55:30] Thứ nhất là thông tin cá nhân. Bác tên",
+        "[02:55:32] là Lương Trắc Nghiên, giới tính nam,",
+        "[02:55:35] sinh năm 1953, có nghĩa là năm nay 73"
+      ]
+    },
+    {
+      "id": "reviewed-023",
+      "range": "02:55:43-02:55:54",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-010543": "94302bfc7c64f7636d27bd0447b03dbcde1729e4c075e87ef4b67dbe9e7a20af",
+          "cap-010547": "412ff88ed89211a37905f2d9a323da57b153d66074c2cfb266e52a2b1954f180",
+          "cap-010553": "bd12d1d721f740e4d2ca8e085af3c7fcc16f4134279fd4ed4c461332cc5fcc06"
+        }
+      },
+      "captions": [
+        "[02:55:43] cao 1,50, nặng 42 kg. Số đo ba vòng,",
+        "[02:55:47] ngực 74, eo 55, vòng mông 80 cm. Số đo",
+        "[02:55:53] vòng cánh tay 20 cm, vòng đùi 38 cm."
+      ]
+    },
+    {
+      "id": "reviewed-024",
+      "range": "03:10:33-03:10:47",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-011433": "4cc890c8cdb41f223b98c189fd1badecd45df0eb4079c93b11a5ca9c08a597e3",
+          "cap-011436": "bb42c3089a14256184989bb063d3fd3796ec32815b8e34526c461a32c35e264b",
+          "cap-011438": "ee8c0a72ae29823e0eb3e28b9154526f25592e1d76e1eb453f5b4fb149cf6db4",
+          "cap-011441": "c5fb94074c660042364dc1d7c77de24cc46b046588e435eeb223e5b115a4b431",
+          "cap-011442": "be55a35edc66e1b621d87f376949de6611d3450de8457ef9d4fab9e325d8d14f",
+          "cap-011446": "9a4815b9ab6c495a2d3f0703d539e9088c4a375c851a0da356748ccec67e806e"
+        }
+      },
+      "captions": [
+        "[03:10:33] Lớp mỡ dưới da, tấm đệm tự nhiên để bảo",
+        "[03:10:36] vệ cơ thể khỏi sự khắc nghiệt của thời",
+        "[03:10:38] tiết gần như đã biến mất hoàn toàn",
+        "[03:10:41] [âm nhạc] khiến lớp da khô giáp như vỏ",
+        "[03:10:42] cây cổ thụ bọc chặt lấy khung xương.",
+        "[03:10:46] Lớp mỡ trung tâm và khối mỡ nội tạng bị"
+      ]
+    },
+    {
+      "id": "reviewed-025",
+      "range": "03:10:57-03:11:32",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-011457": "a5db413d5e1c79ac9e3b90a2641da36e4f968fc86ff834e34dd8bc9bcd1f75bb",
+          "cap-011460": "e331ac04be4ff39ee42462c51fbe0a19c6008af093ece626ddba91725d4967f4",
+          "cap-011462": "7c6dd666c3cb5a21dacf38f10b8fc43413f00cc588510134d77821ecaa08118b",
+          "cap-011465": "6551a23f4a16ecf3063381c4197a9321d62853bb694b784386521dc1f3c6f63b",
+          "cap-011467": "433efa3d78eced887860429b600fac5602e7263c9ec0287bcadf0242674d6133",
+          "cap-011470": "6b4bd77877ae0c8c3e03b9f2bf40199801ccdfdec4178aabfb16dca51c638926",
+          "cap-011473": "114abdb53abf98f1712a4cab0ca3cf499ea8cfc586e1d81a90440d5954da7aeb",
+          "cap-011475": "73c35480187b8c325e85c7d19ea006218dc0621216574a0a3b4a4686ca93fc2e",
+          "cap-011478": "bd9992d1dba13f1bbe205b01ae867655fa2602e437c86233b2767c49705003ac",
+          "cap-011480": "ebad1f081d57eb2b483a5eae5961f3cf9c4a4f40aff72065b7f4a1e4e76bbde1",
+          "cap-011483": "1fe1bb4e15082425809bc082eed20d0db449aa409549e34f5fb223fabc2cbfcb",
+          "cap-011487": "806569296ef6e835297eb4d214d1132e33c07ba302f054292830fcc80de8986c",
+          "cap-011488": "46b0be273366b8a93dc8b38c4c1bc88b5991cfc159e53ed16098d0c5eed5d8cb",
+          "cap-011491": "902496b8bb829c01cdae4fdab51e9c24529aed3f685205051d3b2a6c5147a923"
+        }
+      },
+      "captions": [
+        "[03:10:57] Sự teo cơ tàn nhẫn này chính là hệ quả",
+        "[03:11:00] của một quá trình dị hóa kéo dài suốt",
+        "[03:11:02] mấy mươi năm. Trong những năm tháng",
+        "[03:11:05] chiến tranh thiếu thốn, rồi đến thời kỳ",
+        "[03:11:07] bao cấp thắt lưng buộc bụng và suốt hàng",
+        "[03:11:10] thập kỳ gồng mình làm nghề thợ mộc nặng",
+        "[03:11:13] nhọc trong nỗi đau mất vợ.",
+        "[03:11:15] Cơ thể bác đã không nhận đủ nguồn dinh",
+        "[03:11:18] dưỡng thiết yếu. Khi thức ăn đầu vào",
+        "[03:11:20] không đủ để vận hành bộ máy sinh tồn, cơ",
+        "[03:11:23] thể người cha ấy đã lặng lẽ tự thực bảo.",
+        "[03:11:27] Nó phân hủy các khối cơ bắp của chính",
+        "[03:11:28] mình, rút từng phân tử protein từ bắp",
+        "[03:11:31] tay, bắp đùi để chuyển hóa thành năng"
+      ]
+    },
+    {
+      "id": "reviewed-026",
+      "range": "03:21:06-03:23:14",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-012066": "d9c733705925f5a99636bf66b57ffd8f13057e9c345354cac1225fad499dc538",
+          "cap-012067": "b43428560c7fb0d0c920788cc5956d4b32885d12344c578069e816cc2e8aa72a",
+          "cap-012072": "8f4291e8fb04e8ae0a3cab04c15f9de0536eac027d78823730640f2d9c009074",
+          "cap-012075": "12dd4897b942aaf7d5b64a49784335d868b095f83afb1ba331c88868ff2db3e4",
+          "cap-012077": "17c3d52929d84ac3776767471f614b90ab307f6e19cb16962930db3939ed49b0",
+          "cap-012080": "67edaf88f133d98294584caa9772b93ba3629588dc076fca7d5a5e94bcdc14f4",
+          "cap-012082": "33883a643366ff4c398f2c5a81bfbf66de548fb25973f372c348bf37f1678f14",
+          "cap-012084": "5606ec51d82e99f8a3e73d41189d44fadff93bcd3461b2d6285f9d740b3d4c53",
+          "cap-012087": "63c7e0bafd447047cf179273d171f55164650c23ec4102a0a09679e3b0af17e2",
+          "cap-012089": "80fe27a41c2b604772191f576a8d76dc676ca16c0f4b9e660b294995c6c40dc5",
+          "cap-012092": "2d91434cac56ebad6751bd3b5753225ffec1223e38e34da1e82c211616e4ba82",
+          "cap-012096": "9b2bd0dde591728196d6d746b3ab5b9762da9fb48c0b22f4181ac706c48cb9c9",
+          "cap-012097": "c482459c8fa85d2f70f49ea0db7fab8f7551cc3a5c3735c9ce84d6965555d633",
+          "cap-012100": "14d3e849a5d85a19ecba86d7c0a52e5ecf895a969fed37048223a7b954507cc8",
+          "cap-012103": "434841647385a6d937adbc5e8844318812446245129490ba19205aae643b0b36",
+          "cap-012105": "036d44c86307766ed288999ab42f22b3a8fa66e8dac12b9fd5849fb3cd488a40",
+          "cap-012109": "5bcffbd52233e38a0159ccec0083304cab6093df3256986de2a7650362617b6e",
+          "cap-012112": "b591477239ada1d6da10ce4d214fd5e518f6d977627946f75a0d79bfbb61509d",
+          "cap-012115": "f067896e7f4008f960f530f7d839df80fa0443e60ce64d97a6e2f3e31c80ffa1",
+          "cap-012117": "c2c903f955640b93773f924ce4bacbc1083f7a504124eb0c3149cf931879da8b",
+          "cap-012120": "08bc8c3707d2e3e690d8a84cf49b1ae71cbcbefb0564314ff625396c6aafd37a",
+          "cap-012124": "42843d1c8bc049b77ad1519d7e83b89da90e1e71ee81505be7d3d027dddba67f",
+          "cap-012129": "98364ba8c846464f5fa29992f10c1ba1bde68c593979bbe77a659d369b75f89c",
+          "cap-012132": "c9ffe372a496db977e7429c46c018215f304c674107a62a44ac359bf4e409682",
+          "cap-012134": "00c195efa392427e9eff5b1ab6597f9508d65a36f965ddb83c36b5c58b8f7776",
+          "cap-012137": "e0a3e0d917ff860ccdea5de45aa258ee7f9313f1fe73073bf0237ce56c674147",
+          "cap-012140": "d243c3aa5aac87d3ad950b85761906d0ef4bd97e862f4f9d682b03db5e7c77a9",
+          "cap-012142": "86f0ad6a8eb2948d39a8c7025b10672f26978db573c6d5278dc563c5cb19e214",
+          "cap-012147": "88b1afb7773978d2efd0a001b15b745412f80c1533211e8b191f94cb1b4444b2",
+          "cap-012148": "b5e04c5e8d6caa803862795066fa6aa74d03455a3cb18a0d22590793bc183ba2",
+          "cap-012151": "429b835728c4a2786ad354dacfa398d36bfec401b521e39fb74c477b83cd3504",
+          "cap-012153": "54810da621c8f5e5f1ce9dc20d2e5db5e177fbcec0fc19853e7770aba5066b0d",
+          "cap-012156": "a19fe136a61ee5aec277b98571da81989b3122a12589eef13382cb3cc2c219e3",
+          "cap-012159": "79b14ea88e66bf7de3734c7f17850657ab08ad57632074ce6eadc38774ef37be",
+          "cap-012161": "3530300c2177840ec983496b022f4e1de0ea33237ae9cc2a2db32bee453831b4",
+          "cap-012165": "19d4d692d9c4bb17d5b199dbdbb74bdd86d7d7abbfe2dcbc092fa0adc8b5bd74",
+          "cap-012167": "ca00c5eaa18ca87ca7b440161f01a2febfbdc27e04483073bed874806e3806d2",
+          "cap-012170": "9ff195a8133f1e14846bc7463beb7c3389c141a322f8616713b4d2e20f337465",
+          "cap-012172": "5a7cbefdb94e85fdb422a715e1247050781c5c32482dbeb9977ec7c706989575",
+          "cap-012174": "bf7505d873d971a2a4d5439059a7872e7ea331d27707255e6184c328b92e9a81",
+          "cap-012176": "fb82b4349a6eed64e73c854a704b26eef3e8deca4b54a4cd51110776887f376a",
+          "cap-012178": "53599f13d554bb1e383aaf169d3b4cdad44ef4802917f9c513ec3e0ca1cdc484",
+          "cap-012181": "c1ff44e8234222c7af1b22bc808e948e681c9a1ec6eaf4f3b4f8a6b89b3c40bc",
+          "cap-012184": "b8fb919e20a07b1507b144d701fac3f3805cae0cad0d309c713c6cbab89eb02c",
+          "cap-012185": "89d5a7b095b61f77f7ceb56fcdf1f6bf8773deb90a155bb3e50871fdcaa10fef",
+          "cap-012188": "e9433737dba81775214df94de5c36cfb37dfa08c7ac9363feaefebaab2953dee",
+          "cap-012190": "cd4029b9c372970328debb8d56eff38a1cc8ec636ed4c8f2b90232d381be5014",
+          "cap-012193": "f6aa6a42aac88129610cb03cd8b8de00c5234afd0ac4e5ba96e45a84fd9ae0f1"
+        }
+      },
+      "captions": [
+        "[03:21:06] bằng cách lấy lượng sắt huyết thanh chia",
+        "[03:21:07] cho ti rồi nhân với 100% ra kết quả là",
+        "[03:21:12] 28,84%.",
+        "[03:21:15] [âm nhạc]",
+        "[03:21:17] Ý nghĩa của con số TSAT",
+        "[03:21:20] 28,84% [âm nhạc]",
+        "[03:21:22] này nghĩa là gì?",
+        "[03:21:24] Nó báo hiệu rằng trung bình cứ 100 chiếc",
+        "[03:21:27] ghế trên những chiếc xe trở sắt",
+        "[03:21:29] [âm nhạc] đang lưu thông thì có khoảng",
+        "[03:21:32] 29 ghế đã có hành khách ngồi. Đây là một",
+        "[03:21:36] [âm nhạc] tỉ lệ nằm hoàn toàn trong",
+        "[03:21:37] ngưỡng an toàn và bình ổn của sinh học.",
+        "[03:21:40] Ngưỡng bình thường dao động từ 20 đến",
+        "[03:21:43] 50%.",
+        "[03:21:45] Con số TSAT 28,84%",
+        "[03:21:49] chứng minh rằng dẫu số lượng xe vận tải",
+        "[03:21:52] bị thu hệp, lượng sắt thực sự lưu hành",
+        "[03:21:55] trong dòng máu của bác vẫn đang giữ được",
+        "[03:21:57] sự nhịp nhàng, chưa hề bị rơi vào cảnh",
+        "[03:22:00] suy kiệt cạn kiệt.",
+        "[03:22:04] Nhìn vào chỉ số feretin 428,1 ng/ml,",
+        "[03:22:09] nếu chỉ thoáng qua, nhiều người có thể",
+        "[03:22:12] vội vã lo sợ về một sự nhiễm độc hay ngộ",
+        "[03:22:14] độc sắt lắng đọng nguy hiểm.",
+        "[03:22:17] Nhược bằng thấu hiệu sâu sắc, chỉ số này",
+        "[03:22:20] mới chỉ nhếch nhẹ qua khỏi ngưỡng trên",
+        "[03:22:22] của khoảng tham chiếu, tức là 400 ng/ml.",
+        "[03:22:27] >> [âm nhạc]",
+        "[03:22:28] >> mới chỉ nhếch nhẹ một chút, hoàn toàn",
+        "[03:22:31] chưa phải mức tăng cao báo động hay là",
+        "[03:22:33] gây ra thảm họa tổn thương tạng.",
+        "[03:22:36] Bác và gia đình hoàn toàn không cần phải",
+        "[03:22:39] quá hoang mang hay lo lắng [âm nhạc]",
+        "[03:22:41] về hiện tượng quá tải sắt. Feritin ở đây",
+        "[03:22:45] tăng lên nhẹ nhàng chỉ vì nó là một",
+        "[03:22:47] protein ứng pha cấp, một phản ứng tự vệ",
+        "[03:22:50] mang tính bản năng của thân thể trước",
+        "[03:22:52] những ngọn lửa viêm mạn tính da rằng",
+        "[03:22:54] [âm nhạc] đang âm thầm cháy từ vòng",
+        "[03:22:56] họng, lồng ngực bị phổi tắc nghẽn mạn",
+        "[03:22:58] tính cho đến niêm mạc đường ruột. Cơ thể",
+        "[03:23:01] bác như người lính già cẩn trọng sau bao",
+        "[03:23:04] dông bão [âm nhạc] chiến tranh đã chủ",
+        "[03:23:05] động khép bớt cánh cửa kho dự trữ, giữ",
+        "[03:23:08] lại một phần sắt bên trong để ngăn không",
+        "[03:23:10] cho các tác nhân, viêm hay là vi khuẩn",
+        "[03:23:13] có cơ hội lợi dụng nguyên liệu này để"
+      ]
+    },
+    {
+      "id": "reviewed-027",
+      "range": "03:37:08-03:38:23",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-013028": "666acd3ab3a9f194bde20f72bf211517037478a4ee1a00795ea694e4ccb70358",
+          "cap-013031": "46550d454a1a73131d7d3203cec7da0d619e2e9d80aebeeba9c4299169f6a629",
+          "cap-013033": "157824741b52b9c9e02399881d9cd0bda83039261d78ce8537440815692f789c",
+          "cap-013035": "c903e57f3510e3c87123fd984b4db0317163db493b1f5cf8408d7da0c63890e9",
+          "cap-013038": "2698f5ba7cd082dec480d3516393024a5d12367b55a72ae11295006aad602eee",
+          "cap-013041": "eb5ea247b1cc6f2938d4e481c51c00e6dddd73e6a28b6e92130796682cb520e9",
+          "cap-013045": "2ba1adbc78fd0fbe1a2d4a15c175ebcdd1acf7dd2bb1fe05244e5029294e9777",
+          "cap-013048": "c28f2d44eef573a8b7dbc1915322e9c52cccca5ec059777db5060aa4b09bc36c",
+          "cap-013051": "a2f5e615a938260632332277100c1d4422a80a3d17821179f90a2d6c46d286dc",
+          "cap-013053": "9d72d48a066c292eb44fc613998cc07348d1860249b08111b616581931ef3465",
+          "cap-013056": "bd104ecf0d7b8913c5797974edb7cb548177a272860bd1772d881dbe935f65db",
+          "cap-013059": "643ecb2d8dac344f7944ea2495b91251c9c060eb1ffa3b96ce79c3f137bdd3b1",
+          "cap-013062": "11c860c3125e80c5ac12775927cde45114fa134c970471f9b8b1dced2d914d18",
+          "cap-013065": "02334d518ac482191ae2443f1588de3426c65b3b7dca1243687bc4a3a290050b",
+          "cap-013070": "5c28663f8a4788875c00c9893d50f90a75552a92ba6b5cc5ef5b759a953d34e9",
+          "cap-013072": "1bbe0cdc0a5cb3e35d0ebe54a68009922748f7c728d0d57fd819398442d474c1",
+          "cap-013076": "d8cc47aef935f47f0283735bac38f64299354b481d22d4aacf3d51d67d08117b",
+          "cap-013078": "b95e12fa255421bed84f140bda973c58c175a1acdb6aaf3326abe1289dc84a1b",
+          "cap-013081": "f7b647c113fd80fbef6c6335079e7c4a2de8a20799e6e6b2cc15ad29bae2b8ff",
+          "cap-013084": "a4c6baeee83c141a996653fc3b36f39051ad7278c75d4fd90717558ebad1946b",
+          "cap-013087": "0266d69752308dddeae1c1ad9b1d1a220d361e56036cfec8d57a0317da257714",
+          "cap-013089": "f2855cb17985d893e0fa113750b85cab3c2f751f391b062a9e741f7b5731ffe1",
+          "cap-013091": "ed24be2ac5024f648232704be4eb294537c253fb3211b5da50c56a2988215d91",
+          "cap-013094": "45405257c89d21dfb0e0ce445570a063ccb9d2e7c8dc2dba7200dcaf2f689a2d",
+          "cap-013096": "cebfba975c914436f7d650b47108833865ef669e6cb8e4d3a79beb9c4983f77d",
+          "cap-013100": "95b1a7466b3c3cf4fe634fb43b2311838caafc3f57a36e018b55733863afc9c3",
+          "cap-013102": "d6b8ebc3f62218ce72fee970bbf9dff781430aff3def0e32f00f14b009ba1837"
+        }
+      },
+      "captions": [
+        "[03:37:08] độc sẽ mãi bị giam hãm bên trong. Bác",
+        "[03:37:11] hãy kiên nhẫn thực hành các kỹ thuật thở",
+        "[03:37:13] dưỡng sinh chuyên biệt [âm nhạc] dành",
+        "[03:37:15] cho người tổn thương phế quản.",
+        "[03:37:18] Trước hết là kỹ thuật thở trúm môi kết",
+        "[03:37:21] hợp thở cơ hoành theo nhịp 1 2.",
+        "[03:37:25] Khi hít thở bằng mũi, tắc nhẹ nhàng thả",
+        "[03:37:28] lỏng bụng cho phồng lên trong một nhịp",
+        "[03:37:31] để kéo luồng không khí xuống tận đãy",
+        "[03:37:33] phổi rồi trúm nhẹ đôi môi lại như đang",
+        "[03:37:36] huyết sáo. Chầm chậm thở ra trong hai",
+        "[03:37:39] nhịp dài gấp đôi nhịp hít vào để tạo nên",
+        "[03:37:42] một áp lực ngược. Đẩy hết luồng khí trệ",
+        "[03:37:45] đầm đặc và CO2. đang úa đọng ra ngoài.",
+        "[03:37:50] Mỗi ngày bác có thể áp dụng thêm kỹ",
+        "[03:37:52] thuật thở nhịp ba thì 11.",
+        "[03:37:56] Hít vào một nhịp, giữ khí nhẹ nhàng một",
+        "[03:37:58] nhịp trong lồng ngực để các tế bào kịp",
+        "[03:38:01] trao đổi oxy rồi thở ra chầm chậm một",
+        "[03:38:04] nhịp thanh thản.",
+        "[03:38:07] Hoặc vào những đêm chằn chọc khó ngủ,",
+        "[03:38:09] bác hãy thả lỏng toàn thân theo phương",
+        "[03:38:11] pháp thở 4 7 8.",
+        "[03:38:14] Hít vào êm dịu trong 4 giây, giữ nhẹ hơi",
+        "[03:38:16] thở trong 7 giây để xoa dịu hề thần kinh",
+        "[03:38:20] đang căng thẳng.",
+        "[03:38:22] Rồi từ từ thở ra bằng miệng trong 8 giây"
+      ]
+    },
+    {
+      "id": "reviewed-028",
+      "range": "04:03:13-04:03:36",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-014593": "b9b7adaa57f3e20ac800c610b27b9048482079b0b34ca42b8b0927fcbc5a2152",
+          "cap-014596": "bd6439b50bba7546c8fc85b9de98c04e154f2498dcfffb253f273125d9104fa8",
+          "cap-014598": "40fd0ffeba17ee2730029abc686d70038e3de1017581d7c45366a201143c33cd",
+          "cap-014601": "43c9c4e4224736a507a4ab669ea7944ac4087fefec68f07672bf7ed586c6ac09",
+          "cap-014605": "0a7389968024f6b65fba03a93d5b4e57c14b6eef5d76e603ace502636f27b6cb",
+          "cap-014607": "87cef0f73f5ec69048fcd2b4bd91ae3e068161d3d2683a0b1f29d45b25e9cba2",
+          "cap-014609": "64a03b3db6d78301e320f8fdcc90ee0f991f0d297a652d904b02ee2e97584aee",
+          "cap-014611": "ad54f81df30bc4f50a67530c62eb6ef4f42488181d2879e89b9148b9b04b181b",
+          "cap-014613": "f3d2b3b5af42d724f3936960529294f37aa77b54b4870bf168c6e1fec93ba977",
+          "cap-014615": "cd48bfbf97b97150e79b5cde482ecd6dafd4ce6c922055f392f2272ee09e9a1b"
+        }
+      },
+      "captions": [
+        "[04:03:13] >> Chúng ta cho rằng axit uric cao phải là",
+        "[04:03:16] người béo, phải là người ăn nhiều đạm,",
+        "[04:03:18] nhiều mỡ. Thế rồi mỡ máu cao cũng thế.",
+        "[04:03:21] Nhưng mà rất nhiều người gầy gò. Ở quê",
+        "[04:03:25] chỉ có da bọc xương thôi nhưng mỡ máu",
+        "[04:03:27] rất cao, axit uric rất cao, chức năng",
+        "[04:03:29] gan các thứ có vấn đề. Chúng ta thấy",
+        "[04:03:31] rằng đấy là những cái vòng xoắn mà liên",
+        "[04:03:33] quan tới cái chủ đề ngày hôm nay đó",
+        "[04:03:35] chính là gốc tự do."
+      ]
+    },
+    {
+      "id": "reviewed-029",
+      "range": "04:08:31-04:08:42",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-014911": "9e4e8797c1977502ede0840f161e4fdfd237ca127ba59fe0e78d812ef5db4bf6",
+          "cap-014913": "24e6d8c7ac1bc777671f09da773ed4f4a0991098eed9b123b123330a517a05e0",
+          "cap-014915": "1642c0f5d5bc1b331b17f4511eaf36d3b76fc33d1dbb20b149cac80c261e6ca2",
+          "cap-014917": "3a3237abcefdb700d2f731021c5a2851c2955f094cfd1893e7df9d579c1f2103",
+          "cap-014919": "cf0e903a7a9d6aead616619d00933758ff48aadeb20d3e7f461e6bfee538bb4e",
+          "cap-014921": "c7d7db79ee1bd16191664248e0c97e7750be42a36579f7ce286eaf7cf08c9a76"
+        }
+      },
+      "captions": [
+        "[04:08:31] khăn về mặt kiến thức thì chúng ta cần",
+        "[04:08:33] phải có con cháu hỗ trợ. Tuy nhiên chúng",
+        "[04:08:35] ta không ỷ lại. Tôi đồng ý không ỷ lại",
+        "[04:08:37] nhưng chúng ta phải làm chủ được. Chúng",
+        "[04:08:39] ta phải không lạc hậu. Còn bước đầu tiên",
+        "[04:08:41] đang khó thì rất cần cái sự giúp đỡ của"
+      ]
+    },
+    {
+      "id": "reviewed-030",
+      "range": "04:33:50-04:34:46",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-016430": "aefb6a26b7ce1f78231fd4f97806de979815476e317c8aa0ff5a96ed11668855",
+          "cap-016432": "a97657be463ec03a2998aec3e2b4bc302859bde2315c4e27275506513e472b58",
+          "cap-016433": "92b1758180650a1484545de9d1860a3ac96f09af649bf5924bf32c5aed6b7168",
+          "cap-016433-2": "3387d547dc7905e67091c0ecbacfada52a704ba0e73142debf63c74aada03ed8",
+          "cap-016436": "f97fff0268c01dbe73b9b771adabfea90be264002378643c0cb7db63a58658d4",
+          "cap-016440": "e5c134870ba36e9c0ee6e82581d3429d944242bcb6d2a51fd4aac71b41e28851",
+          "cap-016441": "d2c811fdffbfd70971529d9975b39949541a83b2f465249e13ad47d7fa18fc20",
+          "cap-016444": "1233472de960dfa0382731967b50e4039da574a59e233f9afe565ea517195b44",
+          "cap-016445": "7b8883d2f229a8add67b602ad3eed06436233957be1a1270a6c1cd5402fd464c",
+          "cap-016446": "164beb122ba3754aff1dc301c8eca72df063f2d35f1a080bd6e59b24f234dee6",
+          "cap-016448": "fb697ae575fcb4e6b920d8fd0cbb17f3ab47c0fd5807b7beed605b4d420a8c4e",
+          "cap-016451": "26e8432ee6fce1cef204397a95a207745a4be878862ef037171a33f2f7aadfbc",
+          "cap-016451-2": "ea859e7dba960a9e9d828bc662334010ec71e118a00dedb0664e80c62a8b4e37",
+          "cap-016453": "f43c2b2c9b4a0e4178e7fd051014076d194620dc86575735836c7dafdc1a4504",
+          "cap-016454": "044a220e359f670b8c68407b202858bc931d79b5b7aa053232e6ee596107445e",
+          "cap-016457": "5dae5996436cba795df7ae2998bad067a902f863dea0e9356cb0d060b2ea19ae",
+          "cap-016458": "4105d74eebfc8fd2d9ed6c06dab4097b8fc0b43fb735da7bc7fe9af9b0b130b3",
+          "cap-016462": "9f2b5f7eabc183867306cfe937fbee0b8611c2c6d0ec4b68586ce19c21ac58c4",
+          "cap-016464": "5c6b8a6ff68a8df14a976910977164628b2f3b66be7e9cdb9d98c2178ae3a05b",
+          "cap-016466": "513ee2502f041da4889c0b8aa41aad47eed97a6c6f4ee287d47dc3fe25be2e0d",
+          "cap-016469": "66e4943ff7efd059ecef56a0014cd952c3f0a2cf3e0cb3ad0917494824ae38d4",
+          "cap-016471": "81acdfdf72a05821e7f252ac334ccd45fdfb8393d5181d94e60290a77865785c",
+          "cap-016473": "2afce49eecf5fdbdf45a8ea69c2804fb1b677f4a26eb033085eef6176c446a5e",
+          "cap-016476": "1f971bb4a1a9a46a751d8a0200ff001ecb554ba93a4c2258d2d09b9863631d3c",
+          "cap-016478": "b8523fe67bf696aaa4dffa9bde4ebd4a30148e8d886dd16b1194e6e88927455e",
+          "cap-016481": "f1b1c6a54e890712090a17fa707ad96ac27302d6530f8260783d2ba2df9c252e",
+          "cap-016483": "a3265d50abbf6db22d2b2ea6bd1c0fa71962973920a1a4ba579e1410f724e159",
+          "cap-016485": "1302f37790714b5e807eb100a8cbf076bb0ab0e80ce26f3d75d8bc12864c0e15"
+        }
+      },
+      "captions": [
+        "[04:33:50] viết cho nó nhanh là O2 và có một dấu",
+        "[04:33:52] chấm đúng không ạ?",
+        "[04:33:53] >> Vâng.",
+        "[04:33:53] >> Một dấu chấm và trừ đúng không ạ?",
+        "[04:33:56] >> Thế thì cái này nó là gì ạ? Superosit.",
+        "[04:34:00] Vâng.",
+        "[04:34:01] >> Superit là đây là một cái gốc tự do khởi",
+        "[04:34:04] điểm ban đầu.",
+        "[04:34:05] >> Vâng.",
+        "[04:34:06] >> Mà cái này đi cướp gì ạ? Cướp E và cướp",
+        "[04:34:08] H của tất cả những cái gì nó gặp.",
+        "[04:34:11] >> Cướp H.",
+        "[04:34:11] >> Cái thứ hai là gì ạ?",
+        "[04:34:13] >> Ờ oxy già.",
+        "[04:34:14] >> Cái thứ hai là oxy già tức là H2O2 đúng",
+        "[04:34:17] không ạ?",
+        "[04:34:18] >> Oxi già là H2O2. Đây là một cái gì? Một",
+        "[04:34:22] cái gia đình bên ngoài có vẻ là hạnh",
+        "[04:34:24] phúc nhưng mà đang chứa đựng một thằng",
+        "[04:34:26] con gì? Một thằng con hoang kẹp đôi với",
+        "[04:34:29] lại một cô vợ hoang. nữa có đúng không",
+        "[04:34:31] ạ? Thế thì do vậy là gia đình này đang",
+        "[04:34:33] rất nguy hiểm. Rất nguy hiểm. Thế thì",
+        "[04:34:36] chỉ cần thêm gì thôi? Thêm hoặc là sắt",
+        "[04:34:38] hai hoặc là gì ạ? Đồng hai nó sẽ chia rẽ",
+        "[04:34:41] gia đình này để tạo thành gia đình nguy",
+        "[04:34:43] hiểm. Thứ ba là gì ạ?",
+        "[04:34:45] >> Là OH đúng không ạ?"
+      ]
+    },
+    {
+      "id": "reviewed-031",
+      "range": "04:39:33-04:40:01",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-016773": "df76ab65b0d3ecbb5371dc4b039dc3ae6674023d721deb680c04298a9c10b974",
+          "cap-016776": "12a43080f95a21e7e69534816edbec050f62d403d54763437221dbffe7ba7f1c",
+          "cap-016778": "110e12128a070af8ba7813150512cdfa17aed71287074555c377c7f3e25ae78d",
+          "cap-016781": "b33daab5e868e27548010f5f121a3e78ca829360b8d6af06e569780240613808",
+          "cap-016782": "62e6521af2edf58b5bc4613dc6a2c853b92dd466b78f5fea64eb3697309bc84b",
+          "cap-016782-2": "5ac1ebd4481f7b09c83f50a902dc39bd90e31deec1a9406ea2582f50555a50c6",
+          "cap-016783": "0e25f633e370dc22fe522444d7f44a7c030304430f337655499873b88be9fd0d",
+          "cap-016786": "c658df3a2dfedf36492565b01152cd36e608d54d556fdb686bfb30c37a9a9514",
+          "cap-016788": "56b16737ad1d87dcd0d01fc193062b27024b929d354b2373dcdfd7848f72512d",
+          "cap-016790": "c268768940deae2c3424c60f9e7f1ce9dec8c5517dd52055d0ef748e9f9fc4bf",
+          "cap-016793": "ad1a8ab31cf8fe7bda51a93ec2587e326f3c8ca78b06ee13fe8ba02d458ca3c2",
+          "cap-016797": "bff8d90d402dac79ad4f0fc96f3cb970bad7cabeac6daf546b00f025dac8dd32",
+          "cap-016800": "d2617231e04de2788e637c1fa36ce95aa7c46fa590f22447ce8a6909bfa31af6"
+        }
+      },
+      "captions": [
+        "[04:39:33] tự do gắn với những cái này thì nó lại",
+        "[04:39:36] không tan. Đấy là điểm thứ nhất. Đầu",
+        "[04:39:38] tiên là không tan. không tan thì dẫn tới",
+        "[04:39:41] chúng ta không đào thải được đúng không",
+        "[04:39:42] ạ?",
+        "[04:39:42] >> Vâng.",
+        "[04:39:43] >> Điểm thứ hai đó là rất dễ bám dính. Nó",
+        "[04:39:46] bám chặt lấy các cái thành phần bám đến",
+        "[04:39:48] đâu thì nó gây ra bệnh đấy. Nó không rời",
+        "[04:39:50] ra được. Đấy là cái thứ hai là cái bám",
+        "[04:39:53] dính. Cái điểm thứ ba là nó phá hủy phá",
+        "[04:39:57] hủy các cái thành phần hoặc là ví dụ như",
+        "[04:40:00] là các cái kim loại nặng này nó đâm"
+      ]
+    },
+    {
+      "id": "reviewed-032",
+      "range": "04:45:14-04:45:21",
+      "summary_sha256": "1b2ce6b1ba7e00979e5b51d275adf73089efcaf6efc13b938feb7076f9ca62e8",
+      "disposition": "",
+      "source": "",
+      "rationale": "",
+      "date": "",
+      "evidence": {
+        "segments": {
+          "cap-017114": "066f50e97b72ca402c06517251e214c9ea332e56feb6d12e6dcf2fa29eef1080",
+          "cap-017116": "790f790e7c636aeb58d76a8068ad4aca4abc7ad4fdc4c16613c8adc0f2cc42c7",
+          "cap-017118": "ae087f70cba49e247881082c72aab595a6057fae24963f2bfa78e02bf99f76b4",
+          "cap-017120": "82ca7180c3ab391607dcaa4b9485bdc275b42fe529a17f8bfb7306c742a01534"
+        }
+      },
+      "captions": [
+        "[04:45:14] đủ những thành phần này. Cho nên khi chị",
+        "[04:45:16] bổ sung những thành phần này thì ngay",
+        "[04:45:18] lập tức chị thoát ra khỏi cái tình trạng",
+        "[04:45:20] gì ạ? Trầm cảm."
+      ]
+    }
+  ]
+}
