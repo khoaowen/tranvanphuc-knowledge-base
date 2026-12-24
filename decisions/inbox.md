@@ -552,3 +552,13 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. Omissions to decide: 00:48:17-00:48:22, 01:39:15-01:39:23, 02:20:10-02:20:24, 04:52:51-04:52:58. The pending gaps moved again between runs 9 and 10 because the model quotes different captions, so deciding only these 54 may leave others open next time; docs/review-summaries.md has `draft_omissions.py --reviewed`, which drafts every caption no gap entry covers yet. Record: audit/V-Qfwjo28Zg/regenerated-2.9k/gate-run10/
 - **Branch/worktree:** gate-2.9k
 - **Status:** blocked
+
+## D-210 | story-3.7 | 2026-12-24 06:21
+- **Question:** Story 3.7 was dispatched again, but its test is already on main (770e514, PR #29, D-013). Its ticket has no plan file, so tickets.py still reports it as backlog. What should this build do?
+- **Options:** A) Change no code; verify the existing test against R1-R6 and record the run result. B) Rewrite or extend the test. C) Add a plan file marked done so the board shows it.
+- **Default taken:** A (the test meets the story; B changes an existing test with nothing to fix; C goes beyond the one-test-file scope exception and D-013; owner or PO marks 3.7 done so it is not dispatched again)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** decisions/inbox.md, _bmad-output/bmad-build-auto-result-3-7-worker-allowed-tools.md
+- **Branch/worktree:** story-3.7
+- **Status:** built-on-default
