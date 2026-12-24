@@ -623,3 +623,13 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** one entry in audit/V-Qfwjo28Zg/regenerated-2.9l/omissions-decided.json (now 112 decisions, offline check 0 errors); gate run 12 can start. The owner should confirm it before any publication; if the owner prefers `to-add`, the summary changes and the approvals must be bound again
 - **Branch/worktree:** gate-2.9l-r12
 - **Status:** built-on-default
+
+## D-251 | gate-2.9l-r12 | 2026-12-24 23:43
+- **Question:** Gate run 12 on 2.9l gave provisional fail: all captions are decided, but claim c499 fails ('GSGS' in the captions, GSSG in the summary) and model omission 02:50:57-02:51:05 (a viewer's family felt better and a child studied better after vitamin D) is undecided. How should story 2.9 proceed?
+- **Options:** A) Keep V-Qfwjo28Zg blocked; the owner reviews the GSGS contradiction for ann-006 and decides the omission, then gives a separate yes for another run. B) Run the gate again now, hoping the reviewer does not report GSGS, as in runs 9 to 11. C) Apply 2.9l anyway.
+- **Default taken:** A (one paid run was approved and it is used; only the owner can review the contradiction or decide the omission; C is not allowed without a gate pass)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. ann-006 needs a `contradiction_review` with its own owner approval; its rationale already says the captions read 'GSGS', but the gate does not count that as a review. The summary need not change unless the owner picks `to-add` for the omission. Record: audit/V-Qfwjo28Zg/regenerated-2.9l/gate-run12/
+- **Branch/worktree:** gate-2.9l-r12
+- **Status:** blocked
