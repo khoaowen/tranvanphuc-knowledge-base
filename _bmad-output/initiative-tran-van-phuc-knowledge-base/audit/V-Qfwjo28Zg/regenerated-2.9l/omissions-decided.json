@@ -17771,6 +17771,46 @@
      "cap-016485": "1302f37790714b5e807eb100a8cbf076bb0ab0e80ce26f3d75d8bc12864c0e15"
     }
    }
+  },
+  {
+   "id": "reviewed-027",
+   "range": "03:37:08-03:38:23",
+   "summary_sha256": "fbb4e1dd0a07fa2b46b778f4a6f1bc5d6f728f338e8509a597e70991c7b9fb13",
+   "disposition": "reviewed",
+   "source": "owner reply 2026-12-23 ('Accept and yes': accept all 22 open items as recommended), transcribed by the gate-2.9l-r12 worker; first withheld (D-240), then recorded on the coordinator's instruction of 2026-12-24 (D-250)",
+   "rationale": "Accepted as recommended in the owner's 2026-12-23 reply. Caption check against the 2.9l summary: lines 559-561 give the breathing steps; the reasons for them (back pressure that pushes out stale air and CO2, air reaching the bottom of the lungs, time to exchange oxygen, calming the nervous system) are not in the summary. That these are explanatory detail that may stay out is a coordinator judgement within the owner's stated decision, for the owner to confirm. No earlier run flagged them.",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-013028": "666acd3ab3a9f194bde20f72bf211517037478a4ee1a00795ea694e4ccb70358",
+     "cap-013031": "46550d454a1a73131d7d3203cec7da0d619e2e9d80aebeeba9c4299169f6a629",
+     "cap-013033": "157824741b52b9c9e02399881d9cd0bda83039261d78ce8537440815692f789c",
+     "cap-013035": "c903e57f3510e3c87123fd984b4db0317163db493b1f5cf8408d7da0c63890e9",
+     "cap-013038": "2698f5ba7cd082dec480d3516393024a5d12367b55a72ae11295006aad602eee",
+     "cap-013041": "eb5ea247b1cc6f2938d4e481c51c00e6dddd73e6a28b6e92130796682cb520e9",
+     "cap-013045": "2ba1adbc78fd0fbe1a2d4a15c175ebcdd1acf7dd2bb1fe05244e5029294e9777",
+     "cap-013048": "c28f2d44eef573a8b7dbc1915322e9c52cccca5ec059777db5060aa4b09bc36c",
+     "cap-013051": "a2f5e615a938260632332277100c1d4422a80a3d17821179f90a2d6c46d286dc",
+     "cap-013053": "9d72d48a066c292eb44fc613998cc07348d1860249b08111b616581931ef3465",
+     "cap-013056": "bd104ecf0d7b8913c5797974edb7cb548177a272860bd1772d881dbe935f65db",
+     "cap-013059": "643ecb2d8dac344f7944ea2495b91251c9c060eb1ffa3b96ce79c3f137bdd3b1",
+     "cap-013062": "11c860c3125e80c5ac12775927cde45114fa134c970471f9b8b1dced2d914d18",
+     "cap-013065": "02334d518ac482191ae2443f1588de3426c65b3b7dca1243687bc4a3a290050b",
+     "cap-013070": "5c28663f8a4788875c00c9893d50f90a75552a92ba6b5cc5ef5b759a953d34e9",
+     "cap-013072": "1bbe0cdc0a5cb3e35d0ebe54a68009922748f7c728d0d57fd819398442d474c1",
+     "cap-013076": "d8cc47aef935f47f0283735bac38f64299354b481d22d4aacf3d51d67d08117b",
+     "cap-013078": "b95e12fa255421bed84f140bda973c58c175a1acdb6aaf3326abe1289dc84a1b",
+     "cap-013081": "f7b647c113fd80fbef6c6335079e7c4a2de8a20799e6e6b2cc15ad29bae2b8ff",
+     "cap-013084": "a4c6baeee83c141a996653fc3b36f39051ad7278c75d4fd90717558ebad1946b",
+     "cap-013087": "0266d69752308dddeae1c1ad9b1d1a220d361e56036cfec8d57a0317da257714",
+     "cap-013089": "f2855cb17985d893e0fa113750b85cab3c2f751f391b062a9e741f7b5731ffe1",
+     "cap-013091": "ed24be2ac5024f648232704be4eb294537c253fb3211b5da50c56a2988215d91",
+     "cap-013094": "45405257c89d21dfb0e0ce445570a063ccb9d2e7c8dc2dba7200dcaf2f689a2d",
+     "cap-013096": "cebfba975c914436f7d650b47108833865ef669e6cb8e4d3a79beb9c4983f77d",
+     "cap-013100": "95b1a7466b3c3cf4fe634fb43b2311838caafc3f57a36e018b55733863afc9c3",
+     "cap-013102": "d6b8ebc3f62218ce72fee970bbf9dff781430aff3def0e32f00f14b009ba1837"
+    }
+   }
   }
  ]
 }

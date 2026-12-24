@@ -602,6 +602,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** gate run 12 not started, no paid call, no gate-run12 folder; V-Qfwjo28Zg stays blocked, videos/ unchanged. reviewed-027 is the only caption range with no gap decision; the other 21 items are recorded and the offline check gives 0 errors
 - **Branch/worktree:** gate-2.9l-r12
 - **Status:** blocked
+- **Resolution:** 2026-12-24, by the coordinator, not the owner directly: A1, reviewed-027 is recorded as `reviewed`, with no change to the summary. The owner's 2026-12-23 reply 'Accept and yes' covered all 21 drafts including this one, and the withhold rule was the coordinator's own, not the owner's as written above. That the missing reasons are explanatory detail is a coordinator judgement for the owner to confirm (D-250).
 
 ## D-241 | gate-2.9l-r12 | 2026-12-24 22:27
 - **Question:** `draft_omissions.py --model-omissions` numbers the run 11 omission (01:28:11-01:28:29) model-003, but model-003 already names a run 10 omission that was added to the 2.9l summary. Which id does the decision get?
@@ -610,5 +611,15 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Severity:** LOW
 - **Reversible:** yes
 - **Blast radius:** one id in audit/V-Qfwjo28Zg/regenerated-2.9l/omissions-decided.json; range and evidence are as drafted
+- **Branch/worktree:** gate-2.9l-r12
+- **Status:** built-on-default
+
+## D-250 | gate-2.9l-r12 | 2026-12-24 22:31
+- **Question:** reviewed-027 (03:37:08-03:38:23) was withheld in D-240 because the 2.9l summary gives the breathing steps but not the reasons for them. The coordinator now says the owner's 2026-12-23 reply covers it. How is it recorded?
+- **Options:** A) `reviewed`, dated to the owner's reply, with the missing reasons and the coordinator's judgement stated in the entry. B) Keep it withheld until the owner answers on this window by name.
+- **Default taken:** A (coordinator's instruction; the reply accepted all 21 drafts as recommended, and no earlier run flagged the reasons)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** one entry in audit/V-Qfwjo28Zg/regenerated-2.9l/omissions-decided.json (now 112 decisions, offline check 0 errors); gate run 12 can start. The owner should confirm it before any publication; if the owner prefers `to-add`, the summary changes and the approvals must be bound again
 - **Branch/worktree:** gate-2.9l-r12
 - **Status:** built-on-default
