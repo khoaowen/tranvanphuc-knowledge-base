@@ -562,3 +562,33 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** two new files in audit/V-Qfwjo28Zg/regenerated-2.9k/: omissions-draft-run10.json (4 model-omission and 32 reviewed entries, all blank) and owner-brief-gate-run10.md (suggestions only); no decision recorded
 - **Branch/worktree:** draft-omissions-2.9k
 - **Status:** built-on-default
+
+## D-230 | gate-2.9l | 2026-12-24 06:45
+- **Question:** The 11 owner approvals are bound to the 2.9k summary, and the owner's stated re-binding agreement of 2026-12-23 was for 2.9k. May they be re-bound to the 2.9l hash, given that lines 357 and 733 changed?
+- **Options:** A) Re-bind all 11 as the coordinator instructed, and say in the ledger what the owner agreed to. B) Stop until the owner states the agreement for 2.9l.
+- **Default taken:** A (every anchor is on an unchanged line: 520, 633, 654, 689 three times, 738, 333, 343, 435 and 780; none touches line 357 or 733)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** audit/V-Qfwjo28Zg/regenerated-2.9l/annotations.json; only the summary hash and the top-level note differ from 2.9k's, and approved_at still shows the original 2026-12-08 approval; the owner should confirm the re-binding for 2.9l before any publication; offline check 11 valid, 0 errors
+- **Branch/worktree:** gate-2.9l
+- **Status:** built-on-default
+
+## D-231 | gate-2.9l | 2026-12-24 06:45
+- **Question:** The owner replied 'accept as recommended' to the run 10 brief, but the brief gave no recommendation for model-002 (01:39:15-01:39:24, relayed report that a child studies better). What is recorded for it?
+- **Options:** A) `accepted-omitted` as the coordinator's default, marked as such in the entry. B) Leave it undecided, which blocks the gate if it is reported again.
+- **Default taken:** A (coordinator's instruction)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** one entry in audit/V-Qfwjo28Zg/regenerated-2.9l/omissions-decided.json, whose source and rationale say it is a coordinator default; run 11 did not report this omission; the owner should confirm or replace it before any publication
+- **Branch/worktree:** gate-2.9l
+- **Status:** built-on-default
+
+## D-232 | gate-2.9l | 2026-12-24 08:05
+- **Question:** Gate run 11 on 2.9l gave provisional fail: no failing claim and no concern, but 1 new undecided model omission and 37 pending caption gaps. How should story 2.9 proceed?
+- **Options:** A) Keep V-Qfwjo28Zg blocked; the owner decides the omission and the open captions, then gives a separate yes for another run. B) Run the gate again now. C) Apply 2.9l anyway.
+- **Default taken:** A (one paid run was approved and it is used; only the owner decides omissions; C is not allowed without a gate pass)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. To decide: model omission 01:28:11-01:28:28, and the captions of drafts reviewed-007, 010, 029 and 030, which hold all 37 gaps. The other 17 undecided `reviewed` drafts had no gap in runs 10 or 11 but can open in a later run, so deciding all 21 at once avoids that. Record: audit/V-Qfwjo28Zg/regenerated-2.9l/gate-run11/
+- **Branch/worktree:** gate-2.9l
+- **Status:** blocked
