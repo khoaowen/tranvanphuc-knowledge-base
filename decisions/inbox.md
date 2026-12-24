@@ -592,3 +592,44 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. To decide: model omission 01:28:11-01:28:28, and the captions of drafts reviewed-007, 010, 029 and 030, which hold all 37 gaps. The other 17 undecided `reviewed` drafts had no gap in runs 10 or 11 but can open in a later run, so deciding all 21 at once avoids that. Record: audit/V-Qfwjo28Zg/regenerated-2.9l/gate-run11/
 - **Branch/worktree:** gate-2.9l
 - **Status:** blocked
+
+## D-240 | gate-2.9l-r12 | 2026-12-24 22:27
+- **Question:** Draft reviewed-027 (03:37:08-03:38:23, breathing exercises for bác Nghiên, who has COPD) gives reasons for the techniques that the 2.9l summary does not state. Lines 559-561 give the steps only. Missing: slow pursed-lip breathing out makes a back pressure that pushes out trapped stale air and CO2; belly breathing draws air to the bottom of the lungs; the one-beat hold gives cells time to exchange oxygen; the 7-second hold calms a tense nervous system. Is it recorded as `reviewed` or added to the summary?
+- **Options:** A) Withhold it and do not start gate run 12. The owner then picks A1) `reviewed`: the steps are enough, the summary does not change, and run 12 can start; or A2) `to-add`: add the reasons, attributed to the commentary, which makes a new summary, so the 31 `reviewed` entries and the 11 approvals must be bound again before a run. B) Record it as `reviewed` under the general reply and run the gate.
+- **Default taken:** A (the owner's safeguard says to withhold a window with uncovered health content and not to run; no earlier run reported these reasons as an omission, so A1 is also defensible)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** gate run 12 not started, no paid call, no gate-run12 folder; V-Qfwjo28Zg stays blocked, videos/ unchanged. reviewed-027 is the only caption range with no gap decision; the other 21 items are recorded and the offline check gives 0 errors
+- **Branch/worktree:** gate-2.9l-r12
+- **Status:** blocked
+- **Resolution:** 2026-12-24, by the coordinator, not the owner directly: A1, reviewed-027 is recorded as `reviewed`, with no change to the summary. The owner's 2026-12-23 reply 'Accept and yes' covered all 21 drafts including this one, and the withhold rule was the coordinator's own, not the owner's as written above. That the missing reasons are explanatory detail is a coordinator judgement for the owner to confirm (D-250).
+
+## D-241 | gate-2.9l-r12 | 2026-12-24 22:27
+- **Question:** `draft_omissions.py --model-omissions` numbers the run 11 omission (01:28:11-01:28:29) model-003, but model-003 already names a run 10 omission that was added to the 2.9l summary. Which id does the decision get?
+- **Options:** A) model-005, the next number not used in the run 10 brief. B) Keep the drafted model-003.
+- **Default taken:** A (the id is only a label for the gate, and reusing model-003 would confuse the README and the run 11 record)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** one id in audit/V-Qfwjo28Zg/regenerated-2.9l/omissions-decided.json; range and evidence are as drafted
+- **Branch/worktree:** gate-2.9l-r12
+- **Status:** built-on-default
+
+## D-250 | gate-2.9l-r12 | 2026-12-24 22:31
+- **Question:** reviewed-027 (03:37:08-03:38:23) was withheld in D-240 because the 2.9l summary gives the breathing steps but not the reasons for them. The coordinator now says the owner's 2026-12-23 reply covers it. How is it recorded?
+- **Options:** A) `reviewed`, dated to the owner's reply, with the missing reasons and the coordinator's judgement stated in the entry. B) Keep it withheld until the owner answers on this window by name.
+- **Default taken:** A (coordinator's instruction; the reply accepted all 21 drafts as recommended, and no earlier run flagged the reasons)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** one entry in audit/V-Qfwjo28Zg/regenerated-2.9l/omissions-decided.json (now 112 decisions, offline check 0 errors); gate run 12 can start. The owner should confirm it before any publication; if the owner prefers `to-add`, the summary changes and the approvals must be bound again
+- **Branch/worktree:** gate-2.9l-r12
+- **Status:** built-on-default
+
+## D-251 | gate-2.9l-r12 | 2026-12-24 23:43
+- **Question:** Gate run 12 on 2.9l gave provisional fail: all captions are decided, but claim c499 fails ('GSGS' in the captions, GSSG in the summary) and model omission 02:50:57-02:51:05 (a viewer's family felt better and a child studied better after vitamin D) is undecided. How should story 2.9 proceed?
+- **Options:** A) Keep V-Qfwjo28Zg blocked; the owner reviews the GSGS contradiction for ann-006 and decides the omission, then gives a separate yes for another run. B) Run the gate again now, hoping the reviewer does not report GSGS, as in runs 9 to 11. C) Apply 2.9l anyway.
+- **Default taken:** A (one paid run was approved and it is used; only the owner can review the contradiction or decide the omission; C is not allowed without a gate pass)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. ann-006 needs a `contradiction_review` with its own owner approval; its rationale already says the captions read 'GSGS', but the gate does not count that as a review. The summary need not change unless the owner picks `to-add` for the omission. Record: audit/V-Qfwjo28Zg/regenerated-2.9l/gate-run12/
+- **Branch/worktree:** gate-2.9l-r12
+- **Status:** blocked
