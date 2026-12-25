@@ -663,3 +663,23 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** the next paid gate run can fail on c499 again although GSSG is confirmed
 - **Branch/worktree:** prep-run13
 - **Status:** built-on-default
+
+## D-270 | gate-run13 | 2026-12-25 16:55
+- **Question:** Gate run 13 on 2.9l stopped with exit 1 and no verdict: the contradiction check for ann-003 (c477) returned a truncated or malformed reply, after all 11 chunks and the coverage audit had finished. How should the run be completed?
+- **Options:** A) Stop and record the error; the owner decides about another run. B) Rerun in the same work folder: the progress cache restores the 11 chunks and the audit, so only the 11 contradiction checks are paid again. C) Start a new full run.
+- **Default taken:** A (one paid run was approved, with no retry; B and C both need a separate owner yes)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. B depends on /tmp/gate2.9-run13/work/V-Qfwjo28Zg/.review-progress.json, which is not committed and is lost if /tmp is cleared; without it only C is left. Record: audit/V-Qfwjo28Zg/regenerated-2.9l/gate-run13/
+- **Branch/worktree:** gate-run13
+- **Status:** blocked
+
+## D-271 | gate-run13 | 2026-12-25 16:55
+- **Question:** An offline replay of run 13's cached findings shows 4 model omissions with no owner decision: 01:29:05-01:29:13, 01:37:49-01:38:12, 03:11:49-03:11:54 and 03:34:40-03:34:56. Should they be decided before another run?
+- **Options:** A) The owner decides all four first, `accepted-omitted` or `to-add`, then says yes to a run. B) Run again first, without decisions.
+- **Default taken:** A (with these findings the gate cannot give a pass while the four are open; only the owner decides them)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** four entries in audit/V-Qfwjo28Zg/regenerated-2.9l/omissions-decided.json. `accepted-omitted` leaves the summary and the cached chunks valid; `to-add` changes the summary, so the approvals must be bound again and a full run is needed. Topics are in gate-run13/record.md
+- **Branch/worktree:** gate-run13
+- **Status:** blocked
