@@ -17811,6 +17811,24 @@
      "cap-013102": "d6b8ebc3f62218ce72fee970bbf9dff781430aff3def0e32f00f14b009ba1837"
     }
    }
+  },
+  {
+   "id": "model-006",
+   "kind": "model-omission",
+   "range": "02:50:57-02:51:06",
+   "disposition": "accepted-omitted",
+   "source": "owner reply 2026-12-23 on the gate run 12 model omission 02:50:57-02:51:05, transcribed by the prep-run13 worker",
+   "rationale": "Owner's 2026-12-23 reply: accepted-omitted. The omission is the relayed self-report that after vitamin D a viewer and their family felt better and a child abroad studied better.",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-010257": "5a7667a5d04a9b250ca77551d1902797c2a05f0e597ec7a20c80d822b30e7b3c",
+     "cap-010259": "f6f807415ef538c4c0ab4d7f798fba219dd6bd7a9862997d12b05a594bd30b1c",
+     "cap-010261": "5829dd080787699132af92a2d67557a8c437b05b4da5015f35227218931b4dd1",
+     "cap-010264": "a12ced550abb7082bb1dbed6ae042715ce24ca6833228ff1070e3ec5e87ef8da",
+     "cap-010265": "85d2c6a740296cd2220896866f83dd0e817f4b51afe9e94fc59adab42f9b5117"
+    }
+   }
   }
  ]
 }
