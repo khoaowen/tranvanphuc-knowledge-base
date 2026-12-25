@@ -673,6 +673,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. B depends on /tmp/gate2.9-run13/work/V-Qfwjo28Zg/.review-progress.json, which is not committed and is lost if /tmp is cleared; without it only C is left. Record: audit/V-Qfwjo28Zg/regenerated-2.9l/gate-run13/
 - **Branch/worktree:** gate-run13
 - **Status:** blocked
+- **Resolution:** owner reply 2026-12-23: yes to one more run (option B). Done once as gate run 14 from the saved progress cache; see audit/V-Qfwjo28Zg/regenerated-2.9l/gate-run14/
 
 ## D-271 | gate-run13 | 2026-12-25 16:55
 - **Question:** An offline replay of run 13's cached findings shows 4 model omissions with no owner decision: 01:29:05-01:29:13, 01:37:49-01:38:12, 03:11:49-03:11:54 and 03:34:40-03:34:56. Should they be decided before another run?
@@ -682,4 +683,25 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Reversible:** yes
 - **Blast radius:** four entries in audit/V-Qfwjo28Zg/regenerated-2.9l/omissions-decided.json. `accepted-omitted` leaves the summary and the cached chunks valid; `to-add` changes the summary, so the approvals must be bound again and a full run is needed. Topics are in gate-run13/record.md
 - **Branch/worktree:** gate-run13
+- **Status:** blocked
+- **Resolution:** owner reply 2026-12-23: all four are `accepted-omitted` (option A). Recorded as model-007 to model-010 before gate run 14
+
+## D-280 | gate-run14 | 2026-12-25 22:56
+- **Question:** Gate run 14 on 2.9l gave `provisional pass with 11 owner-asserted claims and 95 accepted omissions`. A provisional result stands only when a `--final` run on the same inputs agrees. Should that run be made?
+- **Options:** A) Stop here and record the provisional result; the owner decides about the final run. B) One paid `--final` run on the same summary, transcript, ledger and decisions.
+- **Default taken:** A (one paid run was approved; B needs a separate owner yes)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. B reuses no cache, so all 11 chunks, the audit and the contradiction checks are paid again, and new findings can make it fail or read `unresolved`. It must run in a folder that holds run 14's review.md (kept in /tmp/gate2.9-run13/work and in gate-run14/), and any change to the four inputs or the review rules first needs a new provisional run
+- **Branch/worktree:** gate-run14
+- **Status:** blocked
+
+## D-281 | gate-run14 | 2026-12-25 22:56
+- **Question:** The run 14 verdict is qualified (11 owner-asserted claims, 95 accepted omissions). The 2.9 ticket says no qualified result counts under criterion 2 without its own dated owner amendment, and none is recorded for 2.9l. Does a qualified pass count for this candidate?
+- **Options:** A) Leave criterion 2 as it is; the qualified result does not count. B) The owner writes a dated amendment naming the 2.9l summary SHA-256, the verdict wording and the coverage evidence that count.
+- **Default taken:** A (only the owner can amend a criterion)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** even a confirmed final run does not reach criteria 6 and 7 without B. The coverage evidence B names cannot be `model-coverage-audit` for a result like this one, because model_coverage_complete is false
+- **Branch/worktree:** gate-run14
 - **Status:** blocked
