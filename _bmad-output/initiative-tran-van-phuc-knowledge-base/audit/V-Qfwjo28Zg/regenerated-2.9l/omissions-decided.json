@@ -17829,6 +17829,82 @@
      "cap-010265": "85d2c6a740296cd2220896866f83dd0e817f4b51afe9e94fc59adab42f9b5117"
     }
    }
+  },
+  {
+   "id": "model-007",
+   "kind": "model-omission",
+   "range": "01:29:05-01:29:14",
+   "disposition": "accepted-omitted",
+   "source": "owner reply 2026-12-23 on the gate run 13 model omission 01:29:05-01:29:13 (D-271), transcribed by the gate-run14 worker",
+   "rationale": "Owner's 2026-12-23 reply: accepted-omitted. The omission is viewer Nhung's self-report that they took no medicine while breastfeeding, were prescribed magnetic brain treatment, and stayed tired.",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-005345": "cceb7b176f9cbe030f0d6eb2959cd884ae2e9d7d3068a21461906ce200eb906c",
+     "cap-005349": "6ec5e1d4a4fb55bc9814a8fc6dcbe17a4c514fe4bd88b32417e5ab303f8b4f84",
+     "cap-005351": "afa2c6cd563b7246c37565f261df1d81221bc7b6484085f3a517aa9ed8465918",
+     "cap-005353": "431559cabcdcd30074bb5b3736ebf3fa01faa82773768229e55564d699ce92d0"
+    }
+   }
+  },
+  {
+   "id": "model-008",
+   "kind": "model-omission",
+   "range": "01:37:49-01:38:13",
+   "disposition": "accepted-omitted",
+   "source": "owner reply 2026-12-23 on the gate run 13 model omission 01:37:49-01:38:12 (D-271), transcribed by the gate-run14 worker",
+   "rationale": "Owner's 2026-12-23 reply: accepted-omitted. The omission is the doctor's own account of severe malnutrition in childhood, short of nutrition, vitamins and minerals.",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-005869": "ee456c0258675f5d9134ce8338ab721ad4f6f3afb0ff2561c0e58c9c126a89fb",
+     "cap-005872": "26e8cf2ae96a34257623a4995a8bd5ad3cbff8aa23df4b536fdc70335ac3204c",
+     "cap-005874": "fd5338f527bf1ecb6590862a10e63c7ef613f2912e0d764bf856bf0f7ecdd36c",
+     "cap-005877": "84a2dd83d43580f48f5d14d990c32122d7f50371f16eb451d177ea18a2d26976",
+     "cap-005878": "8b94f5d0688beb8701b87c18847917eddbc59241aa4e6c5cadd7ab0cd6e8895a",
+     "cap-005880": "be001f97b896518c1c3cba3025591d76ef1ce4adc48045ccc419d5a1f26b89fb",
+     "cap-005883": "d0717978396325cd10198dd86a56a8bda411a047798c39090a92bf3da49ddd2f",
+     "cap-005884": "a5d221be6d1f730a7849d4f0e4c79d70ac501f86ebd1b1560df13f0471fcf06f",
+     "cap-005887": "eaae0cb52aa8f7b6f946962da2f13b45673d197bcbf052e90bbccfb7814598ea",
+     "cap-005889": "f79d5f7511203db98ce22e8389837c7d431dd7a1f0957869459563d730aa28bc",
+     "cap-005892": "1636e04180ffbdef715f3adc8f13f337843924a42ec0a643d81fcf461681615d"
+    }
+   }
+  },
+  {
+   "id": "model-009",
+   "kind": "model-omission",
+   "range": "03:11:49-03:11:55",
+   "disposition": "accepted-omitted",
+   "source": "owner reply 2026-12-23 on the gate run 13 model omission 03:11:49-03:11:54 (D-271), transcribed by the gate-run14 worker",
+   "rationale": "Owner's 2026-12-23 reply: accepted-omitted. The omission is the commentary's description of muscle as an energy store, a metabolic factory and a protective layer for the skeleton.",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-011509": "0cb9d229f53198cf95bc829a1781c84fe0fe4717636ed868ab845e0f8ec6bc66",
+     "cap-011511": "acfe76731e6784434de41ea042c4417257a0e1eb064a1d4023a403ebb29b520f",
+     "cap-011514": "b58d0160c93530cb99541ceb8b847098e4ff758ce30c73cdf06262629148fc4b"
+    }
+   }
+  },
+  {
+   "id": "model-010",
+   "kind": "model-omission",
+   "range": "03:34:40-03:34:57",
+   "disposition": "accepted-omitted",
+   "source": "owner reply 2026-12-23 on the gate run 13 model omission 03:34:40-03:34:56 (D-271), transcribed by the gate-run14 worker",
+   "rationale": "Owner's 2026-12-23 reply: accepted-omitted. The omission is the commentary's remark that bác Nghiên also lacks fibre.",
+   "date": "2026-12-23",
+   "evidence": {
+    "segments": {
+     "cap-012880": "197fb889388cc66b16e229a38ee85915bd1a5e00abf357d947a784323f6e5045",
+     "cap-012882": "8cb2b3cad6f1f8d849e6537e3e155390bfc04869515b8c9697ec58d74dd5db8d",
+     "cap-012885": "3945f318cf57a2dedfa2ff42e58575dc05c5a3993b16bfc18d191f9f0050596c",
+     "cap-012889": "a6590fc7f1445d5904ba351e371d85683564bf4b0eac73d2f7dfc60621b2b94b",
+     "cap-012893": "cfcf377134b3434bcbf9ad708f0f9cf5be75ccf0f5ec8f2540e8b75fbbbcca53",
+     "cap-012896": "fca1f56f93ade6cd05a17faf6db9317aa08c2b274b8fa375f3d968145cdfe721"
+    }
+   }
   }
  ]
 }
