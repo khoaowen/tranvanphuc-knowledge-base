@@ -777,3 +777,33 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** none beyond this entry
 - **Branch/worktree:** gate-design-proposal
 - **Status:** built-on-default
+
+## D-310 | po-gate-stories | 2026-12-26 12:00
+- **Question:** The owner requires the coverage sample for every video over 2 hours, but the accepted proposal adds it to `release_publishable` only and leaves the plain-`pass` rule unchanged. Must a long video with a plain `pass` also have a sample?
+- **Options:** A) Sample guards the owner-release path only. B) Also require it for a plain `pass` on a long video, which changes `queue_state.publishable`.
+- **Default taken:** A (story 3.18 follows the proposal and records the gap)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** under A, a long video with a plain `pass` publishes with no owner-read sample. Ticket text only; nothing is built
+- **Branch/worktree:** po-gate-stories
+- **Status:** built-on-default
+
+## D-311 | po-gate-stories | 2026-12-26 12:00
+- **Question:** Does the 2.9l amendment apply to a qualified pass reached under new gate rules, with omission decisions made after the pair (proposal open question 7, which has no recommendation)?
+- **Options:** A) It does not apply until the owner says so. B) It applies to that exact summary.
+- **Default taken:** A (only the owner amends 2.9; story 3.17 carries the question and does not amend it)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** whether such a pass counts for V-Qfwjo28Zg under 2.9 criterion 2. No file changed
+- **Branch/worktree:** po-gate-stories
+- **Status:** open
+
+## D-312 | po-gate-stories | 2026-12-26 12:00
+- **Question:** The proposal does not say how the 60-second quote limit, a video's length or the sample's signature are measured, or what an old contradiction review counts for. What should the stories require?
+- **Options:** A) Quote: first to last caption start. Length: last caption start. Signature: owner-recorded dated file. Old review: not reviewed. B) The owner states other rules.
+- **Default taken:** A (marked as assumptions in stories 3.16 and 3.18)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** wording of stories 3.16 and 3.18 only
+- **Branch/worktree:** po-gate-stories
+- **Status:** built-on-default
