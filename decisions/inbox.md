@@ -695,6 +695,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. B reuses no cache, so all 11 chunks, the audit and the contradiction checks are paid again, and new findings can make it fail or read `unresolved`. It must run in a folder that holds run 14's review.md (kept in /tmp/gate2.9-run13/work and in gate-run14/), and any change to the four inputs or the review rules first needs a new provisional run
 - **Branch/worktree:** gate-run14
 - **Status:** blocked
+- **Resolution:** owner reply 2026-12-23 ("Yes yes"): yes to one paid `--final` run (option B), as gate run 15; see audit/V-Qfwjo28Zg/regenerated-2.9l/gate-run15/
 
 ## D-281 | gate-run14 | 2026-12-25 22:56
 - **Question:** The run 14 verdict is qualified (11 owner-asserted claims, 95 accepted omissions). The 2.9 ticket says no qualified result counts under criterion 2 without its own dated owner amendment, and none is recorded for 2.9l. Does a qualified pass count for this candidate?
@@ -705,3 +706,4 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** even a confirmed final run does not reach criteria 6 and 7 without B. The coverage evidence B names cannot be `model-coverage-audit` for a result like this one, because model_coverage_complete is false
 - **Branch/worktree:** gate-run14
 - **Status:** blocked
+- **Resolution:** owner reply 2026-12-23 ("Yes yes"): for 2.9l a final 'pass with N owner-asserted claims and M accepted omissions' counts as a pass for the 2.9 ticket (option B). Dated amendment in the 2.9 plan file, Implementation Notes; the owner named no coverage evidence
