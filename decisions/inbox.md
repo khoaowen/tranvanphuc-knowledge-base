@@ -707,3 +707,43 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** gate-run14
 - **Status:** blocked
 - **Resolution:** owner reply 2026-12-23 ("Yes yes"): for 2.9l a final 'pass with N owner-asserted claims and M accepted omissions' counts as a pass for the 2.9 ticket (option B). Dated amendment in the 2.9 plan file, Implementation Notes; the owner named no coverage evidence
+
+## D-290 | gate-run15 | 2026-12-26 11:11
+- **Question:** Final gate run 15 on 2.9l gave `unresolved`: its own verdict was `fail` and it disagrees with run 14. The amendment of 2026-12-23 counts only a final qualified pass, so it does not apply. What happens to 2.9l next?
+- **Options:** A) Stop here; V-Qfwjo28Zg stays blocked. B) Decide D-291 and D-292 first, then pay for a new provisional run and a new `--final` run. C) Stop gate runs on this video and decide separately what to do with an ungated or unconfirmed candidate.
+- **Default taken:** A (one paid run was approved, with no retry; B and C need the owner)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** V-Qfwjo28Zg stays blocked, videos/ unchanged. For B, changing the ledger or the decisions unbinds run 15, so one more `--final` run alone would read `unconfirmed`. A new pair can still disagree: runs 10 to 13 and 15 each reported 1 to 4 model omissions nobody had decided, including on unchanged text
+- **Branch/worktree:** gate-run15
+- **Status:** blocked
+
+## D-291 | gate-run15 | 2026-12-26 11:11
+- **Question:** c499 (ann-006, GSSG) failed again because the reviewer quoted 04:31:01-04:31:52, which ends with the same 'GSGS' caption the owner already reviewed but starts earlier than the three reviewed spans. How should it be settled?
+- **Options:** A) Leave it failing. B) The owner approves this fourth span on ann-006; a later run can quote yet another span and fail again. C) Reword the claim in a new candidate so it states the caption reading beside GSSG; new SHA-256, all approvals bound again, the 2.9l amendment no longer applies. D) A separate change to scripts/owner_gate.py so that a review covers any quote of the same captions; needs owner review, and the changed rules need a new pair.
+- **Default taken:** A (only the owner reviews a contradiction, and scripts/ is out of scope here)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** while c499 fails, no run on 2.9l can pass. B changes the ledger hash only
+- **Branch/worktree:** gate-run15
+- **Status:** blocked
+
+## D-292 | gate-run15 | 2026-12-26 11:11
+- **Question:** Run 15 reports two model omissions with no owner decision: 01:15:55-01:16:08 (Thu Trang: doctors in Japan gave only nasal spray and painkillers, blood tests normal) and 04:12:21-04:12:39 (air trapping in COPD from bronchiectasis and emphysema; owner-A04 accepts it only up to 04:12:30). `accepted-omitted` or `to-add`?
+- **Options:** A) Leave both undecided. B) `accepted-omitted` for both, as two new entries containing the full ranges. C) `to-add` for one or both, in a new candidate.
+- **Default taken:** A (only the owner decides an omission)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** an open omission is carried into every later run that starts from run 15's review.md and blocks it. B changes the decisions hash only. C changes the summary, so the approvals must be bound again and the 2.9l amendment no longer applies
+- **Branch/worktree:** gate-run15
+- **Status:** blocked
+
+## D-293 | gate-run15 | 2026-12-26 11:11
+- **Question:** The brief dates the owner's "Yes yes" to run 15 and the amendment 2026-12-23, but run 14, the run they answer, is recorded at 2026-12-25 22:56 (D-280). Which date is recorded?
+- **Options:** A) 2026-12-23, as the brief states. B) The date the owner confirms, corrected in the plan file and the D-280 and D-281 resolutions.
+- **Default taken:** A (the brief states the date explicitly)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** wording of the amendment and two resolutions only; no verdict depends on it
+- **Branch/worktree:** gate-run15
+- **Status:** built-on-default
