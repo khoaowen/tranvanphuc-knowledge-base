@@ -842,3 +842,53 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** the 3.8 plan file and this entry; no code
 - **Branch/worktree:** story-3.8b
 - **Status:** built-on-default
+
+## D-340 | story-3.16 | 2026-12-26 21:20
+- **Question:** A contradiction review without the new fields (`term`, `captions`) must cover no finding (R8). Does the ledger still load?
+- **Options:** A) Yes: the ledger is valid, the review covers nothing, and the claim's note says which fields are missing. B) No: every old review stops the run until the owner updates it.
+- **Default taken:** A (R2 says "rejected" where it means that; R8 only says that no finding counts)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `validate_ledger` in scripts/owner_gate.py. With A, an old review shows up only when a run reports a contradiction, so after the paid model calls
+- **Branch/worktree:** story-3.16
+- **Status:** built-on-default
+
+## D-341 | story-3.16 | 2026-12-26 21:20
+- **Question:** The words a run quotes can occur more than once in the time range it cites. Which place must hold a named caption?
+- **Options:** A) Every place, or the finding is unreviewed. B) Any one place, or the first.
+- **Default taken:** A (fails closed). One older gap remains: when the ordinary review cites no time, `review_summaries.py` picks the first place before the gate sees the finding, so the gate cannot tell that it was unclear. That file is outside this story
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `_match_review` in scripts/owner_gate.py. To clear such a finding, the owner names each caption that repeats the words
+- **Branch/worktree:** story-3.16
+- **Status:** built-on-default
+
+## D-342 | story-3.16 | 2026-12-26 21:20
+- **Question:** R11 blocks a release record that omits an overridden finding. What about a record with extra, repeated or changed findings, or with no list at all?
+- **Options:** A) The list must match exactly, and may be absent only when the pair overrode nothing. B) Only a missing finding blocks. C) The list is always required, even when empty.
+- **Default taken:** A (the same rule as the record's `owner_asserted` list; C would make every release record without overrides invalid)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `release_publishable` in scripts/queue_state.py and the format of `owner-release.json`. No video has a release record today
+- **Branch/worktree:** story-3.16
+- **Status:** built-on-default
+
+## D-343 | story-3.16 | 2026-12-26 21:20
+- **Question:** A different contradiction quoted around a named caption also counts as reviewed, and the owner's reading of the overridden findings is the only safeguard. A finding from the whole-transcript check has only a quote and a time, so its text does not say what the model objected to. Is that enough?
+- **Options:** A) Document it: the owner reads those captions in the transcript against the claim. B) Also ask the model for a one-line reason and store it, in a separate story, because it changes a paid prompt.
+- **Default taken:** A (B is recommended as a follow-up before the next paid pair)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** the owner's check before a release; B would change `ModelContradictionChecker` in scripts/owner_gate.py and make stored results stale
+- **Branch/worktree:** story-3.16
+- **Status:** built-on-default
+
+## D-344 | story-3.16 | 2026-12-26 21:20
+- **Question:** `counts_under_criterion_2` does not check the rules version, so a confirmed result from older gate rules would still count under the 2.9 amendment. Should it?
+- **Options:** A) Leave it: it neither reuses nor releases a result, which is what R12 covers, and only tests call it. B) Count only results under the current rules version.
+- **Default taken:** A (older than this story; recorded as deferred in the plan)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** how a 2.9 result is counted. No stored result is confirmed today
+- **Branch/worktree:** story-3.16
+- **Status:** built-on-default

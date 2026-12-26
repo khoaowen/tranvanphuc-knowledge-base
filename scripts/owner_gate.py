@@ -38,7 +38,7 @@ LEDGER_NAME = "annotations.json"
 DECISIONS_NAME = "omissions-decided.json"
 AMENDMENT_NAME = "criterion2-amendment.json"
 SEGMENT_RULE = "per-caption"
-RULES_VERSION = "owner-gate-7"
+RULES_VERSION = "owner-gate-8"
 # Contradiction prompt size limit in characters, per model (D4). The whole transcript must fit; an unlisted model
 # gets the conservative default. The owner sets these from the model's real context window.
 # The contradiction model is pinned by its exact ID, never an alias (an alias can move without changing the rules
@@ -58,6 +58,9 @@ MODEL_DISPOSITIONS = {"accepted-omitted", "to-add"}
 # span, but no more than WINDOW_LIMIT_SECONDS per evidence item; a decided range is at most MAX_DECIDED_SECONDS long.
 WINDOW_LIMIT_SECONDS = 60
 MAX_DECIDED_SECONDS = 300
+# Longest quote an owner's contradiction review can cover, from the start of the first caption the quote touches to the
+# start of the last (owner decision 2026-12-26). A wider quote could hold a different contradiction the owner never saw.
+REVIEW_QUOTE_LIMIT_SECONDS = 60
 # A claim holding one of these markers says the owner or a reviewer corrected it, so it needs a ledger entry. The
 # list is configurable: apply()/preflight() take `owner_markers`.
 OWNER_MARKERS = ("theo chủ sở hữu", "xác nhận của người duyệt", "người duyệt xác nhận")
@@ -222,25 +225,28 @@ class CaptionIndex:
         cited range (the first occurrence when no range is cited). Empty when the quote is not found on whole words,
         or when a range is cited and no whole-word occurrence lies in it (a quote never covers a caption it does not
         cite)."""
+        return next(iter(self.occurrences(quote, timestamp)), {})
+
+    def occurrences(self, quote, timestamp):
+        """One map like `match` returns for every whole-word occurrence of the quote at the cited range (anywhere when
+        no range is cited), in transcript order."""
         needle = squash(norm(quote)).split()
         if not needle:
-            return {}
+            return []
         n = len(needle)
         found = [pos for pos in range(len(self.tokens) - n + 1)
                  if self.tokens[pos] == needle[0] and self.tokens[pos:pos + n] == needle]
-        if not found:
-            return {}
-        chosen = found[0]
         cited = RANGE.fullmatch(timestamp or "")
         if cited:
             lo, hi = to_seconds(cited.group(1)), to_seconds(cited.group(2) or cited.group(1))
-            chosen = next((p for p in found if self.lines[self.owner[p][0]][0] <= hi
-                           and lo <= self.lines[self.owner[p + n - 1][0]][0]), None)
-            if chosen is None:
-                return {}
-        out = {}
-        for ci, wi in self.owner[chosen:chosen + n]:
-            out.setdefault(self.ids[ci], []).append(wi)
+            found = [p for p in found if self.lines[self.owner[p][0]][0] <= hi
+                     and lo <= self.lines[self.owner[p + n - 1][0]][0]]
+        out = []
+        for pos in found:
+            words = {}
+            for ci, wi in self.owner[pos:pos + n]:
+                words.setdefault(self.ids[ci], []).append(wi)
+            out.append(words)
         return out
 
 
@@ -491,6 +497,39 @@ def is_partial(anchor, claim_text):
     return norm(anchor).replace("**", "").strip() != norm(claim_text).replace("**", "").strip()
 
 
+def _named_captions(review, captions):
+    """(segment ids of the captions a contradiction review names, problems). `captions` is [(id, second, words)]. Each
+    named caption is identified by its start time AND its whole text, so a shifted time is an error, and it must hold
+    the disputed term as consecutive whole words."""
+    term, listed = review.get("term"), review.get("captions")
+    words, problems, named = squash(norm(term)).split() if isinstance(term, str) else [], [], []
+    if not words:
+        problems.append("contradiction_review needs term: the disputed words, as text")
+    if not isinstance(listed, list) or not listed:
+        problems.append("contradiction_review needs captions: a list of {timestamp, text}")
+        listed = []
+    for n, item in enumerate(listed, 1):
+        what = f"contradiction_review caption {n}"
+        at, text = (item.get("timestamp"), item.get("text")) if isinstance(item, dict) else (None, None)
+        if not isinstance(at, str) or not re.fullmatch(r"\d{2}:\d{2}:\d{2}", at) or stamp(to_seconds(at)) != at:
+            problems.append(f"{what} needs a timestamp HH:MM:SS (the caption's own start, not a range)")
+            continue
+        here = [(sid, held) for sid, second, held in captions if second == to_seconds(at)]
+        if not here:
+            problems.append(f"{what}: the transcript has no caption at {at}")
+            continue
+        wanted = squash(norm(text)) if isinstance(text, str) else ""
+        same = [sid for sid, held in here if held == wanted]
+        held = wanted.split()
+        if not same:
+            problems.append(f"{what}: text is not the whole caption at {at}")
+        elif words and not any(held[i:i + len(words)] == words for i in range(len(held))):
+            problems.append(f"{what}: the caption at {at} does not hold the term as whole words")
+        else:
+            named += same
+    return sorted(set(named)), problems
+
+
 def validate_ledger(ledger, summary_bytes, transcript_bytes, claims):
     """Return (entries, errors). Entries are never dropped or rebound: every defect is an error
     naming the entry or the ledger. entries holds the valid ones with their bound claim."""
@@ -505,6 +544,7 @@ def validate_ledger(ledger, summary_bytes, transcript_bytes, claims):
         return [], errors + [{"ref": "ledger", "error": "entries must be a list"}]
     transcript = transcript_bytes.decode("utf-8")
     tn = norm(transcript)
+    captions = [(sid, at, text) for sid, (at, text) in zip(segment_inventory(transcript), caption_lines(transcript))]
     seen, bound = set(), {}
     for index, entry in enumerate(raw):
         ref = ref_for(entry, index, "entries")
@@ -530,19 +570,23 @@ def validate_ledger(ledger, summary_bytes, transcript_bytes, claims):
         elif not any(window[0] <= int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) < window[1]
                      for m in map(TIMESTAMP_LINE.match, map(str.strip, tn.splitlines())) if m):
             problems.append("transcript_ref holds no transcript caption")
-        reviewed, review_approval = [], None
+        named, review_format, review_approval = [], None, None
         review = entry.get("contradiction_review")
         if review is not None:
-            evidence = review.get("evidence") if isinstance(review, dict) else None
-            if not isinstance(evidence, list) or not evidence:
-                problems.append("contradiction_review needs evidence [{quote, timestamp}]")
-            else:
-                for ev in evidence:
-                    key = evidence_key(ev.get("quote"), ev.get("timestamp"), tn) if isinstance(ev, dict) else None
-                    if key is None:
-                        problems.append("contradiction_review evidence is not verbatim transcript text at its timestamp")
-                    else:
-                        reviewed.append(key)
+            # A review with neither field predates story 3.16: it stays valid, but it covers no finding.
+            new = isinstance(review, dict) and ("term" in review or "captions" in review)
+            review_format = "captions" if new else "old"
+            if new:
+                named, more = _named_captions(review, captions)
+                problems += more
+            if not new or "evidence" in review:
+                evidence = review.get("evidence") if isinstance(review, dict) else None
+                if not isinstance(evidence, list) or not evidence:
+                    problems.append("contradiction_review needs term and captions (evidence, when present, is a "
+                                    "non-empty list of {quote, timestamp})")
+                elif any(not isinstance(ev, dict) or evidence_key(ev.get("quote"), ev.get("timestamp"), tn) is None
+                         for ev in evidence):
+                    problems.append("contradiction_review evidence is not verbatim transcript text at its timestamp")
             more = _owner_approval_problems(review.get("approval") if isinstance(review, dict) else None,
                                             "the reviewed contradiction", summary_sha, transcript_sha)
             problems += more
@@ -576,7 +620,8 @@ def validate_ledger(ledger, summary_bytes, transcript_bytes, claims):
             claim = claims[owner_index]
             partial = is_partial(anchor, claim["claim"])
             entries.append({"id": ref, "entry": entry, "claim": claim, "sha256": sha256_json(entry),
-                            "partial": partial, "reviewed": reviewed, "review_approval": review_approval})
+                            "partial": partial, "named_captions": named, "review_format": review_format,
+                            "review_approval": review_approval})
     return entries, errors
 
 
@@ -649,20 +694,56 @@ def _valid_outcome(outcome, tn, transcript_sha):
     return bool(evidence) if outcome["contradicts"] else True
 
 
-def _found(source, quote, timestamp, tn, finding=None):
-    key = evidence_key(quote, timestamp, tn)
+def _found(source, quote, timestamp, finding=None):
     item = {"source": source, "quote": quote, "timestamp": timestamp}
     if finding:
         item["finding"] = finding
-    return item, key
+    return item
+
+
+REVIEW_NOTES = {  # why a claim still fails, by the format of the contradiction review in its ledger entry
+    None: "no owner review of this contradiction is recorded in the ledger entry",
+    "old": ("the owner review in the ledger entry lacks the fields term and captions, so it covers no finding; it needs "
+            "a new review"),
+    "captions": ("a contradiction here is new or different from the one the owner reviewed, or its quote cannot be matched; "
+                 "`unreviewed` on each finding says why")}
+
+
+def _match_review(found, entry, index, segments, tn):
+    """`found` with `named_captions` (the reviewed captions its quote holds) when the entry's contradiction review covers
+    it, else with the reason it is `unreviewed`. A quote that occurs more than once in its cited range is covered only
+    when EVERY occurrence is: nobody knows which one the model meant, so one place never borrows another's review."""
+    def no(reason):
+        return {**found, "unreviewed": reason}
+    if entry["review_format"] != "captions":
+        return no(REVIEW_NOTES[entry["review_format"]])
+    if evidence_key(found["quote"], found["timestamp"], tn) is None:
+        return no("the quote is not verbatim transcript text at its timestamp")
+    places = index.occurrences(found["quote"], found["timestamp"])
+    if not places:
+        return no("the quote does not match whole words at its timestamp")
+    held = set()
+    for words in places:
+        named = {sid for sid in entry["named_captions"] if len(words.get(sid, [])) == index.size[sid]}
+        if not named:
+            return no("the quote does not hold a caption the owner named in full"
+                      + (" at every place it occurs in the cited range" if len(places) > 1 else ""))
+        starts = [segments[sid]["start"] for sid in words]
+        span = max(starts) - min(starts)
+        if span > REVIEW_QUOTE_LIMIT_SECONDS:
+            return no(f"the quote spans {span} s, over the {REVIEW_QUOTE_LIMIT_SECONDS} s limit")
+        held |= named
+    return {**found, "named_captions": sorted(held)}
 
 
 def check_asserted(entries, transcript, checker, rules_hash, baseline=None, ordinary=None):
     """Run (or verifiably reuse) the contradiction check for each valid entry and merge it with any
     contradiction the ordinary review reported for that claim (`ordinary`: claim id -> raw review items).
-    A contradiction blocks and cites its quote and timestamp. The claim becomes owner_asserted only when
-    its ledger entry records exactly that contradiction, reviewed and approved by the owner."""
+    A contradiction blocks and cites its quote and timestamp. The claim becomes owner_asserted only when the
+    contradiction review in its own ledger entry, approved by the owner, covers every finding (`_match_review`)."""
     tn = norm(transcript)
+    segments = segment_inventory(transcript)
+    index = CaptionIndex(transcript, segments)
     transcript_sha = sha256_bytes(transcript.encode("utf-8"))
     old = (baseline or {}).get("contradiction", {})
     old = old if isinstance(old, dict) else {}
@@ -703,12 +784,12 @@ def check_asserted(entries, transcript, checker, rules_hash, baseline=None, ordi
             was_reused = False
         cache[key] = outcome
         (reused if was_reused else checked).append(ref)
-        found = []  # [(public item, key)]
+        found = []
         if outcome["contradicts"]:
-            found += [_found("contradiction-check", e["quote"], e["timestamp"], tn) for e in outcome["evidence"]]
+            found += [_found("contradiction-check", e["quote"], e["timestamp"]) for e in outcome["evidence"]]
         for raw in (ordinary or {}).get(claim["id"], []):
             if raw.get("contradicts"):
-                found.append(_found("ordinary-review", raw.get("quote"), raw.get("timestamp"), tn, raw.get("finding")))
+                found.append(_found("ordinary-review", raw.get("quote"), raw.get("timestamp"), raw.get("finding")))
         row = {"claim_id": claim["id"], "claim": claim["claim"], "ledger_ref": ref,
                "basis": entry["rationale"]["basis"], "anchor": entry["anchor"],
                "rationale": entry["rationale"]["text"], "approved_at": entry["approval"]["approved_at"],
@@ -716,16 +797,13 @@ def check_asserted(entries, transcript, checker, rules_hash, baseline=None, ordi
         if not found:
             asserted.append(row)
             continue
-        evidence = [f for f, _ in found]
-        covered = all(k is not None and k in item["reviewed"] for _, k in found)
-        if covered:
+        evidence = [_match_review(f, item, index, segments, tn) for f in found]
+        if all(e.get("named_captions") for e in evidence):
             record = {**row, "evidence": evidence, "review_approved_at": item["review_approval"]["approved_at"]}
             overrides.append(record)
             asserted.append({**row, "overridden_contradictions": evidence})
         else:
-            note = ("a contradiction here is new or different from the one the owner reviewed; it needs a new review"
-                    if item["reviewed"] else "no owner review of this contradiction is recorded in the ledger entry")
-            contradictions.append({**row, "evidence": evidence, "note": note})
+            contradictions.append({**row, "evidence": evidence, "note": REVIEW_NOTES[item["review_format"]]})
     if errors:
         raise OwnerGateError(errors)
     return asserted, contradictions, overrides, {"checked": checked, "reused": reused, "invalidated": invalidated}, cache
@@ -1221,9 +1299,48 @@ def plain_verdict(verdict):
 
 
 def _override_key(row):
-    """An override is the claim, its ledger entry and the exact evidence the owner overrode."""
+    """An override shown in full: the claim, its ledger entry and the exact evidence the owner overrode."""
     return (row["claim_id"], row["ledger_ref"],
             sorted((str(e.get("quote")), str(e.get("timestamp"))) for e in row.get("evidence", [])))
+
+
+def _unnamed_overrides(gate):
+    """Overrides that are not reviewed contradictions: no evidence, or an evidence item that names no caption."""
+    return [_override_key(r) for r in gate.get("overrides", [])
+            if not r.get("evidence") or not all(e.get("named_captions") for e in r["evidence"])]
+
+
+def _reviewed_contradictions(gate):
+    """What two runs compare instead of quotes: {(claim id, ledger ref, named caption)}. A reviewed finding counts as
+    reported also on a claim that another, unreviewed finding fails."""
+    return {(r["claim_id"], r["ledger_ref"], sid) for r in [*gate.get("overrides", []), *gate.get("contradictions", [])]
+            for e in r.get("evidence", []) for sid in e.get("named_captions") or []}
+
+
+FINDING_KEYS = ("claim_id", "ledger_ref", "quote", "timestamp")
+
+
+def finding_key(row):
+    """Identity of one overridden finding, in `confirmation.overridden_findings` and in the owner's release record.
+    `finding` is None when no ordinary review worded it; every other field must be present."""
+    return (*(row[k] for k in FINDING_KEYS), row.get("finding"))
+
+
+def overridden_findings(*runs):
+    """Every distinct finding the owner's reviews overrode in the named runs [(name, gate)], with the runs that reported
+    it. The final run overwrites review.md, so this list is the only record of the provisional run's findings."""
+    out = []
+    for name, gate in runs:
+        for r in gate.get("overrides", []):
+            for e in r.get("evidence", []):
+                row = {"claim_id": r["claim_id"], "ledger_ref": r["ledger_ref"], "quote": e.get("quote"),
+                       "timestamp": e.get("timestamp"), **({"finding": e["finding"]} if e.get("finding") else {})}
+                known = next((o for o in out if finding_key(o) == finding_key(row)), None)
+                if known is None:
+                    out.append({**row, "named_captions": e.get("named_captions") or [], "reported_in": [name]})
+                elif name not in known["reported_in"]:
+                    known["reported_in"].append(name)
+    return out
 
 
 def _inputs(gate):
@@ -1287,7 +1404,8 @@ def owner_decisions_needed(*runs):
 
 
 def _informational(delta_gate, full_gate):
-    """What differs only because the model chose other quotes: reported, never compared."""
+    """What differs only because the model chose other quotes, or because only one run reported a contradiction the
+    owner has reviewed: reported, never compared."""
     out = []
     a, b = _claim_by_id(delta_gate), _claim_by_id(full_gate)
     wording = sorted(cid for cid in a.keys() & b.keys()
@@ -1301,6 +1419,11 @@ def _informational(delta_gate, full_gate):
     ga, gb = (delta_gate.get("gaps") or {}).get("computed"), (full_gate.get("gaps") or {}).get("computed")
     if ga != gb:
         out.append({"field": "computed_gaps", "provisional_ranges": len(ga or []), "final_ranges": len(gb or [])})
+    ra, rb = _reviewed_contradictions(delta_gate), _reviewed_contradictions(full_gate)
+    if ra != rb:
+        shown = lambda keys: [dict(zip(("claim_id", "ledger_ref", "named_caption"), k)) for k in sorted(keys)]  # noqa: E731
+        out.append({"field": "reviewed_contradictions", "only_in_provisional": shown(ra - rb),
+                    "only_in_final": shown(rb - ra)})
     return out
 
 
@@ -1344,10 +1467,14 @@ def confirm_full(delta_gate, full_gate):
     2026-12-08). The runs are bound to the same summary, transcript, ledger and decisions SHA-256 and the same review
     rules hash (record.rules_hash; a mismatch reads unresolved under `rules_hash`), and every claim was
     compared with the transcript in both. These must agree exactly: plain verdict, coverage_complete, each claim's
-    status, owner-asserted claims, overrides, material concerns, the model omissions the owner has not accepted (by
-    time overlap), and the ranges still undecided. What depends only on the model's choice of quotes (evidence wording,
-    caption IDs inside ranges both runs cover) is reported as informational_differences and never compared, and neither
-    is which of the accepted model omissions a run happened to report. A disagreement reads unresolved; the claims that
+    status, owner-asserted claims, material concerns, the model omissions the owner has not accepted (by time overlap),
+    and the ranges still undecided. Contradictions the owner reviewed are compared by claim, ledger entry and named
+    caption (story 3.16): one that only one run reported is an informational difference, because the owner has already
+    settled it, and `overridden_findings` lists every one of either run for the release record. An override that names
+    no caption was not reviewed that way and always reads unresolved under `overrides`. What depends only on the model's
+    choice of quotes (evidence wording, caption IDs inside ranges both runs cover) is reported as
+    informational_differences and never compared, and neither is which of the accepted model omissions a run happened
+    to report. A disagreement reads unresolved; the claims that
     fail or on which the runs disagree are listed for the owner, as is every open model omission of either run (including
     one carried from an earlier run on the same summary and transcript), as is every caption either run leaves pending
     (story 3.6, `pending_captions_needed`), and the result confirms only when all three lists are empty. The full run stays
@@ -1367,9 +1494,8 @@ def confirm_full(delta_gate, full_gate):
     asserted = lambda g: [(r["claim_id"], r["ledger_ref"]) for r in g.get("owner_asserted", [])]  # noqa: E731
     if asserted(delta_gate) != asserted(full_gate):
         differ("owner_asserted", asserted(delta_gate), asserted(full_gate))
-    overrides = lambda g: [_override_key(r) for r in g.get("overrides", [])]  # noqa: E731
-    if overrides(delta_gate) != overrides(full_gate):
-        differ("overrides", overrides(delta_gate), overrides(full_gate))
+    if _unnamed_overrides(delta_gate) or _unnamed_overrides(full_gate):
+        differ("overrides", _unnamed_overrides(delta_gate), _unnamed_overrides(full_gate))
     material = lambda g: [c.get("timestamp") for c in g.get("concerns") or [] if c.get("severity") == "material"]  # noqa: E731
     if not _overlap_equal(material(delta_gate), material(full_gate)):
         differ("material_concerns", material(delta_gate), material(full_gate))
@@ -1394,6 +1520,7 @@ def confirm_full(delta_gate, full_gate):
     return {"mode": "full-confirmation",
             "confirmed": not diffs and not needed and not model_needed and not pending, "unresolved": diffs,
             "informational_differences": _informational(delta_gate, full_gate),
+            "overridden_findings": overridden_findings(("provisional", delta_gate), ("final", full_gate)),
             "owner_decisions_needed": needed, "model_omissions_needed": model_needed,
             "pending_captions_needed": pending,
             "model_omission_decisions": model_decisions, "binding": binding, "rules_hash": rules(full_gate)}

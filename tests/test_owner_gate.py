@@ -487,7 +487,8 @@ def seg_of(transcript, *ids):
 
 
 def review_of(quote, ts, text=ASSERTED, when="2026-11-28T10:00:00Z", summary=SUMMARY, transcript=TRANSCRIPT):
-    return {"evidence": [{"quote": quote, "timestamp": ts}],
+    """A contradiction review naming the one caption at `ts` whose whole text is `quote`."""
+    return {"term": quote, "captions": [{"timestamp": ts, "text": quote}],
             "approval": {"approved_by": "owner", "approved_at": when, "summary_sha256": sha(summary),
                          "transcript_sha256": sha(transcript)}}
 
@@ -660,7 +661,7 @@ class NfdTranscript(Case):
         tn = NFD(TRANSCRIPT)
         self.assertNotEqual(tn, TRANSCRIPT)
         review = review_of("đoạn bị bỏ sót", "00:02:10", transcript=tn)
-        review["evidence"][0]["quote"] = NFD("đoạn bị bỏ sót")  # the ledger may record either form
+        review["captions"][0]["text"] = NFD("đoạn bị bỏ sót")  # the ledger may record either form
         self.put(transcript=tn, entries=[ent(SUMMARY, tn, id="a0", occurrence=1),
                                          ent(SUMMARY, tn, contradiction_review=review)],
                  decisions=[decision("d1", "00:02:00-00:04:00", segs=seg_of(tn, "cap-000130", "cap-000131"))])
@@ -1337,21 +1338,24 @@ class FirstRunsAreProvisional(Case):
         self.assertIsNone(none["confirmation"])
         self.assertIn("no provisional", none["confirmation_note"])
 
-    def test_confirmation_compares_override_evidence_not_just_ids(self):
-        review_a = review_of("đoạn bị bỏ sót", "00:02:10")
-        review_b = review_of("đoạn khác bị bỏ sót", "00:02:11")
-        found = lambda quote, ts: {"c003": [{"contradicts": True, "quote": quote, "timestamp": ts, "finding": "x"}]}  # noqa: E731
-        runs = []
-        for review, (quote, ts) in ((review_a, ("đoạn bị bỏ sót", "00:02:10")), (review_b, ("đoạn khác bị bỏ sót", "00:02:11"))):
+    def test_confirmation_compares_reviewed_contradictions_by_named_caption_not_by_quote(self):
+        """Story 3.16 (was: different override quotes never confirm)."""
+        first, second = ("đoạn bị bỏ sót", "00:02:10"), ("đoạn khác bị bỏ sót", "00:02:11")
+        both = {**review_of(*first), "term": "bị bỏ sót",
+                "captions": [{"timestamp": ts, "text": quote} for quote, ts in (first, second)]}
+
+        def run(review, quote, ts):
             self.put(entries=[entry(id="a0", occurrence=1), entry(contradiction_review=review)], decisions=[FULL_DECISION])
-            runs.append(self.gate(ordinary=found(quote, ts)))
-        a, b = runs
-        self.assertEqual([r["claim_id"] for r in a["overrides"]], [r["claim_id"] for r in b["overrides"]])
-        self.assertEqual([r["ledger_ref"] for r in a["overrides"]], [r["ledger_ref"] for r in b["overrides"]])
-        diff = og.confirm_full({**a, "provisional": True}, b)
+            return self.gate(ordinary={"c003": [{"contradicts": True, "quote": quote, "timestamp": ts, "finding": "x"}]})
+        a, b = run(both, *first), run(both, *second)
+        self.assertEqual([[e["quote"] for e in g["overrides"][0]["evidence"]] for g in (a, b)], [[first[0]], [second[0]]])
+        out = og.confirm_full({**a, "provisional": True}, b)
+        self.assertEqual(out["unresolved"], [])
+        self.assertTrue(out["confirmed"])
+        # Two ledgers are two sets of inputs: the pair does not confirm, whatever the reviews name.
+        diff = og.confirm_full({**run(review_of(*first), *first), "provisional": True}, run(review_of(*second), *second))
         self.assertFalse(diff["confirmed"])
-        self.assertIn("overrides", [u["field"] for u in diff["unresolved"]])
-        self.assertTrue(og.confirm_full(a, a)["confirmed"])
+        self.assertEqual([u["field"] for u in diff["unresolved"]], ["binding"])
 
 
 class ModelCheckerLimits(Case):
