@@ -147,3 +147,10 @@ The automated pipeline (detection, transcript fetch, summarization, repo organiz
 - Decision: 2026-12-21, the owner approved ("Approve all") a scope exception covering stories 3.9-3.15 of epic-summary-gate-reliability.
 - These stories may change `scripts/lint_decisions.py`, add tests and add an archive helper. Stories 3.11 and 3.12 only may also change `.github/workflows/`, and each still needs owner review of its workflow diff before build.
 - All other Boundaries stay in effect. `scripts/scan_secrets.py` stays untouched.
+
+## Scope exception extension — 2026-12-26 (stories 3.16-3.18)
+
+- Decision: 2026-12-26, the owner replied "Ok with you" to the coordinator's proposal of a scope exception to build stories 3.16, 3.17 and 3.18 (epic-summary-gate-reliability) with the defaults below. Reading that reply as approval of the whole proposal is the coordinator's reading of it.
+- Defaults in that proposal: every video over 2 hours needs the signed sample, even on a plain `pass` (D-310); the 2.9l amendment also covers a final qualified pass reached under the new gate rules (D-311); the story writer's assumptions are accepted (D-312). Merging gate changes still needs owner review.
+- 3.16-3.18 may change `scripts/owner_gate.py`, `scripts/review_summaries.py`, `scripts/draft_omissions.py`, `scripts/queue_state.py`, their tests and `docs/review-summaries.md`, as each story lists, verified on synthetic fixtures only. For 3.18 this includes `queue_state.publishable`, so that a long video with a plain `pass` also needs the sample. `queue_state.current_review` and `scripts/fidelity.py` stay unchanged.
+- Everything the 2026-11-27 exception does not authorize still applies, apart from the recorded reading of the 2.9l amendment (D-311): no paid or real gate run, no changes to `videos/`, transcripts or V-Qfwjo28Zg artifacts or decisions, no closing 2.9, no release record, no publishing. `.github/` and `scripts/scan_secrets.py` stay untouched.

@@ -184,7 +184,6 @@ after = [6]
 hitl = true
 risk = "high"
 refine = true
-unknown = "The owner has not recorded a dated scope exception for this story in the initiative file."
 
 [[entry]]
 id = 17
@@ -197,17 +196,15 @@ after = [16]
 hitl = true
 risk = "high"
 refine = true
-unknown = "The owner has not recorded a dated scope exception for this story in the initiative file."
 
 [[entry]]
 id = 18
 type = "story"
 title = "Gate: a long video is released only with a signed caption coverage sample"
-description = "The owner reads 60 computed 60-second windows of any video over 2 hours, and release requires the signed result; one important miss forces a new candidate and sample. Source: docs/proposals/long-video-gate-release.md, option A's sample only, owner decision 2026-12-26."
-verify = "On synthetic fixtures, release needs a valid sample review; a new contradiction, an undecided omission, a to-add, a changed input and an edited sample each still block."
+description = "The owner reads 60 computed 60-second windows of any video over 2 hours, and publication, by owner release or plain pass, requires the signed result; one important miss forces a new candidate and sample. Source: docs/proposals/long-video-gate-release.md, option A's sample only, owner decisions 2026-12-26."
+verify = "On synthetic fixtures, a video over 2 hours is publishable only with a valid sample review, plain pass included; a new contradiction, an undecided omission, a to-add, a changed input and an edited sample each still block."
 covers = ["E3-R2"]
 after = [17]
 hitl = true
 risk = "high"
 refine = true
-unknown = "The owner has not recorded a dated scope exception for this story in the initiative file."

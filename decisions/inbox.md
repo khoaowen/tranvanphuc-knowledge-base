@@ -757,6 +757,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** docs/proposals/long-video-gate-release.md only. A build would change scripts/owner_gate.py, scripts/queue_state.py, scripts/review_summaries.py, scripts/draft_omissions.py and their tests, and needs owner review, its own story and a scope exception. D-291 option B alone would not be enough: a reviewed contradiction that only one run of a pair reports still reads `unresolved` (field `overrides`)
 - **Branch/worktree:** gate-design-proposal
 - **Status:** open
+- **Resolution:** 2026-12-26, owner: "Accept as recommended" (B and C, plus the sample, no new release path); tickets 3.16-3.18, unblocked by the 2026-12-26 scope exception.
 
 ## D-301 | gate-design-proposal | 2026-12-26 11:30
 - **Question:** 63 of the 105 caption decisions on 2.9l come from one blanket rule whose recorded reason is that run 8's audit found 0 important omissions. They cover 7,675 of 8,158 captions, and every fresh audit since run 8 has reported at least one omission. Does the owner still stand behind them?
@@ -767,6 +768,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** segment coverage of V-Qfwjo28Zg reads complete because of these entries; withdrawing them reopens most caption gaps. No file changed
 - **Branch/worktree:** gate-design-proposal
 - **Status:** open
+- **Resolution:** 2026-12-26, owner: B. The decisions stay and the owner-read caption sample (story 3.18) replaces run 8's result as their reason. No decision entry was edited.
 
 ## D-302 | gate-design-proposal | 2026-12-26 11:30
 - **Question:** The brief dates the owner's choice to draft this proposal 2026-12-23, but run 15, which led to it, is recorded at 2026-12-26 11:11 (D-290). Which date is right?
@@ -787,6 +789,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** under A, a long video with a plain `pass` publishes with no owner-read sample. Ticket text only; nothing is built
 - **Branch/worktree:** po-gate-stories
 - **Status:** built-on-default
+- **Resolution:** 2026-12-26, owner replied "Ok with you" to the coordinator's proposal (read by the coordinator as approval): B. Story 3.18 amended.
 
 ## D-311 | po-gate-stories | 2026-12-26 12:00
 - **Question:** Does the 2.9l amendment apply to a qualified pass reached under new gate rules, with omission decisions made after the pair (proposal open question 7, which has no recommendation)?
@@ -797,6 +800,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** whether such a pass counts for V-Qfwjo28Zg under 2.9 criterion 2. No file changed
 - **Branch/worktree:** po-gate-stories
 - **Status:** open
+- **Resolution:** 2026-12-26, owner replied "Ok with you" to the coordinator's proposal (read by the coordinator as approval): the amendment also covers a final qualified pass reached under the new gate rules. Recorded in story 3.17 and the epic Notes.
 
 ## D-312 | po-gate-stories | 2026-12-26 12:00
 - **Question:** The proposal does not say how the 60-second quote limit, a video's length or the sample's signature are measured, or what an old contradiction review counts for. What should the stories require?
@@ -806,4 +810,25 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Reversible:** yes
 - **Blast radius:** wording of stories 3.16 and 3.18 only
 - **Branch/worktree:** po-gate-stories
+- **Status:** built-on-default
+- **Resolution:** 2026-12-26, owner replied "Ok with you" to the coordinator's proposal (read by the coordinator as approval): the assumptions are accepted.
+
+## D-320 | scope-3.16 | 2026-12-26 13:00
+- **Question:** D-310 requires the sample for a plain `pass` on a video over 2 hours. The omega-3 summary (about 3.5 hours) is published on a plain `pass`, and the proposal said the new rules would withdraw no published summary. Is it exempt?
+- **Options:** A) No exemption: it is not publishable after 3.18 merges until the owner signs its sample. B) Exempt summaries already published.
+- **Default taken:** A (the owner's words are "every video over 2 hours")
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** story 3.18; publication of the omega-3 summary and the generated index and knowledge files that include it. Nothing changes until 3.18 is built
+- **Branch/worktree:** scope-3.16
+- **Status:** built-on-default
+
+## D-321 | scope-3.16 | 2026-12-26 13:00
+- **Question:** `tickets.py` has no command that clears a hold or edits an entry. How should 3.16-3.18 be unblocked?
+- **Options:** A) Remove the `unknown` keys and the matching story-file lines by hand, then check with `tickets.py`. B) Leave them held.
+- **Default taken:** A (the hold's only reason, the missing scope exception, is now recorded)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** `tickets.toml` and three story files
+- **Branch/worktree:** scope-3.16
 - **Status:** built-on-default

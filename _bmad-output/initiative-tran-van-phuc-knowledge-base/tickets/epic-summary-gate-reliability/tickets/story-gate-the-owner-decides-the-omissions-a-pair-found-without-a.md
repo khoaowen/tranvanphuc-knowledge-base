@@ -20,7 +20,7 @@ risk: high
 
 ## Description
 
-Today each new omission decision changes the decisions hash and needs two new paid runs, which can report other omissions. After this story the owner's acceptances apply to the two stored results offline, so the list of omissions to decide is finite. This story changes `scripts/`. It is held until the owner records a dated scope exception, and merging needs owner review. Human steps: the owner records that exception, decides each omission, and reviews the merge.
+Today each new omission decision changes the decisions hash and needs two new paid runs, which can report other omissions. After this story the owner's acceptances apply to the two stored results offline, so the list of omissions to decide is finite. This story changes `scripts/` under the 2026-12-26 scope exception, and merging needs owner review. Human steps: the owner decides each omission and reviews the merge.
 
 ## Requirements
 
@@ -83,9 +83,8 @@ Verify: run `python3 -m unittest discover -s tests`; all pass offline, and the R
 ## Notes
 
 - Decision (2026-12-26, owner): "Accept as recommended" on the proposal: build C after B.
-- Unknown: The owner has not recorded a dated scope exception for this story in the initiative file.
-- Scope exception: the initiative Boundaries exclude changes to review tooling. Do not start the build until the owner adds a dated exception there.
+- Scope exception: recorded in the initiative file, "Scope exception extension — 2026-12-26 (stories 3.16-3.18)".
 - Owner review: this changes the publish gate in `scripts/`, so the owner reviews it before merge.
-- Open question: does the 2.9l amendment apply to a pass reached under new rules with decisions made after the pair? The proposal asks and recommends nothing (inbox D-311). This story does not amend 2.9.
+- Decision (2026-12-26, owner): the 2.9l amendment also covers a final qualified pass reached under the new gate rules (D-311). This story does not edit or close 2.9.
 - Known limit: an omission neither run reported stays unseen; story 3.18 adds the owner-read sample.
 - High-risk check beyond the criteria: edit the stored provisional result in a scratch copy and confirm the step does not confirm from it.
