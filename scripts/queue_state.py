@@ -91,6 +91,26 @@ def current_review(video_dir):
         return None
 
 
+def _overridden_findings_listed(release, review, gate, confirmation):
+    """True when the release record lists exactly the overridden findings of the confirmed pair, and that stored list
+    holds every one the final result itself still carries. Raises KeyError or TypeError on malformed rows."""
+    stored, listed = confirmation.get("overridden_findings"), release.get("overridden_findings", [])
+    if not isinstance(stored, list) or not isinstance(listed, list):
+        return False  # a confirmation without the list never releases (an absent key is not an empty list)
+    carried = [(r["claim_id"], r["ledger_ref"], r["evidence"]) for r in gate["overrides"]]
+    carried += [(r["claim_id"], r["ledger_ref"], r["overridden_contradictions"]) for r in gate["owner_asserted"]
+                if "overridden_contradictions" in r]
+    carried += [(c["id"], c["ledger_ref"], c["overridden_contradictions"]) for c in review["claims"] + gate["claims"]
+                if "overridden_contradictions" in c]
+    carried += [(c["claim_id"], c["ledger_ref"], c["evidence"]) for c in gate["caveats"]
+                if c["kind"] == "overridden-contradiction"]
+    present = {owner_gate.finding_key({**e, "claim_id": claim, "ledger_ref": ref})
+               for claim, ref, evidence in carried for e in evidence}
+    # Sets, not sorted lists: `finding` can be None, which does not sort against text.
+    known, named = {owner_gate.finding_key(r) for r in stored}, {owner_gate.finding_key(r) for r in listed}
+    return present <= known and named == known and len(stored) == len(known) and len(listed) == len(named)
+
+
 def release_publishable(video_dir):
     """The owner-release path (story 3.3, req 8). True only for a final, confirmed qualified result ("pass with N
     owner-asserted claims and M accepted omissions") that the owner released in a dated `owner-release.json`
@@ -102,6 +122,9 @@ def release_publishable(video_dir):
     on the owner's word whatever its basis, and its transcript support is not checked again (owner decision
     2026-12-06); every other claim still needs verbatim transcript evidence. A provisional, unconfirmed or
     unresolved result, a non-empty owner-decision list, a failing claim or a material concern is never released.
+    When the pair overrode contradictions the owner had reviewed, the record's `overridden_findings` must list each one
+    that either run reported (claim, ledger ref, quote, timestamp and finding text), none missing, extra or repeated, so
+    the owner has read what was overridden (story 3.16). It may be left out only when there are none.
     The gate must carry the current owner_gate.RULES_VERSION, and its confirmation the same rules hash as its record.
     The plain-pass rule (current_review) is not touched by this function."""
     video_dir = Path(video_dir)
@@ -160,6 +183,8 @@ def release_publishable(video_dir):
         if (not isinstance(listed, list) or not asserted or asserted != stored
                 or asserted != sorted((r.get("claim_id"), r.get("ledger_ref")) for r in listed if isinstance(r, dict))
                 or len(listed) != len(asserted)):
+            return False
+        if not _overridden_findings_listed(release, review, gate, confirmation):
             return False
         # Partial claims are read from the hash-bound ledger, not from a flag stored in review.md.
         ledger = json.loads((video_dir / owner_gate.LEDGER_NAME).read_text(encoding="utf-8"))
