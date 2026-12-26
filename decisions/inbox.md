@@ -747,3 +747,33 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** wording of the amendment and two resolutions only; no verdict depends on it
 - **Branch/worktree:** gate-run15
 - **Status:** built-on-default
+
+## D-300 | gate-design-proposal | 2026-12-26 11:30
+- **Question:** 15 gate runs on V-Qfwjo28Zg gave no final pass, because each audit reports different omissions and c499 is quoted differently each time it is reported. Which gate change, if any, should be built for very long videos?
+- **Options:** A) A second release path: clean claims in two runs plus an owner-signed coverage review with a computed caption sample. B) A contradiction review tied to the disputed caption instead of the exact quote. C) The owner decides the omissions a pair found, and the decisions are applied to that pair offline. D) No change.
+- **Default taken:** B and C, plus the caption sample from A as required coverage evidence, without A's release path (recommendation only; nothing is built)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** docs/proposals/long-video-gate-release.md only. A build would change scripts/owner_gate.py, scripts/queue_state.py, scripts/review_summaries.py, scripts/draft_omissions.py and their tests, and needs owner review, its own story and a scope exception. D-291 option B alone would not be enough: a reviewed contradiction that only one run of a pair reports still reads `unresolved` (field `overrides`)
+- **Branch/worktree:** gate-design-proposal
+- **Status:** open
+
+## D-301 | gate-design-proposal | 2026-12-26 11:30
+- **Question:** 63 of the 105 caption decisions on 2.9l come from one blanket rule whose recorded reason is that run 8's audit found 0 important omissions. They cover 7,675 of 8,158 captions, and every fresh audit since run 8 has reported at least one omission. Does the owner still stand behind them?
+- **Options:** A) Keep them as they are. B) Keep them, with an owner-read caption sample as the new reason. C) Withdraw them and review the captions again.
+- **Default taken:** A (only the owner decides omissions; no entry was changed; the proposal recommends B)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** segment coverage of V-Qfwjo28Zg reads complete because of these entries; withdrawing them reopens most caption gaps. No file changed
+- **Branch/worktree:** gate-design-proposal
+- **Status:** open
+
+## D-302 | gate-design-proposal | 2026-12-26 11:30
+- **Question:** The brief dates the owner's choice to draft this proposal 2026-12-23, but run 15, which led to it, is recorded at 2026-12-26 11:11 (D-290). Which date is right?
+- **Options:** A) Note the date as the brief states it and leave it out of the proposal. B) Record the date the owner confirms.
+- **Default taken:** A (same kind of date conflict as D-293; nothing depends on it)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** none beyond this entry
+- **Branch/worktree:** gate-design-proposal
+- **Status:** built-on-default
