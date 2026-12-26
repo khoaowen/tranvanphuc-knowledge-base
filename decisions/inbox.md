@@ -807,3 +807,13 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** wording of stories 3.16 and 3.18 only
 - **Branch/worktree:** po-gate-stories
 - **Status:** built-on-default
+
+## D-330 | story-3.8b | 2026-12-26 20:44
+- **Question:** Story 3.8 is already on main (`14f3a37`), but the ticket tree still listed it as ready because it had no plan file (D-015). How should this run record that it is done?
+- **Options:** A) Add its plan file with status `built` and a short run result. B) Mark it `done`. C) Record it in the inbox only and leave the ticket in the backlog.
+- **Default taken:** A (stops another dispatch; `done` is left to the owner's acceptance; D-015's limit on a plan file applied to the build diff)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** the 3.8 plan file and this entry; no code
+- **Branch/worktree:** story-3.8b
+- **Status:** built-on-default
