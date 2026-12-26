@@ -172,3 +172,42 @@ after = [10]
 hitl = true
 risk = "medium"
 refine = true
+
+[[entry]]
+id = 16
+type = "story"
+title = "Gate: a contradiction review is tied to the disputed caption"
+description = "An owner's contradiction review names the disputed term and its captions, so it still applies when a run quotes a different span of at most 60 seconds around them. Source: docs/proposals/long-video-gate-release.md option B, owner decision 2026-12-26."
+verify = "On synthetic fixtures, different quotes holding a named caption count as reviewed and the pair confirms; a new contradiction, an undecided omission, a to-add and a changed input each still block."
+covers = ["E3-R1", "E3-R2"]
+after = [6]
+hitl = true
+risk = "high"
+refine = true
+unknown = "The owner has not recorded a dated scope exception for this story in the initiative file."
+
+[[entry]]
+id = 17
+type = "story"
+title = "Gate: the owner decides the omissions a pair found, without a new run"
+description = "After a provisional and a final run, the owner accepts the omissions either run reported, and an offline step applies those decisions to the same pair with no model call. Source: docs/proposals/long-video-gate-release.md option C, owner decision 2026-12-26."
+verify = "On synthetic fixtures, accepting every reported omission confirms the stored pair offline; a new contradiction, an undecided omission, a to-add and a changed input each still block."
+covers = ["E3-R2"]
+after = [16]
+hitl = true
+risk = "high"
+refine = true
+unknown = "The owner has not recorded a dated scope exception for this story in the initiative file."
+
+[[entry]]
+id = 18
+type = "story"
+title = "Gate: a long video is released only with a signed caption coverage sample"
+description = "The owner reads 60 computed 60-second windows of any video over 2 hours, and release requires the signed result; one important miss forces a new candidate and sample. Source: docs/proposals/long-video-gate-release.md, option A's sample only, owner decision 2026-12-26."
+verify = "On synthetic fixtures, release needs a valid sample review; a new contradiction, an undecided omission, a to-add, a changed input and an edited sample each still block."
+covers = ["E3-R2"]
+after = [17]
+hitl = true
+risk = "high"
+refine = true
+unknown = "The owner has not recorded a dated scope exception for this story in the initiative file."
