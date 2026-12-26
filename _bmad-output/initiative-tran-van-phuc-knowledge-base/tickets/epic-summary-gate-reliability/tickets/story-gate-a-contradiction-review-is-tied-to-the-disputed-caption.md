@@ -19,7 +19,7 @@ risk: high
 
 ## Description
 
-Today an owner's contradiction review counts only for the exact words and time range, so a run that quotes another span fails the claim again. After this story the review names the disputed term and the captions that hold it. This story changes `scripts/`. It is held until the owner records a dated scope exception, and merging needs owner review. Human steps: the owner records that exception, writes the new field of each real review, and reviews the merge.
+Today an owner's contradiction review counts only for the exact words and time range, so a run that quotes another span fails the claim again. After this story the review names the disputed term and the captions that hold it. This story changes `scripts/` under the 2026-12-26 scope exception, and merging needs owner review. Human steps: the owner writes the new field of each real review, and reviews the merge.
 
 ## Requirements
 
@@ -81,8 +81,8 @@ Verify: run `python3 -m unittest discover -s tests`; all pass offline, and the R
 ## Notes
 
 - Decision (2026-12-26, owner): "Accept as recommended" on the proposal: build B first; the quote limit is 60 seconds.
-- Unknown: The owner has not recorded a dated scope exception for this story in the initiative file.
-- Scope exception: the initiative Boundaries exclude changes to review tooling. Do not start the build until the owner adds a dated exception there.
+- Scope exception: recorded in the initiative file, "Scope exception extension — 2026-12-26 (stories 3.16-3.18)".
+- Decision (2026-12-26, owner): the assumptions below are accepted (D-312).
 - Owner review: this changes the publish gate in `scripts/`, so the owner reviews it before merge.
 - Assumption: the 60 seconds run from the start of the first caption the quote touches to the start of the last (run 15's quote is 51).
 - Assumption: R8 follows the proposal's "existing reviews need the new field", so an old review fails closed.
