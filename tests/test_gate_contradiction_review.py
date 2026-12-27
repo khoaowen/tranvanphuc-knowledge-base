@@ -32,6 +32,7 @@ ON_BOTH = (f"{X} {Y}", "00:01:20-00:01:30")
 SIXTY = (f"{LEAD} {X} {Y} lời dẫn sau", "00:01:00-00:02:00")
 SIXTY_ONE = (f"{LEAD} {X} {Y} lời dẫn sau hết", "00:01:00-00:02:01")
 OTHER = ("lời dẫn sau", "00:02:00")  # a contradiction the owner never reviewed
+REASON = "phụ đề ghi GSGS, không phải GSSG"  # what the contradiction check says of every finding here (story 3.19)
 
 
 def approval(summary=S, transcript=T, **over):
@@ -65,14 +66,14 @@ class Stub(og.ContradictionChecker):
 
     def check(self, claim_text, transcript_text, entry):
         self.calls.append(entry["id"])
-        cited = [{"quote": q, "timestamp": t} for q, t in self.found.get(entry["id"], [])]
+        cited = [{"quote": q, "timestamp": t, "reason": REASON} for q, t in self.found.get(entry["id"], [])]
         return {"contradicts": bool(cited), "evidence": cited, "scope": "whole-transcript",
                 "transcript_sha256": sha(transcript_text)}
 
 
 def released(gate):
     """What the owner copies into owner-release.json after reading each finding."""
-    keys = ("claim_id", "ledger_ref", "quote", "timestamp", "finding")
+    keys = ("claim_id", "ledger_ref", "quote", "timestamp", "finding", "reason")
     return [{k: r[k] for k in keys if k in r} for r in gate["confirmation"].get("overridden_findings", [])]
 
 
@@ -436,8 +437,9 @@ class Release(Case):
         base = {"claim_id": "c002", "ledger_ref": "a1", "named_captions": [CAP_X]}
         listed = lambda found, runs, **over: {**base, "quote": found[0], "timestamp": found[1],  # noqa: E731
                                               "reported_in": runs, **over}
-        self.assertEqual(rows, [listed(WIDE_X, ["provisional"]), listed(ON_X, ["provisional", "final"]),
-                                listed(ON_BOTH, ["final"]),
+        self.assertEqual(rows, [listed(WIDE_X, ["provisional"], reason=REASON),
+                                listed(ON_X, ["provisional", "final"], reason=REASON),
+                                listed(ON_BOTH, ["final"], reason=REASON),
                                 listed(ON_X, ["final"], finding="nói GSGS, không phải GSSG")])
 
     def test_r11_a_release_that_misses_one_finding_does_not_publish(self):
@@ -534,7 +536,7 @@ class RulesVersion(Case):
         self.assertFalse(queue_state.release_publishable(self.dir))
         checker = Stub()
         again = self.run_gate(previous=old, checker=checker)
-        self.assertEqual(again["rules_version"], "owner-gate-8")
+        self.assertEqual(again["rules_version"], "owner-gate-9")
         self.assertTrue(again["delta"]["reuse_blocked"])
         self.assertEqual(again["delta"]["mapping"]["reused"], [])
         self.assertEqual(again["delta"]["contradiction_checks"]["reused"], [])

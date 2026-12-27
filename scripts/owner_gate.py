@@ -40,7 +40,7 @@ DECISIONS_NAME = "omissions-decided.json"
 AMENDMENT_NAME = "criterion2-amendment.json"
 PROVISIONAL_NAME = "review-provisional.md"  # the provisional result a stored final result was compared with (story 3.17)
 SEGMENT_RULE = "per-caption"
-RULES_VERSION = "owner-gate-8"
+RULES_VERSION = "owner-gate-9"
 # Contradiction prompt size limit in characters, per model (D4). The whole transcript must fit; an unlisted model
 # gets the conservative default. The owner sets these from the model's real context window.
 # The contradiction model is pinned by its exact ID, never an alias (an alias can move without changing the rules
@@ -631,8 +631,10 @@ def validate_ledger(ledger, summary_bytes, transcript_bytes, claims):
 
 class ContradictionChecker:
     """Interface. check(claim_text, transcript_text, entry) -> dict with
-    contradicts (bool), evidence ([{quote, timestamp}]), scope == "whole-transcript",
-    transcript_sha256 (of the full transcript searched). Implementations must be given the whole transcript."""
+    contradicts (bool), evidence ([{quote, timestamp, reason}]), scope == "whole-transcript",
+    transcript_sha256 (of the full transcript searched). `reason` is one line saying what in the quote contradicts the
+    claim; a contradiction with an item that lacks one is blocked (story 3.19). Implementations must be given the whole
+    transcript."""
 
     def check(self, claim_text, transcript_text, entry):  # pragma: no cover - interface
         raise NotImplementedError
@@ -663,7 +665,10 @@ class ModelContradictionChecker(ContradictionChecker):
         prompt = ("The owner has approved this summary claim without transcript support. Decide ONLY whether the "
                   "transcript below contradicts it. Not being mentioned is not a contradiction.\n"
                   f"Claim: {claim_text}\n\nTranscript (complete):\n{transcript_text}\n\n"
-                  'Answer JSON only: {"contradicts": bool, "evidence": [{"quote": "<verbatim>", "timestamp": "HH:MM:SS"}]}')
+                  "Give every evidence item its own reason: one line, with no line break, saying what in the quote "
+                  "contradicts the claim.\n"
+                  'Answer JSON only: {"contradicts": bool, "evidence": [{"quote": "<verbatim>", "timestamp": "HH:MM:SS", '
+                  '"reason": "<one line>"}]}')
         ref = entry.get("id", "entry")
         if len(prompt) > self.max_prompt_chars:
             raise OwnerGateError([{"ref": ref, "error": (
@@ -682,24 +687,35 @@ class ModelContradictionChecker(ContradictionChecker):
         return data
 
 
+def _usable_reason(reason):
+    """True for the model's stated reason as the gate accepts it: one line of text that holds at least one word. A line
+    break anywhere, a trailing one included, makes it unusable; outer spaces do not."""
+    return isinstance(reason, str) and bool(squash(norm(reason))) and reason.splitlines() == [reason]
+
+
 def _valid_outcome(outcome, tn, transcript_sha):
     """A cached contradiction outcome is trusted only if it is well formed, covers this exact transcript and
-    its cited evidence is still verbatim transcript text."""
+    its cited evidence is still verbatim transcript text with a usable reason."""
     if not isinstance(outcome, dict) or not isinstance(outcome.get("contradicts"), bool):
         return False
     if outcome.get("scope") != "whole-transcript" or outcome.get("transcript_sha256") != transcript_sha:
         return False
     evidence = outcome.get("evidence")
     if not isinstance(evidence, list) or any(
-            not isinstance(e, dict) or evidence_key(e.get("quote"), e.get("timestamp"), tn) is None for e in evidence):
+            not isinstance(e, dict) or evidence_key(e.get("quote"), e.get("timestamp"), tn) is None
+            or not _usable_reason(e.get("reason")) for e in evidence):
         return False
     return bool(evidence) if outcome["contradicts"] else True
 
 
-def _found(source, quote, timestamp, finding=None):
+def _found(source, quote, timestamp, finding=None, reason=None):
+    """One contradiction finding. The ordinary review words its objection in `finding`, the contradiction check in
+    `reason`; each is kept exactly as the model stated it."""
     item = {"source": source, "quote": quote, "timestamp": timestamp}
     if finding:
         item["finding"] = finding
+    if reason:
+        item["reason"] = reason
     return item
 
 
@@ -781,14 +797,21 @@ def check_asserted(entries, transcript, checker, rules_hash, baseline=None, ordi
                     f"contradiction reported and {len(listed) - len(cited)} of {len(listed)} cited items are not "
                     "verbatim transcript text at their timestamp; the entry is blocked, not narrowed")})
                 continue
-            outcome = {"contradicts": data["contradicts"], "evidence": cited, "scope": "whole-transcript",
+            stated = [e for e in cited if _usable_reason(e.get("reason"))]
+            if data["contradicts"] and len(stated) != len(cited):
+                errors.append({"ref": ref, "error": (
+                    f"contradiction reported and {len(cited) - len(stated)} of {len(cited)} cited items lack a usable "
+                    "reason (one line of text saying what contradicts the claim); the entry is blocked, not narrowed")})
+                continue
+            outcome = {"contradicts": data["contradicts"], "evidence": stated, "scope": "whole-transcript",
                        "transcript_sha256": transcript_sha}
             was_reused = False
         cache[key] = outcome
         (reused if was_reused else checked).append(ref)
         found = []
         if outcome["contradicts"]:
-            found += [_found("contradiction-check", e["quote"], e["timestamp"]) for e in outcome["evidence"]]
+            found += [_found("contradiction-check", e["quote"], e["timestamp"], reason=e["reason"])
+                      for e in outcome["evidence"]]
         for raw in (ordinary or {}).get(claim["id"], []):
             if raw.get("contradicts"):
                 found.append(_found("ordinary-review", raw.get("quote"), raw.get("timestamp"), raw.get("finding")))
@@ -1331,8 +1354,10 @@ FINDING_KEYS = ("claim_id", "ledger_ref", "quote", "timestamp")
 
 def finding_key(row):
     """Identity of one overridden finding, in `confirmation.overridden_findings` and in the owner's release record.
-    `finding` is None when no ordinary review worded it; every other field must be present."""
-    return (*(row[k] for k in FINDING_KEYS), row.get("finding"))
+    `finding` is None when no ordinary review worded it, and `reason` when the contradiction check did not report it;
+    every other field must be present. Both texts are compared as stored: this tells findings apart for the owner to
+    read, and never decides whether a finding is reviewed."""
+    return (*(row[k] for k in FINDING_KEYS), row.get("finding"), row.get("reason"))
 
 
 def overridden_findings(*runs):
@@ -1343,7 +1368,7 @@ def overridden_findings(*runs):
         for r in gate.get("overrides", []):
             for e in r.get("evidence", []):
                 row = {"claim_id": r["claim_id"], "ledger_ref": r["ledger_ref"], "quote": e.get("quote"),
-                       "timestamp": e.get("timestamp"), **({"finding": e["finding"]} if e.get("finding") else {})}
+                       "timestamp": e.get("timestamp"), **{k: e[k] for k in ("finding", "reason") if e.get(k)}}
                 known = next((o for o in out if finding_key(o) == finding_key(row)), None)
                 if known is None:
                     out.append({**row, "named_captions": e.get("named_captions") or [], "reported_in": [name]})
@@ -1407,7 +1432,9 @@ def owner_decisions_needed(*runs):
                     "reason": ("owner-asserted claim contradicted by the transcript and not reviewed in the ledger"
                                if contradicted else "the runs disagree on this claim" if disagree
                                else "transcript match fails"),
-                    "findings": [i.get("finding") for i in (shown.get("issues") or [])[:3] if isinstance(i, dict)],
+                    # The contradiction check words its objection in `reason`, the ordinary review in `finding`.
+                    "findings": [i.get("reason") or i.get("finding") for i in (shown.get("issues") or [])[:3]
+                                 if isinstance(i, dict)],
                     "choices": list(OWNER_CHOICES)})
     return out
 

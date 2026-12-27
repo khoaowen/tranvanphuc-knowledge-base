@@ -964,3 +964,43 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Branch/worktree:** story-3.17
 - **Status:** built-on-default
 - **Resolution:** 2026-12-27, owner: "follow your recommendation" (relayed by the coordinator): B, on top of the checks in A. `--decide-pair` refuses, with nothing written, unless `review.md` is byte for byte the version committed in git at `HEAD`; after a run with `--no-commit` the result must be committed first. An edit that someone commits is still not always detected; git history shows it.
+
+## D-357 | story-3.19 | 2026-12-27 18:26
+- **Question:** Story 3.19 blocks a contradiction whose reason is missing, blank, not text or multi-line. What exactly counts as a usable one-line reason?
+- **Options:** A) Text with at least one word and no line break anywhere, not even at the end; it is kept exactly as given. B) Also trim a line break at the end. C) Also refuse a vague reason, such as "N/A" or a copy of the quote, or a very long one.
+- **Default taken:** A (B would change the model's text, which R2 forbids; C needs a judgment of meaning that code cannot make)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `_usable_reason` in scripts/owner_gate.py. A vague reason passes, so the owner still reads the captions
+- **Branch/worktree:** story-d343
+- **Status:** built-on-default
+
+## D-358 | story-3.19 | 2026-12-27 18:26
+- **Question:** One contradiction quote without a usable reason stops the whole run, and nothing is stored. A `--final` run then pays for every model call again. Should the check first ask the model once more?
+- **Options:** A) No: block at once, as for a quote that is not verbatim (D-350). B) Ask again once or twice when only the reason is unusable, then block, in a separate story, because it changes the paid-call loop in scripts/review_summaries.py.
+- **Default taken:** A (it is what story 3.19 asks for; no real reply has been seen, so how often this happens is unknown)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** the cost of the next paid pair, not its safety: every such case fails closed
+- **Branch/worktree:** story-d343
+- **Status:** built-on-default
+
+## D-359 | story-3.19 | 2026-12-27 18:26
+- **Question:** The model can answer "no contradiction" and still cite quotes. What happens when such a quote has no usable reason?
+- **Options:** A) Nothing blocks; that quote is not stored, as an unverifiable one already is not. A stored outcome of either kind that holds a quote without a reason is not reused. B) Block the entry. C) Apply the reason rule only to outcomes that report a contradiction.
+- **Default taken:** A (R3 names contradictions only, and these quotes are never used; checking every stored outcome is the stricter reading of R9)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** `check_asserted` and `_valid_outcome` in scripts/owner_gate.py
+- **Branch/worktree:** story-d343
+- **Status:** built-on-default
+
+## D-360 | story-3.19 | 2026-12-27 18:26
+- **Question:** In which language should the model write the reason?
+- **Options:** A) Do not say, as for the finding text of the ordinary review. B) Ask for Vietnamese. C) Ask for English.
+- **Default taken:** A (the story does not say; two runs in different languages still confirm, because reasons are never compared to decide a result)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** the contradiction prompt in scripts/owner_gate.py. Changing it later makes stored results stale, so choose before the next paid pair
+- **Branch/worktree:** story-d343
+- **Status:** built-on-default

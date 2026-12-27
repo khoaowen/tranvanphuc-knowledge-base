@@ -123,8 +123,9 @@ def release_publishable(video_dir):
     2026-12-06); every other claim still needs verbatim transcript evidence. A provisional, unconfirmed or
     unresolved result, a non-empty owner-decision list, a failing claim or a material concern is never released.
     When the pair overrode contradictions the owner had reviewed, the record's `overridden_findings` must list each one
-    that either run reported (claim, ledger ref, quote, timestamp and finding text), none missing, extra or repeated, so
-    the owner has read what was overridden (story 3.16). It may be left out only when there are none.
+    that either run reported (claim, ledger ref, quote, timestamp, finding text and the contradiction check's stated
+    reason), none missing, extra or repeated, so the owner has read what was overridden (stories 3.16 and 3.19). It may
+    be left out only when there are none.
     The gate must carry the current owner_gate.RULES_VERSION, and its confirmation the same rules hash as its record.
     The plain-pass rule (current_review) is not touched by this function."""
     video_dir = Path(video_dir)

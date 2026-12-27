@@ -44,7 +44,7 @@ class Checker(og.ContradictionChecker):
         self.calls.append((claim_text, transcript_text))
         hit = entry.get("id") in self.contradicts if isinstance(self.contradicts, set) else self.contradicts
         return {"contradicts": hit, "scope": self.scope,
-                "evidence": [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10"}] if hit else [],
+                "evidence": [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10", "reason": "nói ngược lại"}] if hit else [],
                 "transcript_sha256": og.sha256_bytes(transcript_text.encode())}
 
 
@@ -889,7 +889,8 @@ class DeltaReuse(Case):
     def test_cached_contradiction_outcomes_are_verified_before_reuse(self):
         first = self.base()
         forged = {
-            "bad evidence": lambda o: o.update(contradicts=True, evidence=[{"quote": "câu bịa", "timestamp": "00:00:10"}]),
+            "bad evidence": lambda o: o.update(contradicts=True, evidence=[
+                {"quote": "câu bịa", "timestamp": "00:00:10", "reason": "nói ngược lại"}]),
             "not a bool": lambda o: o.update(contradicts="no"),
             "other transcript": lambda o: o.update(transcript_sha256="0" * 64),
             "limited scope": lambda o: o.update(scope="snippets"),
@@ -958,7 +959,8 @@ class ModelChecker(Case):
 
     def test_gate_with_model_checker_cites_or_qualifies(self):
         self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
-        checker, _ = self.reply('{"contradicts": true, "evidence": [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10"}]}')
+        checker, _ = self.reply('{"contradicts": true, "evidence": [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10", '
+                                '"reason": "nói ngược lại"}]}')
         g = self.gate(checker)
         self.assertEqual(g["verdict"], "fail")
         self.assertEqual(g["contradictions"][0]["evidence"][0]["timestamp"], "00:02:10")
@@ -2009,8 +2011,8 @@ class ContradictionNeverDropped(Case):
     class Mixed(Checker):
         def check(self, claim_text, transcript_text, entry):
             data = super().check(claim_text, transcript_text, entry)
-            data["evidence"] = [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10"},
-                                {"quote": "câu bịa", "timestamp": "00:02:10"}]
+            data["evidence"] = [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10", "reason": "nói ngược lại"},
+                                {"quote": "câu bịa", "timestamp": "00:02:10", "reason": "nói ngược lại"}]
             return data
 
     def test_a_cited_item_that_fails_verification_blocks_and_names_the_entry(self):

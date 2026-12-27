@@ -739,7 +739,7 @@ class ContradictedClaimCoverage(Base):
     class Contradicts(tog.Checker):
         def check(self, claim_text, transcript_text, entry):
             out = super().check(claim_text, transcript_text, entry)
-            out.update(contradicts=True, evidence=[{"quote": "mười một", "timestamp": "00:02:00"}])
+            out.update(contradicts=True, evidence=[{"quote": "mười một", "timestamp": "00:02:00", "reason": "nói khác"}])
             return out
 
     def ledger(self):
@@ -1160,8 +1160,8 @@ class MutationGaps(Base):
                                  skipped)
 
     def test_the_rules_version_is_pinned(self):
-        self.assertEqual(og.RULES_VERSION, "owner-gate-8")
-        self.assertEqual(self.run_gate(Confirmation.ALL)["rules_version"], "owner-gate-8")
+        self.assertEqual(og.RULES_VERSION, "owner-gate-9")
+        self.assertEqual(self.run_gate(Confirmation.ALL)["rules_version"], "owner-gate-9")
 
     def test_conflicts_to_add_and_changed_evidence_ranges_are_undecided(self):
         delta = self.run_gate(Confirmation.COVERED, final=False)
