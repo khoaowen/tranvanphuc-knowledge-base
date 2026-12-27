@@ -1,6 +1,6 @@
 """Owner-asserted annotations and decided omissions for the summary gate (stdlib only).
 
-review_summaries.py only calls apply(); everything else lives here. Behaviour follows story 3.1:
+review_summaries.py only calls apply() and decide_pair(); everything else lives here. Behaviour follows story 3.1:
   1. annotation ledger bound to exact summary text and to the summary/transcript SHA-256
   2. owner_asserted claims (no contradiction in the WHOLE transcript) and the qualified verdict
   3. one segment per transcript caption (ID and content hash independent of review chunks), a claim-to-caption
@@ -9,6 +9,7 @@ review_summaries.py only calls apply(); everything else lives here. Behaviour fo
   4. omissions-decided.json reconciled to gaps by time overlap
   5. delta planning with reuse rules, provisional marking, and full confirmation
   6. criterion-2 amendment check
+  7. decide_pair: new model-omission acceptances applied to a stored pair, offline (story 3.17)
 
 All ranges are half-open: start inclusive, end exclusive, in whole seconds.
 
@@ -37,6 +38,7 @@ from fidelity import (RANGE, TIMESTAMP_LINE, evidence_timestamp_matches, in_sect
 LEDGER_NAME = "annotations.json"
 DECISIONS_NAME = "omissions-decided.json"
 AMENDMENT_NAME = "criterion2-amendment.json"
+PROVISIONAL_NAME = "review-provisional.md"  # the provisional result a stored final result was compared with (story 3.17)
 SEGMENT_RULE = "per-caption"
 RULES_VERSION = "owner-gate-8"
 # Contradiction prompt size limit in characters, per model (D4). The whole transcript must fit; an unlisted model
@@ -886,6 +888,13 @@ def validate_decisions(data, segments):
     return decisions
 
 
+def decisions_snapshot(data):
+    """What a decisions file held, so a later step can tell new entries from changed ones: the id and hash of every raw
+    entry in order, and one hash over the other top-level keys. No file is the same as `{}`."""
+    return {"entries": [{"id": d["id"], "sha256": sha256_json(d)} for d in data.get("decisions") or []],
+            "rest_sha256": sha256_json({k: v for k, v in data.items() if k != "decisions"})}
+
+
 def check_summarised_by(decisions, gate_claims):
     """A `summarised-by` decision stands only while every claim it names exists, its text hash is unchanged and it is
     not failing. Otherwise the gate blocks and names the decision (the owner re-decides; nothing is dropped)."""
@@ -1328,7 +1337,7 @@ def finding_key(row):
 
 def overridden_findings(*runs):
     """Every distinct finding the owner's reviews overrode in the named runs [(name, gate)], with the runs that reported
-    it. The final run overwrites review.md, so this list is the only record of the provisional run's findings."""
+    it. The owner's release record is checked against this list, so it holds the findings of both runs."""
     out = []
     for name, gate in runs:
         for r in gate.get("overrides", []):
@@ -1740,6 +1749,53 @@ def _caveats(recon, partial, overrides, model_audit, model, delta, transcript=""
     return out
 
 
+def _apply_decisions(facts, decisions, decisions_sha, snapshot, segments, transcript, summary_sha, carried, defects,
+                     ordinary_verdict_fn):
+    """The report keys that depend on the owner's decisions, computed from `facts`: the report keys that do not
+    (`mapping`, `claims`, `concerns`, `model_coverage`, `owner_asserted`, `overrides`, `contradictions`, `delta`,
+    `final`). `evaluate` calls it for a run and `_replay` for a stored result, so both follow the same rules."""
+    mapping, gate_claims, concerns = facts["mapping"], facts["claims"], facts["concerns"]
+    model_audit, asserted, final = facts["model_coverage"], facts["owner_asserted"], facts["final"]
+    check_summarised_by(decisions, gate_claims)
+    gaps = computed_gaps(segments, mapping)
+    partly = partly_covered(segments, mapping, transcript)
+    gap_decisions = [d for d in decisions if "kind" not in d]
+    recon = reconcile(gaps, gap_decisions, lambda lo, hi: captions_in(transcript, lo, hi), summary_sha)
+    recon["content"] = {r: captions_in(transcript, *parse_range(r)) for r in fmt(gaps)}
+    basis = coverage_basis(segments, mapping)
+    # A to-add caption counts as covered only when the full mapping covers it (there, a partial quote of any claim
+    # refuses time-window coverage) AND the passing claims cover it on their own.
+    passed_ids = {c["id"] for c in gate_claims if c["status"] == "pass"}
+    passing = coverage_basis(segments, [row for row in mapping if row["claim_id"] in passed_ids])
+    model = reconcile_model_omissions(model_audit["omissions"], [d for d in decisions if d.get("kind") == MODEL_KIND],
+                                      segments, set(basis) & set(passing), "final" if final else "provisional",
+                                      transcript, carried, summary_sha)
+    segment_complete = not recon["blocking"]
+    # An audit that did not pass is cleared only by deciding the omissions it names; one that names none stays open.
+    model_decided = not model["needed"] and bool(model_audit["coverage_complete"] or model_audit["omissions"])
+    coverage_complete = model_decided and segment_complete  # both must agree
+    ordinary = [c for c in gate_claims if c["status"] != "owner_asserted"]
+    base = _base_verdict(ordinary, len(asserted), concerns, coverage_complete, ordinary_verdict_fn)
+    # The count comes from the decisions, not from what this run's audit reported, so both runs of a pair agree on it.
+    accepted = len(merge([parse_range(r) for r in recon["accepted_ranges"] + model["accepted_ranges"]]))
+    verdict = qualified_verdict(len(asserted), accepted) if base == "pass" and (asserted or accepted) else base
+    if not final:
+        verdict = PROVISIONAL + verdict  # only the final full run gives a verdict the queue could publish
+    partial = [r for r in asserted + facts["contradictions"] if r["partial"]]  # also when the claim is blocked
+    return {
+        "decisions_sha256": decisions_sha, "decisions_snapshot": snapshot,
+        "verdict": verdict, "coverage_complete": coverage_complete,
+        "model_coverage_complete": model_audit["coverage_complete"], "segment_coverage_complete": segment_complete,
+        "model_decisions": {k: v for k, v in model.items() if k not in ("needed", "open")},
+        "model_omissions_open": model["open"], "model_omissions_needed": model["needed"],
+        "gaps": {"computed": fmt(gaps), "partly_covered": partly, **recon},
+        "captions_covered": list(basis), "coverage_basis": basis,
+        "owner_decisions_needed": owner_decisions_needed(("run", {"claims": gate_claims})),
+        "caveats": _caveats(recon, partial, facts["overrides"], model_audit, model, facts["delta"], transcript, partly,
+                            defects),
+    }
+
+
 def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns, model_audit, ordinary_verdict_fn,
              checker=None, baseline=None, review_rules="", repo_root=None, ordinary_findings=None, final=False,
              transcript_bytes=None, previous=None):
@@ -1766,7 +1822,7 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
         entries, errors = validate_ledger(load_json(ledger_path, "ledger"), summary_bytes, transcript_bytes, claims)
         if errors:
             raise OwnerGateError(errors)
-    decisions, decisions_sha = [], None
+    decisions, decisions_sha, data = [], None, {}
     if decisions_path.is_file():
         data = load_json(decisions_path, "decisions")
         if data.get("decisions") != []:  # an empty decisions file changes nothing
@@ -1782,12 +1838,6 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
     ident = claim_rows(claims)
     reusable = reusable_rows(baseline, ident, claims, transcript_sha, rules)
     mapping = claim_mapping(claims, aggregated, transcript, segments, asserted_ids, reusable, failed_ids)
-    gaps = computed_gaps(segments, mapping)
-    partly = partly_covered(segments, mapping, transcript)
-    gap_decisions = [d for d in decisions if "kind" not in d]
-    recon = reconcile(gaps, gap_decisions, lambda lo, hi: captions_in(transcript, lo, hi), summary_sha)
-    recon["content"] = {r: captions_in(transcript, *parse_range(r)) for r in fmt(gaps)}
-    basis = coverage_basis(segments, mapping)
     # Claims: owner-asserted are labelled, never transcript-supported pass; contradictions fail with evidence.
     gate_claims = []
     for c in aggregated:
@@ -1803,28 +1853,10 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
                  "issues": [{"finding": "contradicted by the transcript", **e} for e in hit["evidence"]]
                  + [{"finding": hit["note"]}]}
         gate_claims.append(c)
-    check_summarised_by(decisions, gate_claims)
     seen = model_audit.get("candidates_seen")
     model_audit = {"coverage_complete": bool(model_audit["coverage_complete"]),
                    "omissions": list(model_audit.get("omissions", [])),
                    "candidates_seen": seen if isinstance(seen, int) and not isinstance(seen, bool) else 0}
-    # A to-add caption counts as covered only when the full mapping covers it (there, a partial quote of any claim
-    # refuses time-window coverage) AND the passing claims cover it on their own.
-    passed_ids = {c["id"] for c in gate_claims if c["status"] == "pass"}
-    passing = coverage_basis(segments, [row for row in mapping if row["claim_id"] in passed_ids])
-    model = reconcile_model_omissions(model_audit["omissions"], [d for d in decisions if d.get("kind") == MODEL_KIND],
-                                      segments, set(basis) & set(passing), "final" if final else "provisional",
-                                      transcript, _carried_omissions(previous, summary_sha, transcript_sha),
-                                      summary_sha)
-    segment_complete = not recon["blocking"]
-    # An audit that did not pass is cleared only by deciding the omissions it names; one that names none stays open.
-    model_decided = not model["needed"] and bool(model_audit["coverage_complete"] or model_audit["omissions"])
-    coverage_complete = model_decided and segment_complete  # both must agree
-    ordinary = [c for c in gate_claims if c["status"] != "owner_asserted"]
-    base = _base_verdict(ordinary, len(asserted), concerns, coverage_complete, ordinary_verdict_fn)
-    # The count comes from the decisions, not from what this run's audit reported, so both runs of a pair agree on it.
-    accepted = len(merge([parse_range(r) for r in recon["accepted_ranges"] + model["accepted_ranges"]]))
-    verdict = qualified_verdict(len(asserted), accepted) if base == "pass" and (asserted or accepted) else base
     record = build_record(claims, mapping, segments, entries, cache, summary_sha, transcript_sha, ledger_sha, rules)
     delta = None
     if baseline is not None:
@@ -1839,24 +1871,11 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
         delta["mapping"] = {"reused": reused_ids,
                             "recomputed": [row["claim_id"] for row in mapping if not row.get("reused")]}
         delta["mapping"]["disagreed"] = [row["claim_id"] for row in mapping if row.get("baseline_rejected")]
-    if not final:
-        verdict = PROVISIONAL + verdict  # only the final full run gives a verdict the queue could publish
-    partial = [r for r in asserted + contradictions if r["partial"]]  # also when the claim is blocked
-    return {
-        "ledger_sha256": ledger_sha, "git_commit": git_commit(repo_root or video_dir),
-        "decisions_sha256": decisions_sha,
+    facts = {
         "transcript_searched": {"sha256": transcript_sha, "scope": "whole-transcript"} if entries else None,
-        "verdict": verdict, "coverage_complete": coverage_complete,
-        "model_coverage_complete": model_audit["coverage_complete"], "segment_coverage_complete": segment_complete,
-        "model_coverage": model_audit, "model_decisions": {k: v for k, v in model.items() if k not in ("needed", "open")},
-        "model_omissions_open": model["open"], "model_omissions_needed": model["needed"], "claims": gate_claims,
+        "model_coverage": model_audit, "claims": gate_claims,
         "owner_asserted": asserted, "overrides": overrides, "contradictions": contradictions,
-        "segments": list(segments.values()), "mapping": mapping,
-        "gaps": {"computed": fmt(gaps), "partly_covered": partly, **recon},
-        "captions_covered": list(basis), "coverage_basis": basis,
-        "concerns": concerns, "owner_decisions_needed": owner_decisions_needed(("run", {"claims": gate_claims})),
-        "caveats": _caveats(recon, partial, overrides, model_audit, model, delta, transcript, partly,
-                            _asserted_defects(asserted, ordinary_findings)),
+        "segments": list(segments.values()), "mapping": mapping, "concerns": concerns,
         "limit_note": None if final else PROVISIONAL_LIMIT_NOTE,
         "delta": delta, "provisional": not final, "final": final, "record": record,
         "checker": checker_fingerprint(checker), "rules_version": RULES_VERSION,
@@ -1865,6 +1884,10 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
                     "review_inputs_sha256": sha256_json([[c["id"], c["status"], c.get("evidence")] for c in aggregated]
                                                         + [rules, model_audit])},
     }
+    decided = _apply_decisions(facts, decisions, decisions_sha, decisions_snapshot(data), segments, transcript,
+                               summary_sha, _carried_omissions(previous, summary_sha, transcript_sha),
+                               _asserted_defects(asserted, ordinary_findings), ordinary_verdict_fn)
+    return {"ledger_sha256": ledger_sha, "git_commit": git_commit(repo_root or video_dir), **decided, **facts}
 
 
 def preflight(video_dir, summary_bytes, transcript_bytes, claims, owner_markers=None):
@@ -1924,13 +1947,37 @@ def apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns, mo
     return finalize(gate, previous_gate) if final else gate
 
 
+def gate_in(review_bytes):
+    """The owner_gate block of a stored review given as its file's bytes, or None."""
+    try:
+        gate = json.loads(review_bytes.decode("utf-8")).get("owner_gate")
+    except (ValueError, AttributeError):
+        return None
+    return gate if isinstance(gate, dict) else None
+
+
 def previous_gate(video_dir):
     """The owner_gate block of the stored review.md, or None."""
     try:
-        gate = json.loads((Path(video_dir) / "review.md").read_text(encoding="utf-8")).get("owner_gate")
-    except (OSError, ValueError, AttributeError):
+        return gate_in((Path(video_dir) / "review.md").read_bytes())
+    except OSError:
         return None
-    return gate if isinstance(gate, dict) else None
+
+
+def kept_provisional(video_dir, final_gate):
+    """The provisional review that the stored final result `final_gate` was compared with, from the file kept beside it.
+    Raises OwnerGateError unless that file is byte for byte the one whose SHA-256 the final result recorded."""
+    def no(reason):
+        return OwnerGateError([{"ref": PROVISIONAL_NAME, "error": reason}])
+    try:
+        data = (Path(video_dir) / PROVISIONAL_NAME).read_bytes()
+    except OSError as exc:
+        raise no(f"the provisional result of the pair cannot be read: {exc}") from exc
+    if sha256_bytes(data) != final_gate.get("provisional_sha256"):
+        raise no("the file is not the provisional result the final run was compared with (its SHA-256 differs)")
+    if gate_in(data) is None:
+        raise no("the file holds no owner_gate result")
+    return json.loads(data.decode("utf-8"))
 
 
 def current_review(video_dir, review_rules, checker, final=False, new_pair=False):
@@ -1962,3 +2009,207 @@ def current_review(video_dir, review_rules, checker, final=False, new_pair=False
         return data
     except (OSError, ValueError, AttributeError, TypeError):
         return None
+
+
+# ---------------------------------------------------------------- 7. decisions made after a pair (story 3.17)
+
+# What `finalize` writes into a final result; taken out before a stored one is finalized again.
+FINALIZED_KEYS = ("confirmation", "unresolved", "pending_captions_needed", "supersedes", "unconfirmed_verdict",
+                  "confirmation_note")
+INPUT_FILES = {"summary_sha256": "summary.md", "transcript_sha256": "transcript.md", "ledger_sha256": LEDGER_NAME}
+
+
+def _replay(gate, decisions, decisions_sha, snapshot, segments, transcript, ordinary_verdict_fn, provisional=None):
+    """A stored result recomputed under `decisions`, with no model call. With `provisional` (the other run's result under
+    the same decisions) `gate` is a final result and is compared with it again. Under the decisions it was made with, a
+    result reproduces itself exactly: its own open omissions stand in for the ones it carried, so `after_resolution`
+    survives."""
+    out = {k: v for k, v in gate.items() if provisional is None or k not in FINALIZED_KEYS}
+    defects = [c for c in gate["caveats"] if c["kind"] == "asserted-claim-defect"]
+    out.update(_apply_decisions(gate, decisions, decisions_sha, snapshot, segments, transcript,
+                                gate["binding"]["summary_sha256"], gate["model_omissions_open"], defects,
+                                ordinary_verdict_fn))
+    out["segments"] = list(segments.values())
+    out["binding"] = {**gate["binding"], "decisions_sha256": decisions_sha}
+    return out if provisional is None else finalize(out, provisional)
+
+
+def _differing_keys(a, b):
+    """Top-level keys on which two results differ once written as JSON (so 1 is not true, and a tuple is a list)."""
+    return sorted(k for k in a.keys() | b.keys() if k not in a or k not in b or sha256_json(a[k]) != sha256_json(b[k]))
+
+
+def _stored_pair(video_dir):
+    """(SHA-256 of review.md, final review, provisional review) of a stored pair that did not confirm."""
+    def no(reason):
+        return OwnerGateError([{"ref": "review.md", "error": reason}])
+    try:
+        data = (video_dir / "review.md").read_bytes()
+    except OSError as exc:
+        raise no(f"cannot read the stored final result: {exc}") from exc
+    gate = gate_in(data)
+    if gate is None:
+        raise no("it holds no owner_gate result")
+    if gate.get("provisional") or gate.get("final") is not True:
+        raise no("it holds a provisional result; run the --final run first")
+    confirmation = gate.get("confirmation")
+    if not isinstance(confirmation, dict):
+        raise no(f"the final result (verdict {gate.get('verdict')!r}) was not compared with a provisional run, so there "
+                 "is no pair to decide; run a fresh pair")
+    if confirmation.get("confirmed") is True:
+        raise no(f"the pair is already confirmed (verdict {gate.get('verdict')!r}); there is nothing to decide")
+    if not isinstance(gate.get("provisional_sha256"), str) or not isinstance(gate.get("decisions_snapshot"), dict):
+        raise no("the pair was stored without its provisional result (before this step existed); run a fresh pair")
+    return sha256_bytes(data), json.loads(data.decode("utf-8")), kept_provisional(video_dir, gate)
+
+
+def _new_entries(data, snapshot):
+    """The raw entries of the decisions file `data` that the pair's file did not hold. Raises, naming the entry, unless
+    every old entry is still there unchanged and in the same order and nothing else in the file changed."""
+    raw, errors = data.get("decisions", []), []
+    if not isinstance(raw, list):
+        raise OwnerGateError([{"ref": "decisions", "error": "decisions must be a list"}])
+    old = {e["id"]: e["sha256"] for e in snapshot["entries"]}
+    added, kept = [], []
+    for index, entry in enumerate(raw):
+        ref = ref_for(entry, index, "decisions")
+        if ref not in old:
+            added.append(entry)
+        elif ref in kept:
+            errors.append({"ref": ref, "error": "duplicate decision id"})
+        else:
+            kept.append(ref)
+            if sha256_json(entry) != old[ref]:
+                errors.append({"ref": ref, "error": "this entry was edited since the pair"})
+    errors += [{"ref": ref, "error": "this entry was removed since the pair"} for ref in old if ref not in kept]
+    errors += [{"ref": was, "error": "this entry was moved: the old entries must keep their order"}
+               for was, now in zip([ref for ref in old if ref in kept], kept) if was != now]
+    if decisions_snapshot({**data, "decisions": []})["rest_sha256"] != snapshot["rest_sha256"]:
+        others = sorted(k for k in data if k != "decisions")
+        errors.append({"ref": "decisions", "error": "a top-level key other than `decisions` was added, removed or changed "
+                                                    f"since the pair (the file now has: {', '.join(others) or 'none'})"})
+    if errors:
+        errors.append({"ref": "decisions", "error": "this step takes only new accepted-omitted model-omission entries; "
+                                                    "restore the rest of the file, or run a fresh pair"})
+        raise OwnerGateError(errors)
+    if not added:
+        raise OwnerGateError([{"ref": "decisions", "error": f"{DECISIONS_NAME} holds no new entry since the pair"}])
+    return added
+
+
+def _check_new_entries(added, gates, transcript):
+    """Raise, naming the entry, unless every new (validated) decision accepts a model omission of the pair: it must
+    contain, for some omission a run reported or carried, its timestamp or another place where its quote occurs."""
+    errors = []
+    for d in added:
+        if d.get("kind") != MODEL_KIND:
+            errors.append({"ref": d["id"], "error": "a new caption-gap entry cannot be applied to a stored pair; run a "
+                                                    "fresh pair"})
+        elif d["disposition"] != "accepted-omitted":
+            errors.append({"ref": d["id"], "error": f"{d['disposition']} changes the summary, so it needs a new "
+                                                    "candidate and a new pair"})
+    if errors:
+        raise OwnerGateError(errors)
+    omissions = [o for gate in gates for o in gate["model_coverage"]["omissions"] + gate["model_omissions_open"]]
+    places = {place for o in omissions for place in [o.get("timestamp"), *quote_locations(o.get("quote"), transcript)]}
+    for d in added:
+        if not any(_contains(d["interval"], place) for place in places):
+            errors.append({"ref": d["id"], "error": f"range {d['range']} does not wholly contain any omission that the "
+                                                    "pair reported or carried"})
+    if errors:
+        raise OwnerGateError(errors)
+
+
+def _pair_blockers(provisional, final):
+    """Why a pair does not confirm, one readable line per blocker."""
+    confirmation, out = final["confirmation"], []
+    for n in confirmation["model_omissions_needed"]:
+        others = f"; also decide {', '.join(n['other_locations'])}" if n.get("other_locations") else ""
+        out.append(f"omission {n['range']} ({n.get('topic') or n.get('decision')}), {n['run']} run: {n['status']}{others}")
+    for n in confirmation["owner_decisions_needed"]:
+        statuses = ", ".join(f"{run}: {status}" for run, status in n["statuses"].items())
+        out.append(f"claim {n['claim_id']}: {n['reason']} ({statuses})")
+    for n in confirmation["pending_captions_needed"]:
+        out.append(f"pending captions {n['range']} ({' and '.join(n['pending_in'])} run)")
+    for name, gate in (("provisional", provisional), ("final", final)):
+        out += [f"material concern at {c.get('timestamp')}, {name} run: {c.get('finding')}"
+                for c in gate["concerns"] if c.get("severity") == "material"]
+        for kind in ("conflicts", "to_add", "changed_evidence"):
+            out += [f"caption-gap decisions, {name} run: {kind.replace('_', '-')} at {', '.join(row['range'])}"
+                    for row in gate["gaps"][kind]]
+        audit = gate["model_coverage"]
+        if not audit["coverage_complete"] and not audit["omissions"]:
+            out.append(f"the coverage audit of the {name} run did not pass and names no omission to decide")
+    if confirmation["unresolved"]:
+        out.append("the runs disagree on " + ", ".join(d["field"] for d in confirmation["unresolved"]))
+    return out or [f"the final verdict is {final['verdict']!r}"]
+
+
+def decide_pair(video_dir, review_rules, checker, ordinary_verdict_fn):
+    """Apply the owner's new `accepted-omitted` model-omission entries to the stored pair and compare it again. Returns
+    the new content of review.md. It calls no model (`checker` is only fingerprinted) and never writes; any doubt raises
+    OwnerGateError. The pair must be stored under the same review rules and inputs, reproduce exactly from the decisions
+    it was made with, and confirm with a verdict that is not `fail` once the new entries are applied."""
+    try:
+        return _decide_pair(Path(video_dir), review_rules, checker, ordinary_verdict_fn)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, StopIteration) as exc:
+        raise OwnerGateError([{"ref": "pair", "error": "the stored pair or one of its inputs cannot be read "
+                                                       f"({type(exc).__name__}: {exc})"}]) from exc
+
+
+def _decide_pair(video_dir, review_rules, checker, ordinary_verdict_fn):
+    review_sha, review, kept = _stored_pair(video_dir)
+    final, provisional = review["owner_gate"], kept["owner_gate"]
+    runs = ((PROVISIONAL_NAME, kept, provisional), ("review.md", review, final))
+
+    rules = rules_hash(review_rules, checker_fingerprint(checker))
+    if any(gate["record"]["rules_hash"] != rules for _, _, gate in runs):
+        raise OwnerGateError([{"ref": "rules", "error": (
+            "the review rules, the model or the gate code differ from the pair's. Pass the same --model and "
+            "--max-retries as the two runs (they are part of the rules hash); if those match, run a fresh pair")}])
+    summary_bytes, transcript_bytes = (video_dir / "summary.md").read_bytes(), (video_dir / "transcript.md").read_bytes()
+    now = input_hashes(video_dir, summary_bytes, transcript_bytes)
+    changed = [name for key, name in INPUT_FILES.items() if any(gate["binding"][key] != now[key] for _, _, gate in runs)]
+    if changed:
+        raise OwnerGateError([{"ref": name, "error": "it changed since the pair; run a fresh pair"} for name in changed])
+
+    path = video_dir / DECISIONS_NAME
+    data = load_json(path, "decisions") if path.is_file() else {}
+    snapshot = final["decisions_snapshot"]
+    if provisional["decisions_snapshot"] != snapshot:
+        raise OwnerGateError([{"ref": "decisions", "error": "the two runs did not record the same decisions file; run a "
+                                                            "fresh pair"}])
+    added = _new_entries(data, snapshot)
+    transcript = transcript_bytes.decode("utf-8")
+    segments = segment_inventory(transcript)
+    decisions = validate_decisions(data, segments)
+    new_ids = {entry["id"] for entry in added}
+    old_data = {**data, "decisions": [entry for entry in data["decisions"] if entry["id"] not in new_ids]}
+
+    def replay(entries, sha, held):
+        first = _replay(provisional, entries, sha, held, segments, transcript, ordinary_verdict_fn)
+        return first, _replay(final, entries, sha, held, segments, transcript, ordinary_verdict_fn, first)
+
+    before = final["binding"]["decisions_sha256"]
+    again = replay([d for d in decisions if d["id"] not in new_ids], before, decisions_snapshot(old_data))
+    for (name, stored, gate), result in zip(runs, again):
+        # The top level of a review repeats these keys of its gate.
+        shown = {"verdict": gate["verdict"], "claims": gate["claims"], "coverage_complete": gate["coverage_complete"],
+                 "omissions": gate["model_coverage"]["omissions"], "concerns": gate["concerns"],
+                 "summary_sha256": gate["binding"]["summary_sha256"]}
+        differing = ([f"owner_gate.{key}" for key in _differing_keys(result, gate)]
+                     + _differing_keys(shown, {key: stored[key] for key in shown}))
+        if differing:
+            raise OwnerGateError([{"ref": name, "error": (
+                f"the stored result cannot be reproduced (it differs in {', '.join(differing)}), so it is not trusted; "
+                "restore the file, or run a fresh pair")}])
+
+    _check_new_entries([d for d in decisions if d["id"] in new_ids], (provisional, final), transcript)
+    first, result = replay(decisions, now["decisions_sha256"], decisions_snapshot(data))
+    # Two runs can agree on a `fail` (the same material concern), so `confirmed` alone is not enough here.
+    if (result["confirmation"]["confirmed"] is not True or result["coverage_complete"] is not True
+            or result["verdict"] in ("fail", UNRESOLVED)):
+        raise OwnerGateError([{"ref": "still blocked", "error": line} for line in _pair_blockers(first, result)])
+    result["decided_after_pair"] = {"decisions_sha256_before": before, "decisions_sha256_after": now["decisions_sha256"],
+                                    "added": added, "final_review_sha256": review_sha}
+    return {**review, "verdict": result["verdict"], "coverage_complete": result["coverage_complete"], "owner_gate": result}

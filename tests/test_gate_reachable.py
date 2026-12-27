@@ -1025,6 +1025,17 @@ class Wiring(Base):
         self.assertEqual(final["verdict"], "pass")
         self.assertEqual(final["supersedes"], fresh["supersedes"])
 
+    def test_each_final_run_keeps_the_provisional_result_of_its_own_pair(self):
+        self.unresolved()
+        first = (self.vdir / og.PROVISIONAL_NAME).read_bytes()
+        self.assertEqual(self.main("--new-pair"), 0)
+        self.assertNotIn("provisional_sha256", self.stored())
+        second = (self.vdir / "review.md").read_bytes()
+        self.assertEqual((self.vdir / og.PROVISIONAL_NAME).read_bytes(), first)  # left over until the next final run
+        self.assertEqual(self.main("--final"), 0)
+        self.assertEqual((self.vdir / og.PROVISIONAL_NAME).read_bytes(), second)
+        self.assertEqual(self.stored()["provisional_sha256"], og.sha256_bytes(second))
+
     def test_new_pair_on_a_confirmed_result_changes_nothing(self):
         self.review(self.good)
         self.assertTrue(self.review(self.good, final=True)["owner_gate"]["confirmation"]["confirmed"])

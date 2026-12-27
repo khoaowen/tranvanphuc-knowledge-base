@@ -7,6 +7,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -428,6 +429,60 @@ class DecisionClearsIt(Case):
         final = self.run_gate(previous=first)
         self.assertFalse(final["confirmation"]["confirmed"])
         self.assert_still_open(final)
+
+
+class DecidedAfterThePair(Case):
+    """Story 3.17: the decision applies to the stored pair itself (the command is tested in test_gate_decide_pair.py)."""
+
+    def store(self, provisional, final):
+        for name, gate in ((og.PROVISIONAL_NAME, provisional), ("review.md", final)):
+            data = json.dumps({"summary_sha256": tgr.sha(S), "verdict": gate["verdict"], "claims": gate["claims"],
+                               "concerns": gate["concerns"], "coverage_complete": gate["coverage_complete"],
+                               "omissions": gate["model_coverage"]["omissions"], "owner_gate": gate})
+            (self.dir / name).write_text(data, encoding="utf-8")
+            final["provisional_sha256"] = final.get("provisional_sha256") or tgr.sha(data)
+
+    def step(self):
+        return og.decide_pair(self.dir, "rules-1", tog.Checker(), tog.verdict)["owner_gate"]
+
+    def test_the_decision_confirms_the_blocked_pair_without_a_fresh_one(self):
+        self.decide(gap())
+        first, blocked = self.pair([], [omission()])
+        self.assertEqual(blocked["verdict"], og.UNRESOLVED)
+        self.store(first, blocked)
+        self.decide(gap(), model())
+        done = self.step()
+        self.assertTrue(done["confirmation"]["confirmed"], done["confirmation"])
+        self.assertEqual(done["verdict"], QUALIFIED_ONE)
+
+    def test_an_omission_reported_after_a_resolved_to_add_is_not_cleared_by_an_entry_beside_it(self):
+        old = model("00:00:10-00:00:21", "to-add", summary_sha256=EARLIER)
+        self.decide(gap(), old)
+        self.store(*self.pair([omission("00:00:20")], []))
+        self.decide(gap(), old, model("00:00:20-00:00:21", id="m2"))
+        with self.assertRaises(og.OwnerGateError) as ctx:
+            self.step()
+        self.assertIn("conflicting-decisions", str(ctx.exception))
+
+    def test_a_flagged_claim_still_blocks_although_the_verdict_is_not_a_fail(self):
+        self.decide(gap())
+        self.store(*self.pair([omission()], [omission()], dict(ALL, c002=("flag", [("00:00:20", "bốn năm sáu")]))))
+        self.decide(gap(), model())
+        with self.assertRaises(og.OwnerGateError) as ctx:
+            self.step()
+        self.assertEqual([e["error"] for e in ctx.exception.errors],
+                         ["claim c002: transcript match fails (provisional: flag, final: flag)"])
+
+    def test_an_audit_that_names_no_omission_is_never_cleared(self):
+        self.decide(gap())
+        silent = {"coverage_complete": False, "omissions": [], "candidates_seen": 0}
+        with mock.patch.object(sys.modules[__name__], "audit", side_effect=[audit(omission()), silent]):
+            pair = self.pair()
+        self.store(*pair)
+        self.decide(gap(), model())
+        with self.assertRaises(og.OwnerGateError) as ctx:
+            self.step()
+        self.assertIn("names no omission to decide", str(ctx.exception))
 
 
 class OpenOmissionsPersist(Case):

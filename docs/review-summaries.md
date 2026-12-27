@@ -1,6 +1,6 @@
 # Summary fidelity review
 
-Run `./review-summaries` locally after summaries exist. It invokes `claude -p` (subscription login, never CI); `REVIEW_SUMMARIES_CLAUDE` or `--claude-cmd` can select a compatible executable. `--model sonnet|haiku`, `--limit N`, `--max-retries N`, `--videos-dir PATH`, and `--no-commit` are supported. Each review is committed separately; rerunning skips structurally valid reviews bound to current exact `summary.md` bytes. `--limit` counts only newly completed reviews, not skips.
+Run `./review-summaries` locally after summaries exist. It invokes `claude -p` (subscription login, never CI); `REVIEW_SUMMARIES_CLAUDE` or `--claude-cmd` can select a compatible executable. `--model sonnet|haiku`, `--limit N`, `--max-retries N`, `--videos-dir PATH`, and `--no-commit` are supported. `--decide-pair VIDEO_DIR` runs no review; see "Deciding the omissions a pair found, without a new run". Each review is committed separately; rerunning skips structurally valid reviews bound to current exact `summary.md` bytes. `--limit` counts only newly completed reviews, not skips.
 
 The reviewer works per claim, not per chunk. `fidelity.extract_claims()` deterministically splits the summary body (after the first `## ` heading; Q: lines, headings, disclaimer and metadata are context only) into sentence-level claims with stable IDs `c001…`. The transcript is split into timestamp-aligned overlapping chunks. Each chunk prompt lists all claims but shows only one slice, and the model reports only claims whose subject appears in that slice, as `in_slice` with `supported`, `attributed`, `qualifications_preserved`, `timestamp_correct`, `contradicts`, a `finding` (required when a check fails) and a verbatim Vietnamese quote. Claims a chunk does not discuss are `not_in_slice` and are never penalised there. Quotes must be verbatim transcript text (case, punctuation and `>>` ignored; a quote may span consecutive captions); quote timestamps are computed by the tool, never taken from the model. Invalid responses are retried (up to 5 times, with the error fed back). Validated chunk results are cached in `videos/<dir>/.review-progress.json` (gitignored, deleted on completion) so a rerun redoes only failed chunks.
 
@@ -20,7 +20,7 @@ When a video has `annotations.json` or `omissions-decided.json`, an omission the
 
 **Recording a decision**
 
-1. Print blank entries for the omissions the stored `review.md` reports (both runs of a pair) and that no entry covers yet: `python3 scripts/draft_omissions.py --model-omissions videos/<dir>`. It writes no file.
+1. Print blank entries for the omissions the stored `review.md` reports (both runs of a pair) and that no entry covers yet: `python3 scripts/draft_omissions.py --model-omissions videos/<dir>`. It writes no file. For a pair it reads both stored results; when `review-provisional.md` is missing or altered it exits 1 and prints no list. To also see what earlier candidates' reviews reported, add `--earlier <review.md> [<review.md> ...]`: their omissions are listed on stderr for information only, and the JSON does not change. For the final result of an earlier pair it also reads the `review-provisional.md` beside it, and says so when that file is missing or altered. A file that cannot be read, or that was made for another transcript, is named and the exit code is 1, but the entries are still printed.
 2. Read the topic, quote and captions, widen or merge ranges if you want, and paste the entries into the `decisions` list of `videos/<dir>/omissions-decided.json`. If the file does not exist and caption gaps are still undecided, first run `python3 scripts/draft_omissions.py videos/<dir>` to draft the gap entries (it refuses to run once the file exists) and paste into the file it writes; create the file by hand as `{"decisions": [...]}` only when no gap draft is needed. A blank entry blocks the gate until it is filled in.
 3. Fill in `disposition`, `source`, `rationale` (the reason) and `date` (`YYYY-MM-DD`). `topic`, `quote` and `captions` are for reading only.
 
@@ -48,7 +48,38 @@ When a video has `annotations.json` or `omissions-decided.json`, an omission the
 - `model_omissions_needed` (a single run) and `confirmation.model_omissions_needed` (a pair): what you still have to decide, with range, topic, status and run. A pair does not confirm while this list is non-empty.
 - `confirmation.pending_captions_needed` (a pair, copied to the final result as `pending_captions_needed`): every caption range that either run leaves pending (no live decision settles it and the run's quotes do not cover it), each with `pending_in` naming the runs that leave it pending (`provisional`, `final` or both). Ranges are split at every boundary of either run, so `pending_in` holds for every caption in a row and no caption appears in two rows. Any pending caption in either run blocks confirmation, even when both runs leave the same caption pending and otherwise agree. The list never changes a run's verdict and is not an `unresolved` field. A final result with no bound provisional run to compare with (`unconfirmed`), or one that carries an earlier `unresolved`, still has `pending_captions_needed`, listing that run's own pending ranges with `pending_in: ["final"]`; a missing key never means nothing is pending. When `--new-pair` replaces an `unresolved` result, its `supersedes` record keeps the old result's `pending_captions_needed` next to its `owner_decisions_needed`. To clear the list, decide the range in `omissions-decided.json` (see below) or fix the summary, then run a fresh pair. `python3 scripts/draft_omissions.py` drafts entries only for the final run's pending ranges; a range pending only in the provisional run needs a fresh pair, or a hand-written entry if it is still pending then.
 - `model_omissions_open`: the omissions this run leaves open. An open omission persists: every later run on the same summary and transcript carries it (`carried: true`), provisional runs included, and counts it in its own `coverage_complete` and verdict, whether or not the audit reports it again. Changing the ledger, deciding something else or running `--new-pair` does not clear it; an `accepted-omitted` entry that covers it (or a `to-add` that has since been resolved) does. In a pair's list, run `earlier` marks an omission neither run reported itself.
-- Any change to the decisions file changes its hash, so after deciding, run a fresh provisional run and then a fresh `--final` run.
+- Any change to the decisions file changes its hash. If all you added is `accepted-omitted` entries for omissions the stored pair found, apply them to that pair with `--decide-pair` (next section). After any other change, run a fresh provisional run and then a fresh `--final` run.
+
+## Deciding the omissions a pair found, without a new run
+
+A fresh pair can report other omissions, so deciding and rerunning may never end. `--decide-pair` applies your new acceptances to the two results already stored and compares them again. It calls no model.
+
+**Order of steps**
+
+1. Run the provisional run, then the `--final` run. The final run keeps the provisional result it was compared with, byte for byte, in `videos/<dir>/review-provisional.md`; `owner_gate.provisional_sha256` in `review.md` records its hash. Both files are committed. Do not edit either one. A `review-provisional.md` whose SHA-256 is not the one in `review.md` is left over from an older pair and means nothing.
+2. If the pair does not confirm, print the blank entries (`draft_omissions.py --model-omissions`, above), fill them in and add them to `omissions-decided.json`. Change nothing else in the file; new entries may sit anywhere in the list.
+3. Run the step with the same `--model` and `--max-retries` as the two runs, because they are part of the review rules: `./review-summaries --decide-pair videos/<dir>`.
+4. Commit `omissions-decided.json`. The step does not, and the confirmed result counts only together with that exact file.
+5. Release the confirmed result with `owner-release.json` as usual. The step adds no other way to publish.
+
+Do not start a normal run between steps 2 and 3: the changed decisions file makes it a new, paid provisional run, which replaces the final result in `review.md`.
+
+When the pair confirms, the step writes the final result to `review.md` and commits it (not with `--no-commit`). `owner_gate.decided_after_pair` records the old and new decisions hash (`decisions_sha256_before`, null when there was no decisions file or its `decisions` list was empty, and `decisions_sha256_after`), the entries you added (`added`) and the SHA-256 of the final result before the step (`final_review_sha256`). `review-provisional.md` does not change.
+
+**Refusals**
+
+Anything else is refused: exit code 1, the reason on stderr, and no file changed. You can correct the cause and run the step again on the same pair, unless the reason asks for a fresh one. It refuses when:
+
+- there is no pair to decide: `review.md` is missing or provisional, was not compared with a provisional run, is already confirmed, or was stored before this step existed;
+- `review-provisional.md` is missing or altered, or a stored result cannot be reproduced from its own decisions (someone edited it);
+- the summary, transcript, ledger, review rules, model or gate code changed since the pair, or the two runs recorded different decisions files: run a fresh pair;
+- a file of the pair changed while the step ran: run the step again;
+- an old entry was edited, removed or moved, another top-level key of the decisions file changed, or there is no new entry;
+- a new entry is not an `accepted-omitted` `model-omission` entry. A `to-add` changes the summary, so it needs a new candidate and a new pair; a new caption-gap entry needs a fresh pair;
+- a new entry does not wholly contain an omission that the pair reported or carried. An entry over another place where that omission's quote occurs is allowed;
+- the pair still does not confirm: an omission is undecided, a claim fails, a contradiction is not reviewed, a concern is material, or a caption is pending. The message lists every blocker.
+
+**Known limits:** the step covers only what the two runs reported or carried; an omission neither run reported stays unseen. The check of a stored result finds inconsistent edits, not every edit. `review-provisional.md` is bound by its hash, but in `review.md` a field that the decisions do not affect (for example an `asserted-claim-defect` caveat), or a consistent edit of several fields, is taken as stored. Git history is the record of that.
 
 ## Owner decisions on caption gaps
 
@@ -131,7 +162,7 @@ One unreviewed finding fails the claim, even when its other findings are reviewe
 
 - Two runs are compared by claim, ledger entry and named caption, not by quote. A reviewed contradiction that only one run reported does not block; it is listed in `informational_differences` as `reviewed_contradictions`, under `only_in_provisional` or `only_in_final`.
 - `overrides` in `unresolved` means an override names no caption. It always blocks.
-- `overridden_findings` lists every distinct finding the reviews overrode in either run: `claim_id`, `ledger_ref`, `quote`, `timestamp`, `finding` (when the ordinary review gave one), `named_captions` and `reported_in` (`provisional`, `final` or both). It is the only record of the provisional run's findings, because the final run overwrites `review.md`.
+- `overridden_findings` lists every distinct finding the reviews overrode in either run: `claim_id`, `ledger_ref`, `quote`, `timestamp`, `finding` (when the ordinary review gave one), `named_captions` and `reported_in` (`provisional`, `final` or both). The release record is checked against this list, not against `review-provisional.md`.
 
 **Releasing:** `owner-release.json` must have its own `overridden_findings` list with every one of those findings, none missing, extra or repeated:
 

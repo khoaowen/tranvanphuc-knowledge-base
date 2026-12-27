@@ -2,7 +2,7 @@
 """Draft omission decisions for the owner from a stored gate review (stdlib only).
 
 Usage: draft_omissions.py <video-dir>
-       draft_omissions.py --model-omissions <video-dir>
+       draft_omissions.py --model-omissions <video-dir> [--earlier <review.md> ...]
        draft_omissions.py --reviewed <video-dir>
 
 Reads the owner_gate block of <video-dir>/review.md and writes a DRAFT <video-dir>/omissions-decided.json with one
@@ -13,7 +13,10 @@ it exits non-zero and writes nothing.
 
 With --model-omissions it writes no file at all. It prints a JSON list of blank `kind: model-omission` entries, one per
 range of a model-coverage omission the stored review reports (in either run of a pair) and that no entry in
-omissions-decided.json contains yet, for the owner to paste into the `decisions` list and fill in.
+omissions-decided.json contains yet, for the owner to paste into the `decisions` list and fill in. For a final result it
+also reads the provisional result kept beside it (review-provisional.md), and prints no list when that file is missing or
+altered. --earlier names the stored review.md of one or more earlier candidates: their omissions are listed on stderr for
+information only and never become an entry.
 
 With --reviewed it writes no file either. It prints a JSON list of blank entries over every caption of transcript.md
 that no caption-gap entry in omissions-decided.json covers yet, whether or not a run quotes it, for the owner to read
@@ -136,8 +139,8 @@ def draft(video_dir):
 
 
 def _reported_omissions(gate):
-    """Every model omission the stored review reports: this run's, the other run's of a final pair, and the ones
-    carried from earlier runs on the same inputs. As [(timestamp, topic, quote)]."""
+    """Every model omission a stored result reports: this run's, the undecided ones its comparison with the other run
+    lists, and the ones carried from earlier runs on the same inputs. As [(timestamp, topic, quote)]."""
     found = [(o.get("timestamp"), o.get("topic"), o.get("quote"))
              for o in (gate.get("model_coverage") or {}).get("omissions") or []]
     listed = [n for block in (gate, gate.get("confirmation") or {}) for n in block.get("model_omissions_needed") or []
@@ -162,6 +165,12 @@ def draft_model(video_dir):
         return 1, None, ["review.md has no owner_gate block; run the review with a ledger or decisions first"]
     if (gate.get("binding") or {}).get("transcript_sha256") != owner_gate.sha256_bytes(transcript_bytes):
         return 1, None, ["review.md was made for another transcript; run the review again first"]
+    reported = _reported_omissions(gate)
+    if gate.get("provisional_sha256"):  # a pair: the provisional run's own omissions are in the file kept beside it
+        try:
+            reported += _reported_omissions(owner_gate.kept_provisional(video_dir, gate)["owner_gate"])
+        except owner_gate.OwnerGateError as exc:
+            return 1, None, [f"cannot draft from the pair: {exc}"]
     transcript = transcript_bytes.decode("utf-8")
     segments = owner_gate.segment_inventory(transcript)
     decisions = []
@@ -174,7 +183,7 @@ def draft_model(video_dir):
     taken = {d["id"] for d in decisions}
     decided = [d["interval"] for d in decisions if d.get("kind") == owner_gate.MODEL_KIND]
     ranges, messages = {}, []
-    for timestamp, topic, quote in _reported_omissions(gate):
+    for timestamp, topic, quote in reported:
         match = owner_gate.RANGE.fullmatch(timestamp.strip()) if isinstance(timestamp, str) else None
         if not match:
             messages.append(f"cannot draft {topic!r}: the review gives it no usable timestamp ({timestamp!r})")
@@ -206,6 +215,34 @@ def draft_model(video_dir):
             "captions": owner_gate.captions_in(transcript, *interval),
         })
     return (1 if messages else 0), entries, list(dict.fromkeys(messages))
+
+
+def earlier_omissions(video_dir, paths):
+    """(exit code, messages): the omissions that the stored reviews `paths` of earlier candidates report, for information
+    only. A review that cannot be read, or that was made for another transcript, is named and gives exit code 1."""
+    code, messages = 0, []
+    transcript_sha = owner_gate.sha256_bytes((Path(video_dir) / "transcript.md").read_bytes())
+    for path in paths:
+        try:
+            gate = owner_gate.gate_in(Path(path).read_bytes())
+            if gate is None:
+                raise ValueError("it holds no owner_gate result")
+            if (gate.get("binding") or {}).get("transcript_sha256") != transcript_sha:
+                raise ValueError("it was made for another transcript")
+            found, note = _reported_omissions(gate), ""
+            if gate.get("provisional_sha256"):
+                try:
+                    found += _reported_omissions(owner_gate.kept_provisional(Path(path).parent, gate)["owner_gate"])
+                except owner_gate.OwnerGateError:
+                    note = " (incomplete: the provisional result of this pair is missing or altered)"
+            found = list(dict.fromkeys(found))
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            code = 1
+            messages.append(f"cannot list the omissions of {path}: {exc}")
+            continue
+        messages.append(f"earlier review {path}, for information only: {len(found)} omissions{note}")
+        messages += [f"  {timestamp} {topic}: {quote!r}" for timestamp, topic, quote in found]
+    return code, messages
 
 
 def draft_reviewed(video_dir):
@@ -275,10 +312,18 @@ def draft_reviewed(video_dir):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     modes = {"--model-omissions": draft_model, "--reviewed": draft_reviewed}
+    earlier = []
+    if argv[:1] == ["--model-omissions"] and argv[2:3] == ["--earlier"]:
+        earlier = [arg for arg in argv[3:] if arg != "--earlier"]
+        if earlier and not any(arg.startswith("--") for arg in earlier):
+            argv = argv[:2]  # otherwise the usage text below
     if len(argv) == 2 and argv[0] in modes:
         code, entries, messages = modes[argv[0]](argv[1])
         if entries is not None:
             print(json.dumps(entries, ensure_ascii=False, indent=2))
+            if earlier:
+                earlier_code, listed = earlier_omissions(argv[1], earlier)
+                code, messages = max(code, earlier_code), messages + listed
         for message in messages:
             print(message, file=sys.stderr)
         return code
