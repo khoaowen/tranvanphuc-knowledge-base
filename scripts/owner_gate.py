@@ -2063,6 +2063,24 @@ def _stored_pair(video_dir):
     return sha256_bytes(data), json.loads(data.decode("utf-8")), kept_provisional(video_dir, gate)
 
 
+def _check_committed(video_dir, review_sha):
+    """Raise unless the stored review.md (SHA-256 `review_sha`) is, byte for byte, the version committed at HEAD of the
+    repository that holds the video folder (D-356): an edit that a replay cannot see must at least be in git history."""
+    def no(reason):
+        return OwnerGateError([{"ref": "review.md", "error": reason}])
+    try:
+        done = subprocess.run(["git", "cat-file", "blob", "HEAD:./review.md"], cwd=video_dir, capture_output=True)
+    except OSError as exc:
+        raise no(f"git cannot be run to compare it with the committed version: {exc}") from exc
+    if done.returncode:
+        said = " ".join(done.stderr.decode("utf-8", "replace").split())
+        raise no(f"it has no version committed in git at HEAD ({said}); if it is the unedited result of the --final run, "
+                 f"commit it with {PROVISIONAL_NAME}")
+    if sha256_bytes(done.stdout) != review_sha:
+        raise no("it differs from the version committed in git at HEAD; restore that version, or, if this is the unedited "
+                 f"result of a newer --final run, commit it with {PROVISIONAL_NAME}")
+
+
 def _new_entries(data, snapshot):
     """The raw entries of the decisions file `data` that the pair's file did not hold. Raises, naming the entry, unless
     every old entry is still there unchanged and in the same order and nothing else in the file changed."""
@@ -2148,8 +2166,9 @@ def _pair_blockers(provisional, final):
 def decide_pair(video_dir, review_rules, checker, ordinary_verdict_fn):
     """Apply the owner's new `accepted-omitted` model-omission entries to the stored pair and compare it again. Returns
     the new content of review.md. It calls no model (`checker` is only fingerprinted) and never writes; any doubt raises
-    OwnerGateError. The pair must be stored under the same review rules and inputs, reproduce exactly from the decisions
-    it was made with, and confirm with a verdict that is not `fail` once the new entries are applied."""
+    OwnerGateError. The final result must be the one committed in git at HEAD. The pair must be stored under the same
+    review rules and inputs, reproduce exactly from the decisions it was made with, and confirm with a verdict that is
+    not `fail` once the new entries are applied."""
     try:
         return _decide_pair(Path(video_dir), review_rules, checker, ordinary_verdict_fn)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, StopIteration) as exc:
@@ -2159,6 +2178,7 @@ def decide_pair(video_dir, review_rules, checker, ordinary_verdict_fn):
 
 def _decide_pair(video_dir, review_rules, checker, ordinary_verdict_fn):
     review_sha, review, kept = _stored_pair(video_dir)
+    _check_committed(video_dir, review_sha)
     final, provisional = review["owner_gate"], kept["owner_gate"]
     runs = ((PROVISIONAL_NAME, kept, provisional), ("review.md", review, final))
 

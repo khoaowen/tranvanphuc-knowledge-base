@@ -56,7 +56,7 @@ A fresh pair can report other omissions, so deciding and rerunning may never end
 
 **Order of steps**
 
-1. Run the provisional run, then the `--final` run. The final run keeps the provisional result it was compared with, byte for byte, in `videos/<dir>/review-provisional.md`; `owner_gate.provisional_sha256` in `review.md` records its hash. Both files are committed. Do not edit either one. A `review-provisional.md` whose SHA-256 is not the one in `review.md` is left over from an older pair and means nothing.
+1. Run the provisional run, then the `--final` run. The final run keeps the provisional result it was compared with, byte for byte, in `videos/<dir>/review-provisional.md`; `owner_gate.provisional_sha256` in `review.md` records its hash. Both files are committed; after a run with `--no-commit`, commit both yourself before step 3. Do not edit either one. A `review-provisional.md` whose SHA-256 is not the one in `review.md` is left over from an older pair and means nothing.
 2. If the pair does not confirm, print the blank entries (`draft_omissions.py --model-omissions`, above), fill them in and add them to `omissions-decided.json`. Change nothing else in the file; new entries may sit anywhere in the list.
 3. Run the step with the same `--model` and `--max-retries` as the two runs, because they are part of the review rules: `./review-summaries --decide-pair videos/<dir>`.
 4. Commit `omissions-decided.json`. The step does not, and the confirmed result counts only together with that exact file.
@@ -71,6 +71,7 @@ When the pair confirms, the step writes the final result to `review.md` and comm
 Anything else is refused: exit code 1, the reason on stderr, and no file changed. You can correct the cause and run the step again on the same pair, unless the reason asks for a fresh one. It refuses when:
 
 - there is no pair to decide: `review.md` is missing or provisional, was not compared with a provisional run, is already confirmed, or was stored before this step existed;
+- `review.md` is not, byte for byte, the version committed in git at `HEAD`: it is untracked, only staged, or modified since, the folder is not in a git repository, or git cannot be run. Restore the committed version, or, if the file is the unedited result of the `--final` run, commit it with `review-provisional.md`;
 - `review-provisional.md` is missing or altered, or a stored result cannot be reproduced from its own decisions (someone edited it);
 - the summary, transcript, ledger, review rules, model or gate code changed since the pair, or the two runs recorded different decisions files: run a fresh pair;
 - a file of the pair changed while the step ran: run the step again;
@@ -79,7 +80,7 @@ Anything else is refused: exit code 1, the reason on stderr, and no file changed
 - a new entry does not wholly contain an omission that the pair reported or carried. An entry over another place where that omission's quote occurs is allowed;
 - the pair still does not confirm: an omission is undecided, a claim fails, a contradiction is not reviewed, a concern is material, or a caption is pending. The message lists every blocker.
 
-**Known limits:** the step covers only what the two runs reported or carried; an omission neither run reported stays unseen. The check of a stored result finds inconsistent edits, not every edit. `review-provisional.md` is bound by its hash, but in `review.md` a field that the decisions do not affect (for example an `asserted-claim-defect` caveat), or a consistent edit of several fields, is taken as stored. Git history is the record of that.
+**Known limits:** the step covers only what the two runs reported or carried; an omission neither run reported stays unseen. An edit of `review.md` that was not committed is always refused, but the step trusts what is committed. If someone commits an edited `review.md`, the step finds inconsistent edits, not every edit: a field that the decisions do not affect (for example an `asserted-claim-defect` caveat), or a consistent edit of several fields, is taken as stored. Git history shows such a commit, so check `git log -p -- videos/<dir>/review.md` if in doubt. `review-provisional.md` is bound by the hash in `review.md`.
 
 ## Owner decisions on caption gaps
 

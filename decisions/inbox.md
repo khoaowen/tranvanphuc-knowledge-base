@@ -962,3 +962,4 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** what a confirmed result proves. Someone who can edit `review.md` could already mark it confirmed by hand; the owner-release record is still required
 - **Branch/worktree:** story-3.17
 - **Status:** built-on-default
+- **Resolution:** 2026-12-27, owner: "follow your recommendation" (relayed by the coordinator): B, on top of the checks in A. `--decide-pair` refuses, with nothing written, unless `review.md` is byte for byte the version committed in git at `HEAD`; after a run with `--no-commit` the result must be committed first. An edit that someone commits is still not always detected; git history shows it.

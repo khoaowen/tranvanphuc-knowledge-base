@@ -734,7 +734,8 @@ def main(argv=None, client=None):
     parser.add_argument("--decide-pair", metavar="VIDEO_DIR",
                         help="no model call: apply the new accepted-omitted model-omission entries of "
                              "omissions-decided.json to the stored pair of this video, and store the final result only "
-                             "when the pair confirms; pass the same --model and --max-retries as the two runs")
+                             "when the pair confirms; review.md must match the version committed in git; pass the same "
+                             "--model and --max-retries as the two runs")
     args = parser.parse_args(argv)
     if args.decide_pair is not None:
         for name, given in (("--final", args.final), ("--new-pair", args.new_pair), ("--limit", args.limit is not None),

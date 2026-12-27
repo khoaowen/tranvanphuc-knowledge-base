@@ -65,6 +65,7 @@ deferred: []
 | R8 | Other blocker | Failing claim, material concern in both runs, pending caption, undecided omission, unreviewed contradiction | Exit 1 listing the blockers | Refused |
 | R9 | Any refusal | Every refused row here | All files in the folder unchanged; reason on stderr | Refused |
 | R9 | Altered stored result | One byte changed in `review-provisional.md`; an omission deleted from the stored final gate; the provisional file missing | Exit 1 | Refused |
+| R9, D-356 | `review.md` is not the committed version | It is untracked, only staged, or differs from the version at `HEAD`; no git repository; git cannot be run | Exit 1 with the reason | Refused |
 | R9 | No usable pair | `review.md` absent, provisional, unconfirmed, stored before this story, or already confirmed | Exit 1 with the reason | Refused |
 | R11 | Release | Confirmed by the step, no `owner-release.json`; then a full valid one | Not publishable; then publishable | Blocks |
 | R12 | Draft from the pair | Omissions reported or carried in either run | One blank entry for each, unless an entry already contains it | Provisional file missing or altered: exit 1, no list |
@@ -99,6 +100,7 @@ deferred: []
 - R5: WHEN only the check of old entries is removed, at least one R5 test shall fail.
 - R6: WHEN only the containment check of new entries is removed, at least one R6 test shall fail.
 - R9: WHEN the hash check of the provisional file and the replay check are both removed, the altered-result tests shall fail.
+- R9, D-356: WHEN `review.md` is untracked or differs from the version committed at `HEAD`, the step shall refuse with the reason and write nothing; WHEN only this check is removed, its tests shall fail.
 - E3-R2: WHEN a pair is replayed under its own decisions, the system shall reproduce both stored gates exactly.
 - WHEN the full suite runs offline, the system shall pass every test.
 
@@ -108,7 +110,7 @@ deferred: []
 - No existing assertion changed. A first wording of a log message broke `test_a_keep_record_failure_is_failed_uncommitted_and_logged`; the message was restored and the new hint is a separate log line.
 - The implementer also replayed every gate that the gate suites produce under its own decisions: 885 single gates and 231 compared finals were reproduced exactly.
 - Review patches were applied in the main session, because the implementing subagent could only be continued in the background, which the workflow does not allow.
-- D-351 to D-356 in `decisions/inbox.md` record the defaults taken.
+- D-351 to D-356 in `decisions/inbox.md` record the defaults taken. The owner resolved D-356 on 2026-12-27; see the Plan Change Log.
 
 **Removed-check runs** (one check removed per scratch copy, `tests/test_gate_decide_pair.py` run in each; the unchanged control passes)
 
@@ -124,6 +126,7 @@ deferred: []
 | Hash of the provisional file (R9) | 2 |
 | Replay of the stored results (R9) | 4 |
 | Hash and replay together (R9) | 8 |
+| `review.md` is the committed version (R9, D-356) | 4, and 1 in `tests/test_review_summaries.py` |
 | Rules hash (R4) | 1 |
 | Summary, transcript, ledger hash, each alone (R4) | 1 each |
 | Verdict is not `fail` (R8) | 1 |
@@ -135,6 +138,8 @@ deferred: []
 **High-risk check of the story** (edit the stored provisional result in a scratch copy): refused in every form tried in temporary folders: one byte changed, an omission removed, and an omission removed with the hash in `review.md` updated to match.
 
 ## Plan Change Log
+
+- 2026-12-27, after the review pass: the owner resolved D-356 ("follow your recommendation"). `_check_committed` in `scripts/owner_gate.py` now refuses unless `review.md` is byte for byte the version committed at `HEAD`. It runs right after the stored pair is read, so every later check works on a committed result. `review-provisional.md` needs no check of its own: `review.md` holds its hash. The shared `step` helper of the new suite commits the folder first, so the older cases still reach the checks they test; no assertion changed. This addition did not get its own review pass.
 
 ## Review Triage Log
 
@@ -188,8 +193,8 @@ deferred: []
 
 - **Kept file:** `review-provisional.md` beside `review.md`, exact bytes, written just before the final `review.md` and only when the final gate has a `confirmation`. The final gate records `provisional_sha256`. A leftover file from an older pair is harmless: the step starts from `review.md`.
 - **Snapshot:** the gate stores `decisions_snapshot`: `{"entries": [{"id", "sha256"}, ...], "rest_sha256"}`, hashing each raw entry and the other top-level keys with `sha256_json`. No file counts as `{}`. The new file must hold the old entries, same hashes and order, once the added ones are taken out; new entries may sit anywhere.
-- **Order in `decide_pair`:** stored pair and its hash -> rules -> inputs -> decisions file and snapshot -> replay under the old entries -> `to-add` and other new kinds -> containment -> apply, `finalize`, check. The first failure raises.
-- **Replay:** one function recomputes a stored gate under a list of decisions. Under the old entries it must equal the stored gate (compare after a JSON round trip), for the provisional and, through `finalize`, for the final. The top-level `verdict`, `claims`, `coverage_complete`, `omissions` and `concerns` of each review must equal its gate's. This catches hand edits and any drift from `evaluate`. Pass the stored `model_omissions_open` as `carried`, so `after_resolution` survives. Stored results are otherwise trusted as committed (D3): a consistent edit of every field of the final result is not detectable, and git records it.
+- **Order in `decide_pair`:** stored pair and its hash -> `review.md` is the version committed at `HEAD` (D-356) -> rules -> inputs -> decisions file and snapshot -> replay under the old entries -> `to-add` and other new kinds -> containment -> apply, `finalize`, check. The first failure raises.
+- **Replay:** one function recomputes a stored gate under a list of decisions. Under the old entries it must equal the stored gate (compare after a JSON round trip), for the provisional and, through `finalize`, for the final. The top-level `verdict`, `claims`, `coverage_complete`, `omissions` and `concerns` of each review must equal its gate's. This catches hand edits and any drift from `evaluate`. Pass the stored `model_omissions_open` as `carried`, so `after_resolution` survives. Stored results are otherwise trusted as committed (D3): a committed, consistent edit of every field of the final result is not detectable, and git records it.
 - **Containment (R6):** an entry is allowed when it contains, for some omission either run reported or carries, its timestamp or any other place its quote occurs. The gate needs entries at all those places (`ambiguous-location`), and the draft already offers them.
 - **Stored on success (R10):** `owner_gate.decided_after_pair`: `decisions_sha256_before`, `decisions_sha256_after`, `added` (the full raw entries), `final_review_sha256` (the final result as it was before the step). Top-level `verdict` and `coverage_complete` follow the gate.
 - **All or nothing:** a pair that would still not confirm is refused, so the owner can add entries and run the step again on the same pair.
@@ -218,7 +223,7 @@ Status: built
 - `scripts/owner_gate.py`: decisions snapshot in each gate, `_apply_decisions` shared by runs and replays, `decide_pair`.
 - `scripts/review_summaries.py`: keeps and commits the provisional result; the `--decide-pair` command.
 - `scripts/draft_omissions.py`: drafts from the pair; `--earlier`.
-- `tests/test_gate_decide_pair.py`: new suite, 54 tests.
+- `tests/test_gate_decide_pair.py`: new suite, 60 tests, in temporary git repositories.
 - `tests/test_review_summaries.py`, `tests/test_draft_omissions.py`, `tests/test_gate_model_omissions.py`, `tests/test_gate_reachable.py`: added cases only.
 - `docs/review-summaries.md`: new section, "Deciding the omissions a pair found, without a new run".
 - `decisions/inbox.md`: D-351 to D-356.
@@ -228,8 +233,8 @@ Status: built
 **Follow-up review recommended:** false. Three medium entries were patched, but two only added tests, which passed on the unchanged gate code, and the third affects information on stderr. No specific unverified risk remains to name.
 
 **Verification**
-- Full suite, one process per file, three at a time: 965 tests in 30 files, all pass, none skipped (898 at the baseline).
-- Removed-check runs: 19 cases, each with at least one failing test; the unchanged control passes.
+- Full suite, in five parts after the D-356 change: 972 tests, all pass, none skipped (898 at the baseline).
+- Removed-check runs: 20 cases, each with at least one failing test; the unchanged control passes.
 - `lint_decisions.py --base origin/main`: no errors; 11 warnings about older entries, against the local copy of `origin/main`.
 - `videos/`, `.github/`, `scripts/scan_secrets.py`, `scripts/fidelity.py` and `scripts/queue_state.py` are unchanged.
 - No real gate run and no model call. The `./review-summaries` shell wrapper itself was not run; the tests call its Python entry point.
@@ -237,5 +242,5 @@ Status: built
 **Residual risks**
 - Results stored before this change have no kept provisional result and other gate code, so they need one more fresh paid pair before the step can be used.
 - Starting a normal run after adding decisions, instead of `--decide-pair`, begins a new paid provisional run and replaces the final result. The docs warn about it; nothing blocks it.
-- Not every hand edit of `review.md` is detected (D-356).
+- A hand edit of `review.md` that is not committed is refused. One that someone commits is not always detected; git history shows it (D-356, resolved).
 - An omission that neither run reported stays unseen until story 3.18 adds the caption sample.

@@ -16,6 +16,7 @@ import draft_omissions  # noqa: E402
 import fidelity  # noqa: E402
 import owner_gate as og  # noqa: E402
 import queue_state  # noqa: E402
+import test_gate_decide_pair as tgd  # noqa: E402
 import test_gate_reachable as tgr  # noqa: E402
 import test_owner_gate as tog  # noqa: E402
 
@@ -441,6 +442,8 @@ class DecidedAfterThePair(Case):
                                "omissions": gate["model_coverage"]["omissions"], "owner_gate": gate})
             (self.dir / name).write_text(data, encoding="utf-8")
             final["provisional_sha256"] = final.get("provisional_sha256") or tgr.sha(data)
+        tgd.git(self.dir, "init", "-q")
+        tgd.commit(self.dir)
 
     def step(self):
         return og.decide_pair(self.dir, "rules-1", tog.Checker(), tog.verdict)["owner_gate"]

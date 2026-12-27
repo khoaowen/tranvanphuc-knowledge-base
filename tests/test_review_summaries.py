@@ -500,6 +500,9 @@ class DecidePairCommandTest(unittest.TestCase):
         (self.dir / "annotations.json").write_text(json.dumps(
             {**{f"{n}_sha256": r.sha256_hex((self.dir / f"{n}.md").read_bytes()) for n in ("summary", "transcript")},
              "entries": []}), encoding="utf-8")
+        self.git("init", "-q")
+        for name, value in (("user.name", "t"), ("user.email", "t@example.invalid")):
+            self.git("config", name, value)
 
     def git(self, *argv):
         done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *argv], cwd=self.root,
@@ -517,6 +520,7 @@ class DecidePairCommandTest(unittest.TestCase):
     def pair(self):
         self.review()
         self.assertEqual(self.review(self.OMITTED, final=True)["verdict"], "unresolved")
+        r.commit_review(self.dir, "v", self.root)
 
     def accept(self):
         segments = r.owner_gate.segment_inventory((self.dir / "transcript.md").read_text(encoding="utf-8"))
@@ -533,10 +537,7 @@ class DecidePairCommandTest(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def test_the_provisional_result_is_committed_with_the_final_one_and_the_step_commits_like_a_review(self):
-        self.git("init", "-q")
-        for name, value in (("user.name", "t"), ("user.email", "t@example.invalid")):
-            self.git("config", name, value)
-        paths = [f"videos/2026-12-27-v/{name}" for name in ("review-provisional.md", "review.md")]
+        paths =[f"videos/2026-12-27-v/{name}" for name in ("review-provisional.md", "review.md")]
         self.review()
         r.commit_review(self.dir, "v", self.root)
         self.assertEqual(self.git("ls-files"), paths[1:])
@@ -561,6 +562,19 @@ class DecidePairCommandTest(unittest.TestCase):
             code, _, err = self.decide()
         self.assertEqual(code, 1)
         self.assertIn("written but NOT committed (no repository)", err)  # not a refusal: the result is stored
+
+    def test_a_final_result_that_was_not_committed_is_refused(self):
+        self.review()
+        r.commit_review(self.dir, "v", self.root)
+        self.review(self.OMITTED, final=True)  # as with --no-commit: HEAD still holds the provisional result
+        self.accept()
+        before = (self.dir / "review.md").read_bytes()
+        code, out, err = self.decide()
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("refused, nothing written", err)
+        self.assertIn("review.md: it differs from the version committed in git at HEAD", err)
+        self.assertEqual((self.dir / "review.md").read_bytes(), before)
+        self.assertEqual(self.git("rev-list", "--count", "HEAD"), ["1"])
 
     def test_the_command_line_commits_unless_told_not_to(self):
         for option, commit in (([], True), (["--no-commit"], False)):

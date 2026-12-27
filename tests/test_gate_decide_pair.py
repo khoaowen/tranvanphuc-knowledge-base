@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -42,6 +43,19 @@ def entry(did, rng, transcript=T, **over):
 
 GAPS = entry("g1", "00:01:00-00:04:01", kind=None, rationale="captions off topic")
 M_STORY, M_ADVICE = entry("m1", "00:01:00-00:01:06"), entry("m2", "00:02:00-00:02:01")
+
+
+def git(folder, *argv):
+    done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+                           "-c", "core.autocrlf=false", *argv], cwd=folder, capture_output=True, text=True)
+    if done.returncode:
+        raise AssertionError(f"git {argv[0]}: {done.stderr}")
+
+
+def commit(folder):
+    """Commit everything in the temporary repository that holds `folder`."""
+    git(folder, "add", "-A", ":/")
+    git(folder, "commit", "-q", "--allow-empty", "-m", "x")
 
 
 class Client:
@@ -83,6 +97,7 @@ class Case(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        git(tmp.name, "init", "-q")
         self.videos = Path(tmp.name) / "videos"
         self.dir = self.make("2026-12-27-v")
 
@@ -149,7 +164,11 @@ class Case(unittest.TestCase):
     def stored(self, name="review.md"):
         return json.loads((self.dir / name).read_text(encoding="utf-8"))
 
-    def step(self, *argv, client=None):
+    def step(self, *argv, client=None, committed=True):
+        """The offline step. Unless `committed` is False, the folder is first committed as it is, so an edited result
+        also reaches the checks that come after the comparison with git."""
+        if committed:
+            commit(self.dir)
         return self.main("--decide-pair", str(self.dir), *argv, client=client or Forbidden())
 
     def files(self):
@@ -161,10 +180,10 @@ class Case(unittest.TestCase):
         self.assertIn("confirms", out)
         return self.stored()
 
-    def refused(self, *reasons, client=None, argv=()):
+    def refused(self, *reasons, client=None, argv=(), committed=True):
         """The step exits 1, says why on stderr and leaves every file as it was; the video cannot be released."""
         before = self.files()
-        code, out, err = self.step(*argv, client=client)
+        code, out, err = self.step(*argv, client=client, committed=committed)
         self.assertEqual((code, out), (1, ""))
         self.assertIn("refused, nothing written", err)
         for reason in reasons:
@@ -650,6 +669,81 @@ class AlteredResult(Case):
         self.assertEqual(code, 1)
         self.assertIn("already confirmed", err)
         self.assertEqual(self.files(), before)
+
+
+class CommittedResult(Case):
+    """D-356: review.md must be, byte for byte, the version committed in git at HEAD."""
+
+    NONE = "review.md: it has no version committed in git at HEAD"
+    DIFFERS = "review.md: it differs from the version committed in git at HEAD"
+
+    def setUp(self):
+        super().setUp()
+        self.usual_pair()
+        self.path = self.dir / "review.md"
+
+    def accept(self):
+        self.decide(GAPS, M_STORY, M_ADVICE)
+
+    def edit(self):
+        """An edit that the replay cannot see, because no decision affects the field."""
+        data = self.stored()
+        data["owner_gate"]["record"]["note"] = "edited by hand"
+        self.path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    def test_the_committed_result_is_decided_whatever_else_is_not_committed(self):
+        commit(self.dir)
+        self.accept()
+        (self.dir / "notes.txt").write_text("untracked", encoding="utf-8")
+        code, _, err = self.step(committed=False)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(self.stored()["verdict"], VERDICT)
+
+    def test_an_untracked_result_is_refused(self):
+        self.accept()
+        self.refused(self.NONE, committed=False)  # the repository has no commit at all
+        git(self.dir, "commit", "-q", "--allow-empty", "-m", "x")
+        self.refused(self.NONE, committed=False)
+        git(self.dir, "add", "review.md")
+        self.refused(self.NONE, committed=False)  # staged is not committed
+        self.confirm()
+
+    def test_a_modified_result_is_refused_although_it_can_be_reproduced(self):
+        commit(self.dir)
+        self.accept()
+        before = self.path.read_bytes()
+        self.edit()
+        self.refused(self.DIFFERS, committed=False)
+        git(self.dir, "add", "review.md")
+        self.refused(self.DIFFERS, committed=False)
+        self.path.write_bytes(before + b"\n")  # the same JSON, one byte longer
+        self.refused(self.DIFFERS, committed=False)
+        self.path.write_bytes(before)
+        self.assertEqual(self.step(committed=False)[0], 0)
+
+    def test_only_the_comparison_with_git_sees_such_an_edit(self):
+        self.accept()
+        self.edit()
+        self.confirm()  # committed with the edit, so git history shows it
+
+    def test_an_older_committed_version_does_not_count(self):
+        commit(self.dir)
+        before = self.path.read_bytes()
+        self.edit()
+        commit(self.dir)
+        self.path.write_bytes(before)
+        self.accept()
+        self.refused(self.DIFFERS, committed=False)
+
+    def test_no_repository_or_no_git_is_refused(self):
+        self.accept()
+        commit(self.dir)
+        with mock.patch.object(og.subprocess, "run", side_effect=FileNotFoundError("git")):
+            self.refused("review.md: git cannot be run", committed=False)
+        root = self.videos.parent
+        (root / ".git").rename(root / "not-git")
+        with mock.patch.dict("os.environ", {"GIT_CEILING_DIRECTORIES": str(root.parent)}):
+            self.refused(self.NONE, committed=False)
 
 
 class Replay(Case):
