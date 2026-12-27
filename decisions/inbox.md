@@ -902,3 +902,64 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** wording of story 3.19, and the format of `owner-release.json` once built. No video has a release record today
 - **Branch/worktree:** po-d343
 - **Status:** built-on-default
+
+## D-351 | story-3.17 | 2026-12-27 11:21
+- **Question:** R1 says the provisional result must still be stored after the final run. Where?
+- **Options:** A) `review-provisional.md` beside `review.md`, byte for byte, committed with it, its SHA-256 recorded in the final result. B) Inside the final `review.md`. C) Only in git history or the `--record-dir` folder.
+- **Default taken:** A (R9 speaks of two stored results; B doubles a large file, and C is not there after a run with `--no-commit`)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** one more public file in a video folder after each compared final run. No publishing script reads it
+- **Branch/worktree:** story-3.17
+- **Status:** built-on-default
+
+## D-352 | story-3.17 | 2026-12-27 11:21
+- **Question:** The owner has accepted some omissions of a pair but others are still open. Does the offline step store that progress?
+- **Options:** A) No: it refuses, lists what still blocks and writes nothing; the owner adds entries and runs it again on the same pair. B) Yes: it stores an unconfirmed result under the new decisions hash.
+- **Default taken:** A (R8 and R9; with B, the pair to compare against would change at every step)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `decide_pair` in scripts/owner_gate.py
+- **Branch/worktree:** story-3.17
+- **Status:** built-on-default
+
+## D-353 | story-3.17 | 2026-12-27 11:21
+- **Question:** R6 refuses a new entry that does not fully contain an omission of the pair. An omission's quote can also occur elsewhere, and the gate accepts the omission only when every place is decided. Are entries over those other places allowed?
+- **Options:** A) Yes, over any place where the quote of a reported or carried omission occurs. B) No, only over the reported time; an omission with a repeated quote then always needs a new pair.
+- **Default taken:** A (B would contradict R3, and `draft_omissions.py` already drafts entries for those places)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `_check_new_entries` in scripts/owner_gate.py. Slightly wider than the wording of R6
+- **Branch/worktree:** story-3.17
+- **Status:** built-on-default
+
+## D-354 | story-3.17 | 2026-12-27 11:21
+- **Question:** Does this change need a new gate rules version, as story 3.16 did?
+- **Options:** A) No: it stays `owner-gate-8`. B) Raise it to `owner-gate-9`.
+- **Default taken:** A (no verdict or release rule changes, and the rules hash covers the gate code, so the step already refuses a pair stored before this change)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** a result confirmed under story 3.16's code would stay releasable. No stored result is confirmed today
+- **Branch/worktree:** story-3.17
+- **Status:** built-on-default
+
+## D-355 | story-3.17 | 2026-12-27 11:21
+- **Question:** R13 lists the omissions of earlier candidates for information. How does the draft command find them?
+- **Options:** A) The user names the earlier `review.md` files with `--earlier`; without it nothing is listed. B) The command searches git history or the audit folders by itself.
+- **Default taken:** A (earlier candidates are stored in folders that no script knows, and a search could silently miss one)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `draft_omissions.py --model-omissions`; information on stderr only
+- **Branch/worktree:** story-3.17
+- **Status:** built-on-default
+
+## D-356 | story-3.17 | 2026-12-27 11:21
+- **Question:** How far does the offline step check that nobody edited the stored results before it confirms from them?
+- **Options:** A) The provisional result by its SHA-256, and both results by recomputing them from their own decisions. An edit of a `review.md` field that decisions do not affect, or a consistent edit of several fields, is not detected. B) Also require that the stored `review.md` equals the version committed in git.
+- **Default taken:** A (stored results are already trusted as committed, D3 in the gate code; B would stop the step after a run with `--no-commit`)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** what a confirmed result proves. Someone who can edit `review.md` could already mark it confirmed by hand; the owner-release record is still required
+- **Branch/worktree:** story-3.17
+- **Status:** built-on-default
+- **Resolution:** 2026-12-27, owner: "follow your recommendation" (relayed by the coordinator): B, on top of the checks in A. `--decide-pair` refuses, with nothing written, unless `review.md` is byte for byte the version committed in git at `HEAD`; after a run with `--no-commit` the result must be committed first. An edit that someone commits is still not always detected; git history shows it.

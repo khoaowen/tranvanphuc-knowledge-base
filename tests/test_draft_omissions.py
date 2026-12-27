@@ -251,5 +251,55 @@ class DraftsCarryTheSummaryHash(unittest.TestCase):
         self.assertEqual([e["summary_sha256"] for e in entries], [self.sha])
 
 
+class EarlierOmissions(unittest.TestCase):
+    """Story 3.17: --earlier lists the omissions of earlier candidates on stderr and drafts nothing from them."""
+
+    setUp = DraftsCarryTheSummaryHash.setUp
+
+    def draft(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = draft_omissions.main(["--model-omissions", str(self.dir), *argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def earlier(self, name, transcript_sha=None, **gate):
+        path = self.dir / name
+        path.write_text(json.dumps({"owner_gate": {
+            "binding": {"transcript_sha256": transcript_sha or og.sha256_bytes(TRANSCRIPT.encode("utf-8"))},
+            "model_coverage": {"omissions": [{"topic": f"topic of {name}", "quote": "q", "timestamp": "00:00:10"}]},
+            **gate}}), encoding="utf-8")
+        return str(path)
+
+    def test_several_earlier_reviews_are_listed_and_the_json_does_not_change(self):
+        plain = self.draft()
+        one, two = self.earlier("one.md"), self.earlier("two.md")
+        for argv in (["--earlier", one, two], ["--earlier", one, "--earlier", two]):
+            with self.subTest(argv):
+                code, out, err = self.draft(*argv)
+                self.assertEqual((code, out), (0, plain[1]))
+                for text in (one, two, "00:00:10 topic of one.md: 'q'", "00:00:10 topic of two.md: 'q'"):
+                    self.assertIn(text, err)
+
+    def test_a_review_that_cannot_be_used_is_named_and_the_entries_are_still_printed(self):
+        good, bad = self.earlier("good.md"), self.dir / "bad.md"
+        bad.write_text("not json", encoding="utf-8")
+        for path, reason in ((str(self.dir / "absent.md"), "No such file"), (str(bad), "no owner_gate result"),
+                             (self.earlier("other.md", "0" * 64), "another transcript"),
+                             (self.earlier("odd.md", model_coverage=[1]), "")):
+            with self.subTest(path):
+                code, out, err = self.draft("--earlier", path, good)
+                self.assertEqual((code, out), (1, self.draft()[1]))
+                self.assertIn(f"cannot list the omissions of {path}: ", err)
+                self.assertIn(reason, err)
+                self.assertIn("topic of good.md", err)
+
+    def test_a_wrong_command_line_prints_the_usage(self):
+        for argv in (["--earlier"], ["--later", "x"], ["x"], ["--earlier", "--final"]):
+            with self.subTest(argv):
+                code, out, err = self.draft(*argv)
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn("Usage", err)
+
+
 if __name__ == "__main__":
     unittest.main()

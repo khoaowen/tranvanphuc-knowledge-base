@@ -512,16 +512,23 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
         "omissions": audit["omissions"],
     }
     try:
+        previous_bytes = (video_dir / "review.md").read_bytes()
+    except OSError:
+        previous_bytes = b""
+    try:
         # Every run without --final is provisional and works from the stored review; the final run reuses nothing
         # and is compared with it. The gate hashes the raw transcript bytes (owner_gate.apply).
         gate = owner_gate.apply(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
                                 {"coverage_complete": audit["coverage_complete"], "omissions": audit["omissions"],
                                  "candidates_seen": len(candidates)},
-                                determine_verdict, checker, owner_gate.previous_gate(video_dir),
+                                determine_verdict, checker, owner_gate.gate_in(previous_bytes),
                                 gate_review_rules(client, chunk_chars, overlap_chars, max_retries),
                                 Path(__file__).resolve().parent.parent, by_claim, final, transcript_bytes, new_pair)
     except owner_gate.OwnerGateError as exc:
         raise ReviewError(f"owner gate blocked: {exc}") from exc
+    compared = bool(gate and gate.get("confirmation"))
+    if compared:
+        gate["provisional_sha256"] = sha256_hex(previous_bytes)
     if gate:
         result.update({"verdict": gate["verdict"], "claims": gate["claims"],
                        "coverage_complete": gate["coverage_complete"], "omissions": audit["omissions"],
@@ -529,17 +536,45 @@ def review_video(video_dir, client, chunk_chars=DEFAULT_CHUNK_CHARS, overlap_cha
     # Re-check before writing to avoid binding a review to a concurrent summary edit.
     if summary_hash((video_dir / "summary.md").read_bytes()) != digest:
         raise ReviewError("summary changed during review; result not recorded")
+    if compared:  # the final result replaces review.md: keep the provisional one it was compared with (story 3.17)
+        summarize.write_atomic(video_dir / owner_gate.PROVISIONAL_NAME, previous_bytes.decode("utf-8"))
     summarize.write_atomic(video_dir / "review.md", json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     progress_path.unlink(missing_ok=True)
     return result
 
 
+def decide_pair(video_dir, client, max_retries=5):
+    """Apply the owner's new accepted-omitted model-omission entries to the stored pair and store the final result when
+    the pair now confirms (owner_gate.decide_pair). No model is called: `client` only names the review rules of the pair.
+    Raises owner_gate.OwnerGateError or ReviewError, with nothing written, in every other case."""
+    video_dir = Path(video_dir)
+    result = owner_gate.decide_pair(video_dir, gate_review_rules(client, max_retries=max_retries),
+                                    contradiction_checker_for(client, max_retries), determine_verdict)
+    gate = result["owner_gate"]
+    content = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
+    try:
+        # Re-check before writing, so the result never binds to a file that changed meanwhile.
+        now = owner_gate.input_hashes(video_dir, (video_dir / "summary.md").read_bytes(),
+                                      (video_dir / "transcript.md").read_bytes())
+        if (any(gate["binding"][key] != value for key, value in now.items())
+                or sha256_hex((video_dir / "review.md").read_bytes()) != gate["decided_after_pair"]["final_review_sha256"]
+                or sha256_hex((video_dir / owner_gate.PROVISIONAL_NAME).read_bytes()) != gate["provisional_sha256"]):
+            raise ReviewError("a file of the pair changed while the step ran; run it again")
+        summarize.write_atomic(video_dir / "review.md", content)
+    except (OSError, UnicodeError) as exc:
+        raise ReviewError(f"cannot store the result: {exc}") from exc
+    return result
+
+
 def commit_review(video_dir, video_id, repo_root):
     rel = os.path.relpath(video_dir, repo_root)
-    added = subprocess.run(["git", "add", "--", f"{rel}/review.md"], cwd=repo_root, capture_output=True, text=True)
+    paths = [f"{rel}/review.md"]
+    if (owner_gate.previous_gate(video_dir) or {}).get("provisional_sha256"):
+        paths.append(f"{rel}/{owner_gate.PROVISIONAL_NAME}")  # the other half of the pair this result belongs to
+    added = subprocess.run(["git", "add", "--", *paths], cwd=repo_root, capture_output=True, text=True)
     if added.returncode:
         raise ReviewError(f"git add failed: {added.stderr.strip()}")
-    done = subprocess.run(["git", "commit", "-m", f"content: fidelity review for {video_id} (review-summaries)", "--", f"{rel}/review.md"], cwd=repo_root, capture_output=True, text=True)
+    done = subprocess.run(["git", "commit", "-m", f"content: fidelity review for {video_id} (review-summaries)", "--", *paths], cwd=repo_root, capture_output=True, text=True)
     if done.returncode:
         raise ReviewError(f"git commit failed: {(done.stderr or done.stdout).strip()}")
 
@@ -636,6 +671,9 @@ def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=T
                     log(f"{entry['video_id']}: review.md written but NOT recorded or committed ({exc}); "
                         f"record and commit it by hand; keep {entry['dir'] / 'review.md'} in place (later runs "
                         f"compare with it); batch stopped")
+                    if final:
+                        log(f"{entry['video_id']}: if this run wrote {owner_gate.PROVISIONAL_NAME}, commit and keep it "
+                            "together with review.md")
                     result["failed"].append(entry["video_id"])
                     break  # the record folder is not usable: no further paid review in this batch
             if commit:
@@ -650,6 +688,27 @@ def run_batch(videos_dir, client, repo_root, limit=None, max_retries=5, commit=T
             log(f"warning: skipping {entry['video_id']}: {exc}")
             result["failed"].append(entry["video_id"])
     return result
+
+
+def run_decide_pair(video_dir, client, repo_root, max_retries=5, commit=True):
+    """The --decide-pair command. Exit code 0 when the pair confirms, 1 with the reasons on stderr when it is refused."""
+    try:
+        result = decide_pair(video_dir, client, max_retries)
+    except (owner_gate.OwnerGateError, ReviewError) as exc:
+        reasons = [f"{e['ref']}: {e['error']}" for e in getattr(exc, "errors", [])] or [str(exc)]
+        print("\n- ".join([f"{video_dir}: refused, nothing written", *reasons]), file=sys.stderr)
+        return 1
+    gate = result["owner_gate"]
+    print(f"{video_dir}: the pair confirms; new entries: {len(gate['decided_after_pair']['added'])}; "
+          f"verdict: {gate['verdict']}")
+    if commit:
+        try:
+            commit_review(video_dir, result.get("video_id") or Path(video_dir).name, repo_root)
+        except ReviewError as exc:
+            print(f"review.md was written but NOT committed ({exc}); commit it by hand, with "
+                  f"{owner_gate.PROVISIONAL_NAME}", file=sys.stderr)
+            return 1
+    return 0
 
 
 def main(argv=None, client=None):
@@ -672,7 +731,17 @@ def main(argv=None, client=None):
                                              "is not recorded (needs --limit 1: the folder holds one video's "
                                              "record; each run needs a new folder, one that already holds a "
                                              "review.md is refused)")
+    parser.add_argument("--decide-pair", metavar="VIDEO_DIR",
+                        help="no model call: apply the new accepted-omitted model-omission entries of "
+                             "omissions-decided.json to the stored pair of this video, and store the final result only "
+                             "when the pair confirms; review.md must match the version committed in git; pass the same "
+                             "--model and --max-retries as the two runs")
     args = parser.parse_args(argv)
+    if args.decide_pair is not None:
+        for name, given in (("--final", args.final), ("--new-pair", args.new_pair), ("--limit", args.limit is not None),
+                            ("--record-dir", args.record_dir is not None)):
+            if given:
+                parser.error(f"--decide-pair cannot be combined with {name}")
     if args.record_dir and args.limit != 1:
         parser.error("--record-dir needs --limit 1")
     if args.new_pair and args.final:
@@ -685,6 +754,9 @@ def main(argv=None, client=None):
         else:
             client = review_batch.ClaudeClient(command or os.environ.get("REVIEW_SUMMARIES_CLAUDE", "claude"),
                                                args.model)
+    if args.decide_pair is not None:
+        return run_decide_pair(args.decide_pair, client, Path(__file__).resolve().parent.parent, args.max_retries,
+                               not args.no_commit)
     result = run_batch(args.videos_dir, client, Path(__file__).resolve().parent.parent,
                        args.limit, args.max_retries, not args.no_commit, final=args.final, new_pair=args.new_pair,
                        record_dir=args.record_dir)

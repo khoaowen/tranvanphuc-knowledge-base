@@ -1,8 +1,12 @@
+import contextlib
+import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -479,6 +483,121 @@ class QuoteTimestamps(unittest.TestCase):
         prompt = review_summaries.prompt_for_review([], "", "claim review", 1, 1)
         self.assertIn('"quote": string,\n"timestamp": string (optional), "support_scope"', prompt)  # claims
         self.assertGreaterEqual(prompt.count('"timestamp": string'), 3)  # claims, concerns, omitted_topics
+
+
+class DecidePairCommandTest(unittest.TestCase):
+    """Story 3.17: the --decide-pair command and what it commits. The step itself is tested in test_gate_decide_pair.py."""
+
+    OMITTED = {"topic": "mở đầu", "quote": "Mở đầu."}
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.dir = self.root / "videos" / "2026-12-27-v"
+        self.dir.mkdir(parents=True)
+        make(self.dir, transcript=TRANSCRIPT.replace("[00:00:02]", "[00:00:01]"))
+        (self.dir / "annotations.json").write_text(json.dumps(
+            {**{f"{n}_sha256": r.sha256_hex((self.dir / f"{n}.md").read_bytes()) for n in ("summary", "transcript")},
+             "entries": []}), encoding="utf-8")
+        self.git("init", "-q")
+        for name, value in (("user.name", "t"), ("user.email", "t@example.invalid")):
+            self.git("config", name, value)
+
+    def git(self, *argv):
+        done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *argv], cwd=self.root,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.split()
+
+    def review(self, *omissions, final=False):
+        def client(prompt):
+            if "<candidates>" in prompt:
+                return json.dumps({"coverage_complete": not omissions, "omissions": list(omissions)})
+            return resp([entry("c001", "Mở đầu. Có thể hỗ trợ sức khỏe."), entry("c002", "Không phải lúc nào cũng đúng.")])
+        return r.review_video(self.dir, client, sleep=lambda s: None, final=final)
+
+    def pair(self):
+        self.review()
+        self.assertEqual(self.review(self.OMITTED, final=True)["verdict"], "unresolved")
+        r.commit_review(self.dir, "v", self.root)
+
+    def accept(self):
+        segments = r.owner_gate.segment_inventory((self.dir / "transcript.md").read_text(encoding="utf-8"))
+        (self.dir / "omissions-decided.json").write_text(json.dumps({"decisions": [
+            {"id": "m1", "kind": "model-omission", "range": "00:00:01-00:00:02", "disposition": "accepted-omitted",
+             "source": "owner", "rationale": "greeting", "date": "2026-12-27",
+             "evidence": {"segments": {k: v["sha256"] for k, v in segments.items() if v["start"] == 1}}}]}),
+            encoding="utf-8")
+
+    def decide(self, **kw):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = r.run_decide_pair(self.dir, lambda prompt: self.fail("model called"), self.root, **kw)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_the_provisional_result_is_committed_with_the_final_one_and_the_step_commits_like_a_review(self):
+        paths =[f"videos/2026-12-27-v/{name}" for name in ("review-provisional.md", "review.md")]
+        self.review()
+        r.commit_review(self.dir, "v", self.root)
+        self.assertEqual(self.git("ls-files"), paths[1:])
+        self.review(self.OMITTED, final=True)
+        r.commit_review(self.dir, "v", self.root)
+        self.assertEqual(self.git("ls-files"), paths)
+        self.accept()
+        code, out, err = self.decide()
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("pass with 1 accepted omission", out)
+        self.assertEqual(self.git("show", "--name-only", "--format=", "HEAD"), paths[1:])
+        self.assertEqual(self.git("rev-list", "--count", "HEAD"), ["3"])
+
+    def test_no_commit_and_a_failed_commit(self):
+        self.pair()
+        self.accept()
+        with mock.patch.object(r, "commit_review", side_effect=r.ReviewError("no repository")) as commit:
+            stored = (self.dir / "review.md").read_bytes()
+            self.assertEqual(self.decide(commit=False)[0], 0)
+            commit.assert_not_called()
+            (self.dir / "review.md").write_bytes(stored)
+            code, _, err = self.decide()
+        self.assertEqual(code, 1)
+        self.assertIn("written but NOT committed (no repository)", err)  # not a refusal: the result is stored
+
+    def test_a_final_result_that_was_not_committed_is_refused(self):
+        self.review()
+        r.commit_review(self.dir, "v", self.root)
+        self.review(self.OMITTED, final=True)  # as with --no-commit: HEAD still holds the provisional result
+        self.accept()
+        before = (self.dir / "review.md").read_bytes()
+        code, out, err = self.decide()
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("refused, nothing written", err)
+        self.assertIn("review.md: it differs from the version committed in git at HEAD", err)
+        self.assertEqual((self.dir / "review.md").read_bytes(), before)
+        self.assertEqual(self.git("rev-list", "--count", "HEAD"), ["1"])
+
+    def test_the_command_line_commits_unless_told_not_to(self):
+        for option, commit in (([], True), (["--no-commit"], False)):
+            with self.subTest(option), mock.patch.object(r, "run_decide_pair", return_value=0) as step:
+                self.assertEqual(r.main(["--decide-pair", str(self.dir), *option], client=lambda prompt: ""), 0)
+                self.assertIs(step.call_args.args[4], commit)
+
+    def test_a_refusal_commits_nothing(self):
+        self.pair()
+        with mock.patch.object(r, "commit_review") as commit:
+            code, _, err = self.decide()
+        self.assertEqual(code, 1)
+        self.assertIn("refused, nothing written", err)
+        commit.assert_not_called()
+
+    def test_the_options_of_a_run_are_rejected(self):
+        for option in (["--final"], ["--new-pair"], ["--limit", "1"], ["--limit", "0"], ["--record-dir", "x"],
+                       ["--record-dir", "x", "--limit", "1"]):
+            with self.subTest(option), contextlib.redirect_stderr(io.StringIO()) as err:
+                with self.assertRaises(SystemExit) as ctx:
+                    r.main(["--decide-pair", str(self.dir), *option], client=lambda prompt: self.fail("model called"))
+                self.assertEqual(ctx.exception.code, 2)
+                self.assertIn("--decide-pair cannot be combined with", err.getvalue())
 
 
 if __name__ == "__main__":
