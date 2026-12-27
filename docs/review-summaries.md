@@ -155,7 +155,21 @@ All of these must hold; any doubt leaves the finding unreviewed:
 
 One unreviewed finding fails the claim, even when its other findings are reviewed. In `review.md`, a reviewed finding has `named_captions` and an unreviewed one has `unreviewed` with the reason. No review can cover a quote over 60 seconds, or one that does not match whole words: fix the claim, or run a fresh pair, which may quote less.
 
-**Known limit:** the tool cannot compare meanings, so a different contradiction quoted around the same caption also counts as reviewed. That is why the release record must list the text of every overridden finding: read each one before you release. A finding from the whole-transcript check has only a quote and a time, with no explanation of what the model objected to, so read those captions in the transcript against the claim.
+**The model's stated reason**
+
+The whole-transcript check must give a `reason` with each quote: one line, in the model's own words, saying what in the quote contradicts the claim. The gate keeps it unchanged beside `quote` and `timestamp`, on reviewed and unreviewed findings, wherever `review.md` shows the finding. For a claim you still have to decide, `findings` in `owner_decisions_needed` also gives it. A finding of the ordinary review has its `finding` text instead, and no `reason`.
+
+- When a contradiction has a verbatim quote whose reason is missing, has no words or holds a line break, or when the reply is truncated or malformed (also when it repeats a field), the check asks the model once more, and never a third time for that entry in the run. This is one more paid call with the whole transcript.
+  - The second reply is used alone. The two replies are never merged.
+  - The second reply must repeat every contradiction of the first, with the same quote at the same place. It may add others. If it repeats fewer, or answers "no contradiction" when the first reply did not clearly say the same, the run stops: the first reply may have found something real.
+  - A first reply that is cut off still counts as far as it goes: a quote that is cut off must be completed, and a quote whose time is missing must occur only once in the transcript. When an item was begun but shows no word yet, the second reply only has to give one more item, so the tool cannot tell whether it is the same one.
+  - A first reply with anything else in it, such as another field, words around the JSON object, other quotation marks, unescaped quotation marks inside a reason, or a list as the reason, cannot be compared. The run then stops even when the second reply is usable. A first reply of plain words only, such as a refusal, is allowed when it repeats no three words in a row from the transcript; the second reply must then report a contradiction.
+  - Text inside a reason is not searched, so a second contradiction that the first reply mentions only there is not noticed.
+  - A quote that is not verbatim, or a contradiction with an empty evidence list, stops the run at once, without a second question.
+- When the second reply is not usable either, the run stops with an error naming the ledger entry. The entry is not narrowed to the other quotes. The run stores no result: a `--final` run then pays for every model call again, while a provisional run keeps its finished chunk reviews.
+- The reason decides nothing: it is not used to match a finding to your review, and two runs that word it differently can still confirm.
+
+**Known limit:** the tool cannot compare meanings, so a different contradiction quoted around the same caption also counts as reviewed. That is why the release record must list the text of every overridden finding: read each one before you release, and look for a `reason` or `finding` that is not the objection you reviewed. The reason is the model's own statement and may be wrong or vague, so still read those captions in the transcript against the claim.
 
 **Old reviews:** a review with only `evidence` and neither `term` nor `captions` is still accepted, but it covers nothing. The claim's note says which fields are missing; the owner must add them with a new approval (the tool cannot tell a new approval from the old one). A new review may keep `evidence`; it is checked but not used for matching. Changing the ledger changes its hash, so then run a fresh pair.
 
@@ -163,15 +177,16 @@ One unreviewed finding fails the claim, even when its other findings are reviewe
 
 - Two runs are compared by claim, ledger entry and named caption, not by quote. A reviewed contradiction that only one run reported does not block; it is listed in `informational_differences` as `reviewed_contradictions`, under `only_in_provisional` or `only_in_final`.
 - `overrides` in `unresolved` means an override names no caption. It always blocks.
-- `overridden_findings` lists every distinct finding the reviews overrode in either run: `claim_id`, `ledger_ref`, `quote`, `timestamp`, `finding` (when the ordinary review gave one), `named_captions` and `reported_in` (`provisional`, `final` or both). The release record is checked against this list, not against `review-provisional.md`.
+- `overridden_findings` lists every distinct finding the reviews overrode in either run: `claim_id`, `ledger_ref`, `quote`, `timestamp`, `finding` (when the ordinary review gave one), `reason` (when the whole-transcript check reported it), `named_captions` and `reported_in` (`provisional`, `final` or both). A quote and time given with two different reasons, by two runs or within one, has one row per reason; read those rows closely, because the second reason may be a new objection. The release record is checked against this list, not against `review-provisional.md`.
 
 **Releasing:** `owner-release.json` must have its own `overridden_findings` list with every one of those findings, none missing, extra or repeated:
 
 ```json
 "overridden_findings": [
+  {"claim_id": "c002", "ledger_ref": "a1", "quote": "<as stored>", "timestamp": "00:01:20", "reason": "<as stored>"},
   {"claim_id": "c002", "ledger_ref": "a1", "quote": "<as stored>", "timestamp": "00:01:20", "finding": "<as stored>"}]
 ```
 
-Leave `finding` out only where the stored finding has none. Other fields may be copied along; they are not compared. The list may be absent only when the pair overrode nothing.
+Copy `reason` and `finding` exactly as stored, and leave either one out only where the stored finding has none. Other fields may be copied along; they are not compared. The list may be absent only when the pair overrode nothing.
 
 Model-based fidelity judgments are not a substitute for human medical or editorial review. The software verifies record structure, evidence quote presence and hash freshness, not semantic entailment; Claude may miss issues. Usage-limit messages stop the batch and report the reset hint while preserving already committed reviews.

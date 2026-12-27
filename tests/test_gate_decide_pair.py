@@ -27,7 +27,10 @@ STORY = {"topic": "chuyện bên lề", "quote": "chuyện bên lề kể thêm 
 ADVICE = {"topic": "lời khuyên", "quote": "lời khuyên khác"}  # 00:02:00
 REPEATED = {"topic": "câu lặp", "quote": "câu lặp lại"}  # 00:03:00 and 00:04:00
 CLEAN = {"contradicts": False, "evidence": []}
-CONTRADICTED = {"contradicts": True, "evidence": [{"quote": "bốn năm sáu", "timestamp": "00:00:20"}]}
+CONTRADICTED = {"contradicts": True, "evidence": [
+    {"quote": "bốn năm sáu", "timestamp": "00:00:20", "reason": "nói sáu, không phải hai"}]}
+REWORDED = {"contradicts": True, "evidence": [
+    {"quote": "bốn năm sáu", "timestamp": "00:00:20", "reason": "số được đọc khác với tóm tắt"}]}
 VERDICT = "pass with 1 owner-asserted claims and 1 accepted omission"  # every accepted range lies inside g1's
 
 
@@ -807,6 +810,23 @@ class Release(Case):
         self.assertFalse(queue_state.publishable(self.dir))
         self.release(overridden_findings=[finding])
         self.assertTrue(queue_state.publishable(self.dir))
+
+    def test_the_reasons_both_runs_gave_for_a_reviewed_contradiction_survive_the_step(self):
+        """Story 3.19: the step replays the stored findings, so the release still needs each run's own reason."""
+        self.review_contradiction()
+        self.decide(GAPS)
+        self.pair([STORY], [ADVICE], (CONTRADICTED, REWORDED))
+        self.decide(GAPS, M_STORY, M_ADVICE)
+        findings = self.confirm()["owner_gate"]["confirmation"]["overridden_findings"]
+        self.assertEqual([(f["reason"], f["reported_in"]) for f in findings],
+                         [(CONTRADICTED["evidence"][0]["reason"], ["provisional"]),
+                          (REWORDED["evidence"][0]["reason"], ["final"])])
+        for name, listed, publishable in (("both", findings, True), ("one missing", findings[:1], False),
+                                          ("other missing", findings[1:], False),
+                                          ("no reason", [{**findings[0], "reason": None}, findings[1]], False)):
+            with self.subTest(name):
+                self.release(overridden_findings=listed)
+                self.assertEqual(queue_state.publishable(self.dir), publishable)
 
 
 class DraftFromThePair(Case):

@@ -19,7 +19,7 @@ risk: high
 
 ## Description
 
-A finding from the whole-transcript contradiction check holds only a quote and a time, so it does not say what the model objected to. After story 3.16, a different contradiction quoted around a named caption also counts as reviewed (D-343). After this story each such finding states the model's reason in one line, so the owner can tell the two apart. This story changes `scripts/` and a paid prompt. It is held until the owner records its own dated scope exception, and merging needs owner review. It should be built before the next paid gate pair. Human steps: the owner records that exception, reads each reason before a release, and reviews the merge.
+A finding from the whole-transcript contradiction check holds only a quote and a time, so it does not say what the model objected to. After story 3.16, a different contradiction quoted around a named caption also counts as reviewed (D-343). After this story each such finding states the model's reason in one line, so the owner can tell the two apart. This story changes `scripts/` and a paid prompt under the 2026-12-27 scope exception, and merging needs owner review. It should be built before the next paid gate pair. Human steps: the owner reads each reason before a release, and reviews the merge.
 
 ## Requirements
 
@@ -36,6 +36,8 @@ Under E3-R1. Source: D-343, option B.
 - **R9 — Cached outcome.** Given a cached contradiction outcome with evidence that states no reason, when the gate reads it, then it is not reused.
 - **R10 — Rules version.** Given a result stored under the previous rules version, when the gate or release reads it, then it is not reused and not released.
 - **R11 — Changed tests listed.** Given any existing assertion the build changes, when the plan is written, then it lists that assertion with the reason.
+- **R12 — One more question.** Given a contradiction check reply that is truncated or malformed, or whose verbatim quote has no usable reason, when it is read, then the model is asked exactly once more; a second unusable reply blocks the entry as R3 does, and the two replies are never merged. (D-358)
+- **R13 — No contradiction lost.** Given a second reply that does not repeat every contradiction of the first, or a first reply that cannot be compared, when it is read, then the entry is blocked. (D-358, D-361)
 
 ## Invariants & Boundaries
 
@@ -65,6 +67,8 @@ Expected; the build confirms the list in its plan.
 | R8 | Unreviewed quote with a reason copied from the reviewed one | Claim fails | Negative test |
 | D-343 case | Two different contradictions quoted around one named caption | Both count as reviewed; report shows two different reasons | Automated test |
 | R9, R10 | Cached outcome without a reason; result under the old version | Not reused; not released | Negative test |
+| R12 | Unusable first reply, then a usable or an unusable one | Second reply used; or entry blocked; never more than two questions | Automated and negative tests |
+| R13 | Second reply with fewer, other or no contradictions | Entry blocked | Negative test |
 
 Verify: run `python3 -m unittest discover -s tests`; all pass offline, and the R2, R3 and R5 cases fail when the change is reverted.
 
@@ -76,11 +80,11 @@ Verify: run `python3 -m unittest discover -s tests`; all pass offline, and the R
 
 ## Notes
 
-- Unknown: The owner has not recorded a dated scope exception for this story in the initiative file.
-- Scope exception: the 2026-12-26 exception covers stories 3.16-3.18 only. This story changes `scripts/`, so do not start the build until the owner adds its own dated exception to the initiative file.
+- Scope exception: recorded in the initiative file, "Scope exception extension — 2026-12-27 (story 3.19)".
 - Order: build before the next paid gate pair. R10 makes any pair stored before this story unusable, so a pair paid for earlier would be lost.
 - Owner review: this changes the publish gate and a paid prompt, so the owner reviews it before merge.
 - Assumption: a missing reason blocks the entry (R3), as an unverifiable quote does today (D-350).
+- Decision (2026-12-27, owner): replied "Ok" to the coordinator's recommendation on D-358: ask the model once more before blocking. Added here as R12 and R13; R3 then applies to the second reply.
 - Assumption: the reason is shown to the owner and listed in the release record, and is never compared by code (R5-R8, D-350).
 - Known limit: the reason is the model's own words and may be wrong or vague; the owner still reads the captions in the transcript.
 - High-risk check beyond the criteria: in a scratch copy, drop the reason from the release check and confirm the R5 test fails.
