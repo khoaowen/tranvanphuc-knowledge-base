@@ -196,7 +196,6 @@ after = [16]
 hitl = true
 risk = "high"
 refine = true
-unknown = "The owner has not recorded a dated scope exception for this story in the initiative file."
 
 [[entry]]
 id = 17

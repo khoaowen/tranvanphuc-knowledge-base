@@ -19,7 +19,7 @@ risk: high
 
 ## Description
 
-A finding from the whole-transcript contradiction check holds only a quote and a time, so it does not say what the model objected to. After story 3.16, a different contradiction quoted around a named caption also counts as reviewed (D-343). After this story each such finding states the model's reason in one line, so the owner can tell the two apart. This story changes `scripts/` and a paid prompt. It is held until the owner records its own dated scope exception, and merging needs owner review. It should be built before the next paid gate pair. Human steps: the owner records that exception, reads each reason before a release, and reviews the merge.
+A finding from the whole-transcript contradiction check holds only a quote and a time, so it does not say what the model objected to. After story 3.16, a different contradiction quoted around a named caption also counts as reviewed (D-343). After this story each such finding states the model's reason in one line, so the owner can tell the two apart. This story changes `scripts/` and a paid prompt under the 2026-12-27 scope exception, and merging needs owner review. It should be built before the next paid gate pair. Human steps: the owner reads each reason before a release, and reviews the merge.
 
 ## Requirements
 
@@ -76,8 +76,7 @@ Verify: run `python3 -m unittest discover -s tests`; all pass offline, and the R
 
 ## Notes
 
-- Unknown: The owner has not recorded a dated scope exception for this story in the initiative file.
-- Scope exception: the 2026-12-26 exception covers stories 3.16-3.18 only. This story changes `scripts/`, so do not start the build until the owner adds its own dated exception to the initiative file.
+- Scope exception: recorded in the initiative file, "Scope exception extension — 2026-12-27 (story 3.19)".
 - Order: build before the next paid gate pair. R10 makes any pair stored before this story unusable, so a pair paid for earlier would be lost.
 - Owner review: this changes the publish gate and a paid prompt, so the owner reviews it before merge.
 - Assumption: a missing reason blocks the entry (R3), as an unverifiable quote does today (D-350).

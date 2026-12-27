@@ -882,6 +882,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** the owner's check before a release; B would change `ModelContradictionChecker` in scripts/owner_gate.py and make stored results stale
 - **Branch/worktree:** story-3.16
 - **Status:** built-on-default
+- **Resolution:** 2026-12-27, owner replied "Ok follow your recommendation" to the coordinator's recommendation (read by the coordinator as a grant of the scope exception): B, as story 3.19, built before the next paid pair.
 
 ## D-344 | story-3.16 | 2026-12-26 21:20
 - **Question:** `counts_under_criterion_2` does not check the rules version, so a confirmed result from older gate rules would still count under the 2.9 amendment. Should it?
