@@ -984,6 +984,7 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** the cost of the next paid pair, not its safety: every such case fails closed
 - **Branch/worktree:** story-d343
 - **Status:** built-on-default
+- **Resolution:** 2026-12-27, owner replied "Ok" to the coordinator's recommendation (relayed by the coordinator): B, with exactly one more question, and in story 3.19 itself. It also covers a truncated or malformed reply. A second unusable reply blocks as before, replies are never merged, and a second reply that loses a contradiction of the first blocks. Built inside `ModelContradictionChecker` in scripts/owner_gate.py; scripts/review_summaries.py is unchanged.
 
 ## D-359 | story-3.19 | 2026-12-27 18:26
 - **Question:** The model can answer "no contradiction" and still cite quotes. What happens when such a quote has no usable reason?
@@ -1002,5 +1003,25 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Severity:** LOW
 - **Reversible:** yes
 - **Blast radius:** the contradiction prompt in scripts/owner_gate.py. Changing it later makes stored results stale, so choose before the next paid pair
+- **Branch/worktree:** story-d343
+- **Status:** built-on-default
+
+## D-361 | story-3.19 | 2026-12-27 20:51
+- **Question:** D-358 says the second reply may not lose a contradiction of the first. What counts as lost, when the first reply is malformed or the second quotes other words?
+- **Options:** A) Strict: the first reply is compared only when its whole text is the requested format, complete or cut off; the second must then cite each of its quotes at the same place, and "no contradiction" is accepted only when the first is empty or clearly says the same. Any other first reply that could cite something blocks. B) Compare only the number of findings. C) Search any text for quotes and times.
+- **Default taken:** A (fails closed; B lets one contradiction replace another, and two review rounds showed that C always misses some way of writing one). Two limits: an item that was begun but shows no word, or a reply of plain words only, just requires one more evidence item; and reasons are neither compared nor searched, so another objection on the same quote, or one mentioned only inside a reason, is not detected (D-343)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** `_repeats_findings` in scripts/owner_gate.py. A second reply that quotes a little more or less blocks the run, and so does an oddly formatted first reply, after two paid questions. A reply that repeats a field now also counts as malformed
+- **Branch/worktree:** story-d343
+- **Status:** built-on-default
+
+## D-362 | story-3.19 | 2026-12-27 20:51
+- **Question:** What does the second question of D-358 say?
+- **Options:** A) The first prompt, why the reply was rejected, and the rejected reply, with the request to repeat every contradiction with the same quote and time; the first prompt alone when that would pass the size limit. B) Always the first prompt alone.
+- **Default taken:** A (D-361 needs the same quotes, and the ordinary review also says why it rejects a reply)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** a paid prompt in scripts/owner_gate.py. The model sees its own first answer, so the second is not an independent check
 - **Branch/worktree:** story-d343
 - **Status:** built-on-default

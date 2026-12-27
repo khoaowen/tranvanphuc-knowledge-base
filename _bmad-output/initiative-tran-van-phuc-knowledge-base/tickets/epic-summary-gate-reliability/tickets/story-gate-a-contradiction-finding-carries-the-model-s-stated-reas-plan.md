@@ -26,7 +26,7 @@ deferred: []
 
 ## Intent
 
-**Traces:** E3-R1; story R1-R11
+**Traces:** E3-R1; story R1-R13
 
 **Problem:** A finding of the whole-transcript contradiction check holds only a quote and a time. Since story 3.16 a different contradiction quoted around a named caption also counts as reviewed, and the owner cannot see from the finding that the objection is new (D-343).
 
@@ -64,6 +64,10 @@ deferred: []
 | R9 | Cached outcome | Cached outcome under the current rules whose evidence lacks a usable reason | Not reused: the checker is called again and `cached-outcome-rejected` is reported | None |
 | R9 | Good cache | Cached outcome with a reason | Reused with no call; the finding has the same reason | None |
 | R10 | Rules version | Result stored under `owner-gate-8` | Not returned by `current_review`, nothing reused, not released | Blocks |
+| R12 | One more question | First reply truncated, malformed, or with a verbatim quote that has no usable reason; second reply usable | The second reply is used alone; two questions | None |
+| R12 | Second unusable | Neither reply usable | Entry blocked with the error a single such reply gave before; two questions | `OwnerGateError` |
+| R12 | Not asked again | Usable reply; quote not verbatim; contradiction with an empty evidence list | As before; one question | As before |
+| R13 | Contradiction lost | The second reply repeats fewer or other contradictions, or finds none where the first may have found one; or the first cannot be read in full | Entry blocked | `OwnerGateError` |
 | 3.17 | Decided pair | Stored pair with a reviewed contradiction, omissions accepted offline | Confirms; `overridden_findings` keeps the reasons of both runs | None |
 
 </intent-contract>
@@ -134,6 +138,15 @@ After the review patches, two rules were removed again, in memory: without the r
 
 ## Plan Change Log
 
+### 2026-12-27 — D-358 resolved: one more question (R12, R13)
+- Trigger: the owner replied "Ok" to the coordinator's recommendation on D-358, after the story was built.
+- Change: `ModelContradictionChecker.check` asks once more when the reply is truncated or malformed, or a verbatim quote has no usable reason. The second reply is used alone and must repeat every contradiction of the first (`_repeats_findings`). R3 now applies to the second reply.
+- The retry is in `scripts/owner_gate.py`, not in `scripts/review_summaries.py`, so the boundary on that file holds. Waiting after a rate limit still happens there, inside each question.
+- `RULES_VERSION` stays `owner-gate-9`: no result is stored under it, and the rules hash covers the gate code.
+- The first reply is compared only when its whole text is the requested format, complete or cut off (`_read_first`); any other text that could cite something blocks after the second question.
+- A reply that repeats a field, or gives its answer or its evidence list again after the object, now counts as malformed. Before, `json.loads` kept only the last one.
+- No existing assertion changed (R11). D-361 and D-362 record the defaults taken.
+
 ## Review Triage Log
 
 ### 2026-12-27 — Review pass
@@ -170,6 +183,16 @@ After the review patches, two rules were removed again, in memory: without the r
   - `[low]` `[reject]` No real model reply was tested — the story forbids it; listed under residual risks.
   - `[false]` `[reject]` The change is slightly wider than the letter of R3, R6 and R9 — each case fails closed or lists more, is tested, and is in the matrix.
 
+### 2026-12-27 — Review of the second question (R12, R13)
+- Four passes by an independent reviewer in a fresh context (the second and fourth passes were new reviewers); each ran canned reply pairs against the real gate. No model call.
+- Pass 1: `[high]` `[patch]` three ways in which a cut-off or malformed first reply lost a contradiction, and `[medium]` `[patch]` two more (an ambiguous range, a loose "no contradiction").
+- Pass 2: `[high]` `[patch]` variants of the same findings still passed, because the reader searched any text for quotes and times. It was replaced by an allow-list: the whole first reply must be the requested format.
+- Pass 3: `[high]` `[patch]` text after an unreadable reason, and `[medium]` `[patch]` words around the object, were not read. Words around the object now block, and so does a list or an object as the reason.
+- Pass 4: `[medium]` `[patch]` text after a properly closed reason was accepted. The last lenient pattern was deleted; a reason with unescaped quotation marks now blocks. `[low]` `[patch]` wording about an empty evidence list. The pairs of every pass that lost a contradiction are now tests, or are covered by the every-cut test.
+- `[low]` `[reject]` A reply that is not text raises another exception: the client always returns text, and nothing passes.
+- `[low]` `[reject]` Needless blocks, such as a second reply that quotes a little more: safe direction (D-361).
+- Not reviewed again: the deletion in pass 4, which can only block more.
+
 ## Design Notes
 
 - **Usable reason:** a string that holds at least one word (`squash(norm(reason))` is not empty) and no line break of any kind (`str.splitlines` rules). Outer spaces are allowed and kept. One helper serves the fresh and the cached check.
@@ -194,29 +217,30 @@ After the review patches, two rules were removed again, in memory: without the r
 
 Status: built
 
-**Summary.** The whole-transcript contradiction check now asks the model for a one-line reason with each quote. The gate keeps that reason unchanged on the finding, in the report and in `confirmation.overridden_findings`, and `owner-release.json` must repeat it exactly. A contradiction with any quote that lacks a usable reason blocks its entry. The reason never decides whether a finding is reviewed or whether a pair confirms. The rules version is `owner-gate-9`. Merging needs owner review.
+**Summary.** The whole-transcript contradiction check now asks the model for a one-line reason with each quote. The gate keeps that reason unchanged on the finding, in the report and in `confirmation.overridden_findings`, and `owner-release.json` must repeat it exactly. When a quote lacks a usable reason, or the reply is truncated or malformed, the model is asked once more (D-358). A second unusable reply, or one that loses a contradiction of the first, blocks the entry. The reason never decides whether a finding is reviewed or whether a pair confirms. The rules version is `owner-gate-9`. Merging needs owner review.
 
 **Files changed**
-- `scripts/owner_gate.py`: prompt, reason check on fresh and cached outcomes, finding identity, pair list, owner decision list, rules version.
+- `scripts/owner_gate.py`: prompt, the second question and its comparison with the first reply, reason check on fresh and cached outcomes, finding identity, pair list, owner decision list, rules version.
 - `scripts/queue_state.py`: docstring only; the release check uses the finding identity above.
-- `tests/test_gate_contradiction_reason.py`: new suite, 20 tests.
+- `tests/test_gate_contradiction_reason.py`: new suite, 34 tests (14 of them for R12 and R13).
 - `tests/test_gate_decide_pair.py`: one new test (a stored pair keeps both reasons) and a fixture.
 - `tests/test_owner_gate.py`, `tests/test_gate_contradiction_review.py`, `tests/test_gate_reachable.py`, `tests/test_gate_quote_drift.py`, `tests/test_gate_pending_pair.py`: only the changes in the R11 table.
 - `docs/review-summaries.md`: the reason, the cost of a blocked run, and the release record.
-- `decisions/inbox.md`: D-357 to D-360.
+- `decisions/inbox.md`: D-357 to D-362; D-358 resolved.
 
 **Review.** Thorough, four lenses, 27 findings. Patched: 5 entries (1 medium, 4 low), covering 8 findings. Deferred: none. Rejected: 19 findings, each with its reason in the triage log.
 
 **Follow-up review recommended:** false. One medium entry was patched, a test fixture, and no high one.
 
 **Verification**
-- Full suite in seven parts: 163 + 329 + 80 + 13 + 39 + 165 + 204 = 993 tests, all pass. The parts cover every `tests/test_*.py`.
+- Full suite in five parts, after the second question was added: 80 + 356 + 202 + 165 + 204 = 1007 tests, all pass. The parts cover every `tests/test_*.py`.
 - Each of the seven rules fails at least one test when it is removed; the unchanged control passes.
 - `lint_decisions.py --base origin/main` reports no error, only warnings about resolved entries that are still in the inbox.
 - `videos/`, `.github/`, `scripts/scan_secrets.py`, `scripts/fidelity.py`, `scripts/review_summaries.py` and `scripts/draft_omissions.py` are unchanged.
 - No real gate run and no model call.
 
 **Residual risks**
-- No real reply to the new prompt has been seen. If the model leaves out one reason, the run stops and stores nothing; a `--final` run is then paid for again (D-358).
+- No real reply to the new prompt has been seen. If the second reply is not usable either, or quotes other words than the first, the run stops and stores nothing; a `--final` run is then paid for again (D-358, D-361).
+- The second question shows the model its first reply, so it is not an independent check (D-362). A contradiction that was cut off before its first word, or that is mentioned only inside a reason, can be missed (D-361).
 - The reason is the model's own statement and may be vague or wrong. The owner still reads the captions.
 - Every result stored under `owner-gate-8` is stale, so the next pair must be a new one.

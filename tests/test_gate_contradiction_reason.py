@@ -2,6 +2,7 @@
 no model calls: runs go through og.evaluate / og.finalize with stubbed or canned replies, and every release through
 queue_state.release_publishable. The stored pair of story 3.17 is covered in test_gate_decide_pair.py."""
 import copy
+import itertools
 import json
 import sys
 import unittest
@@ -14,7 +15,8 @@ sys.path.insert(0, str(ROOT / "tests"))
 import owner_gate as og  # noqa: E402
 import queue_state  # noqa: E402
 import test_gate_contradiction_review as tcr  # noqa: E402
-from test_gate_contradiction_review import CAP_X, ON_X, OTHER, QUALIFIED, T, WIDE_X, released, review, spoken  # noqa: E402
+from test_gate_contradiction_review import (CAP_X, ON_BOTH, ON_X, ON_Y, OTHER, QUALIFIED, T, WIDE_X, X, Y, released,  # noqa: E402
+                                            review, spoken)
 from test_owner_gate import NFD, sha  # noqa: E402
 
 SPELLING = "phụ đề ghi GSGS, không phải GSSG"  # the objection the owner reviewed
@@ -182,6 +184,266 @@ class NoReason(Case):
         again = Replies()  # so the stored outcome can always be reused
         self.run_gate(checker=again, previous=gate)
         self.assertEqual(again.calls, [])
+
+
+def said(*items, contradicts=True):
+    return json.dumps({"contradicts": contradicts, "evidence": list(items)}, ensure_ascii=False)
+
+
+NOTHING = said(contradicts=False)
+LATE = (X, "00:05:00")  # the words of the reviewed caption, at a place the owner did not review
+
+
+class AskedAgain(Case):
+    """R12 and R13 (D-358): an unusable reply is asked for once more, and the second reply never loses a contradiction."""
+
+    def ask(self, *replies, limit=100_000):
+        """A model checker that answers entry a1 with `replies` in turn, and entry a2 with no contradiction. A question
+        too many fails the test. Returns the checker and the prompts sent for a1."""
+        prompts, left = [], list(replies)
+
+        def ask(prompt):
+            if "Claim: Câu khác" in prompt:
+                return NOTHING
+            prompts.append(prompt)
+            self.assertTrue(left, "the model was asked more often than the test allows")
+            return left.pop(0)
+        return og.ModelContradictionChecker(ask, limit, "m"), prompts
+
+    def assert_blocked(self, text, *replies):
+        """The run stops on entry a1 after exactly as many questions as there are replies."""
+        checker, prompts = self.ask(*replies)
+        error, = self.errors(checker)
+        self.assertEqual((error["ref"], len(prompts)), ("a1", len(replies)))
+        self.assertIn(text, error["error"])
+
+    def assert_evidence(self, expected, *replies):
+        """The run evaluates, and the findings are exactly `expected`, from the last reply."""
+        checker, prompts = self.ask(*replies)
+        gate = self.run_gate(checker=checker)
+        self.assertEqual(len(prompts), len(replies))
+        rows = [e for r in gate["overrides"] + gate["contradictions"] for e in r["evidence"]]
+        self.assertEqual([(e["quote"], e["timestamp"], e["reason"]) for e in rows], expected)
+        return gate
+
+    def test_r12_a_usable_reply_is_never_asked_for_again(self):
+        self.assert_evidence([(*ON_X, SPELLING)], said(cite(ON_X)))
+        self.assert_evidence([], NOTHING)
+        self.assert_evidence([], said(cite(ON_X, ABSENT), contradicts=False))  # that evidence decides nothing
+
+    def test_r12_the_second_reply_is_used_when_the_first_lacks_a_reason(self):
+        for name, reason in UNUSABLE.items():
+            with self.subTest(name):
+                replies = said(cite(ON_X, reason)), said(cite(ON_X, NEW))
+                if name in ("list", "object"):  # it could hold another contradiction
+                    self.assert_blocked("does not repeat every contradiction", *replies)
+                else:
+                    self.assert_reviewed(self.assert_evidence([(*ON_X, NEW)], *replies), CAP_X)
+
+    def test_r12_the_second_reply_is_used_when_the_first_is_truncated_or_malformed(self):
+        whole = said(cite(ON_X))
+        for name, first in {
+                "empty": "", "blank": " \n", "cut in the reason": whole[:-20], "cut before the quote": whole[:whole.index(' "men')],
+                "cut after the answer": '{"contradicts": true, "evid', "no JSON": "Không thể kết luận.",
+                "a raw line break": whole.replace(SPELLING, "một\nhai"), "answer as text": whole.replace("true", '"true"'),
+                "no answer": whole.replace('"contradicts": true, ', ""), "no evidence list": '{"contradicts": true}',
+                "evidence is one object": json.dumps({"contradicts": True, "evidence": cite(ON_X)}),
+                "one brace too many": whole + "}", "in a code fence": f"```json\n{whole[:-1]}\n```",
+                "in a cut code fence": f"```JSON\n{whole[:-20]}", "cut after the reason": whole[:-3]}.items():
+            with self.subTest(name):
+                self.assert_evidence([(*ON_X, NEW)], first, said(cite(ON_X, NEW)))
+        whole = said(cite(ON_Y))  # words that occur once, so they are known without their time
+        for name, cut in (("after the quote", ', "time'), ("in the quote", "tái tạo")):
+            with self.subTest(name):
+                self.assert_evidence([(*ON_Y, NEW)], whole[:whole.index(cut)], said(cite(ON_Y, NEW)))
+
+    def test_r12_the_second_reply_may_find_nothing_only_when_the_first_clearly_found_nothing(self):
+        for first in ("", " \n", NOTHING[:-1], '{"contradicts": false, "evidence": [{"quote": "men kh'):
+            with self.subTest(first):
+                self.assert_evidence([], first, NOTHING)
+
+    def test_r12_the_replies_are_never_merged(self):
+        gate = self.assert_evidence([(*ON_X, NEW), (*OTHER, NEW)], said(cite(ON_X), cite(OTHER, ABSENT)),
+                                    said(cite(ON_X, NEW), cite(OTHER, NEW)))
+        self.assertNotIn(SPELLING, json.dumps([gate["contradictions"], gate["record"]], ensure_ascii=False))
+        # Each reply has the reason the other lacks.
+        self.assert_blocked("1 of 2 cited items lack a usable reason", said(cite(ON_X), cite(OTHER, ABSENT)),
+                            said(cite(ON_X, ABSENT), cite(OTHER)))
+
+    def test_r12_a_contradiction_only_the_second_reply_reports_is_kept(self):
+        gate = self.assert_evidence([(*ON_X, SPELLING), (*OTHER, NEW)], said(cite(ON_X, ABSENT)),
+                                    said(cite(ON_X), cite(OTHER, NEW)))
+        self.assertEqual(self.status(gate), "fail")
+
+    def test_r12_a_second_unusable_reply_blocks_with_the_error_of_a_first_one(self):
+        bad, cut = said(cite(ON_X, ABSENT)), said(cite(ON_X))[:-5]
+        self.assert_blocked("1 of 1 cited items lack a usable reason", bad, bad)
+        self.assert_blocked("1 of 1 cited items lack a usable reason", cut, bad)
+        self.assert_blocked("truncated or malformed reply", bad, cut)
+        self.assert_blocked("truncated or malformed reply", cut, cut)
+        self.assert_blocked("cannot qualify", bad, said(cite(ON_X)).replace("true", '"true"'))
+        self.assert_blocked("without verbatim transcript evidence", bad, '{"contradicts": true}')
+        self.assert_blocked("1 of 2 cited items are not verbatim", bad, said(cite(ON_X), cite(("câu bịa", "00:01:20"))))
+
+    def test_r12_a_quote_that_is_not_verbatim_blocks_without_a_second_question(self):
+        invented = cite(("câu bịa", "00:01:20"), ABSENT)
+        self.assert_blocked("without verbatim transcript evidence", said(invented))
+        self.assert_blocked("without verbatim transcript evidence", said())
+        self.assert_blocked("1 of 2 cited items are not verbatim", said(cite(ON_X, ABSENT), invented))
+
+    def test_r13_a_second_reply_that_loses_a_contradiction_blocks(self):
+        lost = "does not repeat every contradiction"
+        two = said(cite(ON_X), cite(OTHER, ABSENT))
+        for name, second in {"none left": NOTHING, "one left": said(cite(ON_X)), "the other left": said(cite(OTHER)),
+                             "one twice": said(cite(ON_X), cite(ON_X, NEW)), "one replaced": said(cite(ON_X), cite(ON_Y)),
+                             "another range": said(cite(ON_X), cite(WIDE_X))}.items():
+            with self.subTest(name):
+                self.assert_blocked(lost, two, second)
+        twice = said(cite(ON_X, ABSENT), cite(ON_X, NEW))  # two objections, one quote
+        for second in (said(cite(ON_X)), said(cite(ON_X), cite(OTHER))):
+            self.assert_blocked(lost, twice, second)
+        self.assert_blocked(lost, said(cite(ON_X, ABSENT)), said(cite(LATE)))  # the same words elsewhere
+
+    def test_r13_a_contradiction_readable_in_a_truncated_or_malformed_first_reply_is_not_lost(self):
+        lost, one, two = "does not repeat every contradiction", said(cite(ON_X)), said(cite(ON_X), cite(OTHER))
+        cut_quote = two[:two.index("dẫn sau")]
+        for name, (first, second) in {
+                "contradiction to none": (one[:-20], NOTHING), "only the answer": ('{"contradicts": true, "evid', NOTHING),
+                "no JSON": ("Bản ghi nói ngược lại ở 00:01:20.", NOTHING), "answer as text": (one.replace("true", '"yes"'), NOTHING),
+                "single quotation marks": ("{'contradicts': True, 'evidence': []}", NOTHING),
+                "no and yes": (f"{NOTHING} {one}", NOTHING),
+                "second item cut": (two[:-5], one), "second quote cut": (cut_quote, one),
+                "second quote not begun": (two[:two.rindex(' "lời')], one),
+                "second quote cut, another given": (cut_quote, said(cite(ON_X), cite(ON_Y))),
+                "same words elsewhere": (one[:-5], said(cite((X, "00:05:00")))),
+                "a quote that is not verbatim": (said(cite(("câu bịa", "00:01:20")))[:-5], one)}.items():
+            with self.subTest(name):
+                self.assert_blocked(lost, first, second)
+        self.assert_evidence([(*ON_X, SPELLING), (*OTHER, SPELLING)], two[:-5], two)
+
+    def test_r13_no_cut_hides_a_contradiction_that_was_begun(self):
+        """Every cut, in every order of the fields: the claim must not pass on a reply that lost or moved a finding."""
+        def cut(item, keys):
+            return json.dumps({k: item[k] for k in keys}, ensure_ascii=False)
+        for keys in itertools.permutations(("quote", "timestamp", "reason")):
+            first, other, late = (cut(cite(found), keys) for found in (ON_X, OTHER, LATE))
+            for before in ("", "Kết quả:\n", "```JSON\n", "\ufeff"):
+                head = before + '{"contradicts": true, "evidence": ['
+                for name, text, begun in (("lost", f"{head}{first}, {other}]}}", len(head + first) + 1),
+                                          ("moved", f"{head}{late}]}}", len(head) + late.index(": ") + 4)):  # first letter
+                    for end in range(begun, len(text)):
+                        checker, _ = self.ask(text[:end], said(cite(ON_X)))
+                        with self.subTest(name, keys=keys, text=text[:end]), self.assertRaises(og.OwnerGateError):
+                            checker.check("GSSG", T, {"id": "a1"})
+
+    def test_r12_a_cut_reply_is_completed_from_its_first_words_on(self):
+        """Every cut of a reply in the requested form whose words occur once: the same finding is accepted again."""
+        for text, second in ((said(cite(ON_X), cite(ON_Y)),) * 2, (said(cite(ON_Y)),) * 2):
+            for end in range(len(text)):
+                checker, prompts = self.ask(text[:end], second)
+                with self.subTest(text=text[:end]):
+                    whole_time = '"timestamp": "00:01:20"' in text[:end]
+                    if text[:end].endswith(': "r') or "men" in text and end > text.index("men") and not whole_time:
+                        continue  # one letter, or words that occur twice without their whole time
+                    self.assertTrue(checker.check("GSSG", T, {"id": "a1"})["contradicts"])
+                    self.assertEqual(len(prompts), 2)
+
+    def test_r13_a_malformed_first_reply_hides_nothing(self):
+        lost, second = "does not repeat every contradiction", said(cite(ON_X))
+        late, both = said(cite(LATE)), said(cite(ON_X), cite(OTHER))
+        wide = said(cite((X, "00:01:00-00:05:00"), ABSENT))  # two places, and the second reply names one
+        for name, first in {
+                "time not text": late.replace('"00:05:00"', "00:05:00"), "time in a list": late.replace('"00:05:00"', '["00:05:00"]')[:-1],
+                "single quotation marks": both.replace('"', "'"), "bare field names": both.replace('"quote"', "quote"),
+                "another case": both.replace('"quote"', '"Quote"')[:-1], "no quotation marks": both.replace('"', ""),
+                "prose with a time": 'Có mâu thuẫn ở 00:02:00: "lời dẫn sau".', "prose with a quote": "Có mâu thuẫn: “lời dẫn sau”.",
+                "two objects": f"{said(cite(ON_X))} {said(cite(OTHER))}", "evidence twice": said(cite(ON_X, ABSENT)).replace(
+                    '"evidence"', f'"evidence": [{json.dumps(cite(OTHER))}], "evidence"'),
+                "an ambiguous range": wide, "an ambiguous range, cut": wide[:-1],
+                "single quotation marks, one item": second.replace('"', "'")}.items():
+            with self.subTest(name):
+                self.assert_blocked(lost, first, second)
+        item = json.dumps(cite(OTHER), ensure_ascii=False)
+        no_reason, cut = said(cite(ON_X, ABSENT)), said(cite(ON_X))[:-2]
+        for name, first in {  # a second contradiction outside the evidence list, or written in another way
+                "item after the object": f"{no_reason}, {item[:-1]}", "words after the object": f"{no_reason} Ở “lời dẫn sau” cũng vậy.",
+                "words before the object": f"Ở 00:02:00 cũng vậy. {no_reason}", "another field": f'{no_reason[:-1]}, "more": [{item}]}}',
+                "another field in the item": f'{no_reason[:-3]}, "more": "lời dẫn sau"}}]}}',
+                "reason is a list with a time": said(cite(ON_X, ["ở 00:02:00 cũng vậy"])),
+                "reason of two lines with a time": said(cite(ON_X, "sai\n00:02:00 cũng vậy")),
+                "a field repeated in the item": said(cite(ON_X, ABSENT)).replace('{"quote"', f'{item[:-1]}, "quote"'),
+                "item begun after plain words": f'Kết quả:\n{cut}, {{"', "item begun in a fence": f'```JSON\n{cut}, {{"',
+                "evidence first": f'{{"evidence": [{json.dumps(cite(ON_X))}, {{"', "a marked time": "Mâu thuẫn ở 00:01:20 và câu “lời dẫn sau”.",
+                "a time as 2m00s": "Mâu thuẫn ở 2m00s.", "other marks": "Mâu thuẫn: ‘lời dẫn sau’.",
+                "unescaped marks, then an item": f'{cut[:-2]} "a" b"}}, {item}'}.items():
+            with self.subTest(name):
+                self.assert_blocked(lost, first, second)
+        begun = cut[:cut.index(SPELLING)]  # up to the first letter of the reason
+        for tail in ('ghi "GSGS", sai"}]} Câu “lời dẫn sau” cũng vậy.', 'ghi "GSGS", sai"}, "lời dẫn sau"]}',
+                     'ghi "GSGS", sai"}], "more": ["lời dẫn sau"]}', 'sai", "text": "lời dẫn sau"', 'sai", "text": "lời dẫn sau',
+                     "sai}, {'quote': 'lời dẫn sau', 'timestamp': '00:02:00'}]}", 'sai”}, {“quote”: “lời dẫn sau”}]}',
+                     "sai}]} Ở 00:02:00 cũng vậy.", 'a" b" ở 00:02:00"}]}', 'sai”, “quote”: “lời dẫn sau',
+                     'ghi "GSGS", sai"}]}', 'sai", "lời dẫn sau"}]}', 'sai", quote: "lời dẫn sau', 'sai", `quote`: `lời dẫn sau`',
+                     'sai", "quote"： "lời dẫn sau', 'sai"\nlời dẫn sau cũng vậy', 'ghi "a" b", "quote" : "lời dẫn sau',
+                     "sai', 'quote': 'lời dẫn sau", "sai’, ‘quote’ : ‘lời dẫn sau", "sai», «quote»: «lời dẫn sau"):
+            with self.subTest(tail=tail):
+                self.assert_blocked(lost, begun + tail, second)
+                self.assert_blocked(lost, begun.replace("true", "false") + tail, NOTHING)
+        for name, first in {
+                "plain words after the object": f"{no_reason}\nCâu lời dẫn sau cũng vậy.", "plain words before it": f"Có hai mâu thuẫn:\n{no_reason}",
+                "plain words with a caption": "Câu lời dẫn sau mâu thuẫn.", "rare marks": "Mâu thuẫn: 《lời dẫn》.",
+                "field after a whole quote": f'{cut[:cut.index(", ")]}, "evidence": [{{"quote": "{Y}", "text": "lời',
+                "text after the list": f'{cut[:-1]}}}] "lời dẫn sau"', "item is text": f'{cut}, "lời dẫn sau"',
+                "fields of a listed item": f'{cut[:-1]}, "more": "lời dẫn sau"}}, {{"',
+                "one object with another field": json.dumps({"contradicts": True, "evidence": {**cite(ON_X), "more": OTHER[0]}}),
+                "reason is an object": said(cite(ON_X, {"quote": OTHER[0]}))}.items():
+            with self.subTest(name):
+                self.assert_blocked(lost, first, said(cite(ON_X), cite(ON_Y)))
+        begun_quote = '{"contradicts": true, "evidence": [{"quote": "'
+        for name, first, reply in (
+                ("item begun after the object", f"{no_reason}]}}, {{", second), ("only a caption", "lời dẫn sau", second),
+                ("no answer given", f'{{"contradicts": null, "evidence": [{item}]}}', NOTHING),
+                ("a whole quote made wider", f'{begun_quote}rồi gsgs", "time', said(cite(ON_Y))),
+                ("a quote without words", f'{begun_quote}?!", ', second)):
+            with self.subTest(name):
+                self.assert_blocked(lost, first, reply)
+        # Words that occur once, whole or cut off, must be the words of an item, from its start.
+        for name, text in (("whole quote", f'"{Y}", "time'), ("cut quote", '"gsgs được')):
+            for other_item in (cite(ON_BOTH), cite(OTHER)):
+                with self.subTest(name, other=other_item["quote"]):
+                    self.assert_blocked(lost, f'{{"contradicts": true, "evidence": [{{"quote": {text}', said(other_item))
+        wider = said(cite(ON_BOTH))  # a whole quote is not completed by a wider one
+        for name, first in (("cut in the reason", cut[:-3]), ("cut in the range", cut[:cut.index('", "reason')] + "-")):
+            with self.subTest(name):
+                self.assert_blocked(lost, first, wider)
+        self.assert_blocked(lost, cut[:cut.index('", "reason')] + "-", second)  # the range may hold the words twice
+        self.assert_blocked(lost, no_reason, said(cite(ON_X), contradicts=False))
+        other = f'"evidence": [{item}]}}'
+        for name, first in {
+                "a second answer": f'{NOTHING} {{"contradicts": "yes", {other}', "a second answer, cut": f'{NOTHING} {{"contradicts": tr',
+                "answered twice": f'{{"contradicts": true, "contradicts": false, {other}',
+                "a mixed answer": f'{{"contradicts": "false for the dose, true for the enzyme", {other}',
+                "another field": f'{{"not_contradicts": false, {other}', "answer cut": '{"contradicts": fal',
+                "another answer field": f'{NOTHING} {{"answer": "yes", {other}', "corrected in words, cut": f"Có mâu thuẫn. {NOTHING[:-1]}",
+                "evidence twice": f'{{"contradicts": false, "evidence": [], {other}',
+                "corrected in words": f"{NOTHING[:-2]}]}}, \"contradicts\": 1}} Có mâu thuẫn.", "evidence without an answer": f"{{{other[:-1]}}}}}",
+                "a true answer in an item": f'{{"contradicts": false, "evidence": [{{"contradicts": true, {item[1:]}]}}',
+                "a verdict as well":'{"contradicts": false, "verdict": "contradiction", "evid'}.items():
+            with self.subTest(name):
+                self.assert_blocked(lost, first, NOTHING)
+
+    def test_r12_the_second_question_holds_the_first_and_the_rejected_reply_within_the_limit(self):
+        bad = said(cite(ON_X, ABSENT))
+        checker, prompts = self.ask(bad, said(cite(ON_X)))
+        self.run_gate(checker=checker)
+        self.assertTrue(prompts[1].startswith(prompts[0]))
+        self.assertTrue(prompts[1].endswith(bad))
+        self.assertIn("no usable reason", prompts[1][len(prompts[0]):])
+        # Where only the first question fits, it is sent again unchanged: the transcript is never cut.
+        for limit, same in ((len(prompts[1]), False), (len(prompts[1]) - 1, True)):
+            checker, sent = self.ask(bad, said(cite(ON_X)), limit=limit)
+            self.run_gate(checker=checker)
+            self.assertEqual(sent, [prompts[0], prompts[0] if same else prompts[1]])
 
 
 class Pair(Case):

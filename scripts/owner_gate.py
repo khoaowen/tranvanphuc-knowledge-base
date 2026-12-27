@@ -634,7 +634,7 @@ class ContradictionChecker:
     contradicts (bool), evidence ([{quote, timestamp, reason}]), scope == "whole-transcript",
     transcript_sha256 (of the full transcript searched). `reason` is one line saying what in the quote contradicts the
     claim; a contradiction with an item that lacks one is blocked (story 3.19). Implementations must be given the whole
-    transcript."""
+    transcript, and any second question to a model happens inside check: the gate calls it once per entry."""
 
     def check(self, claim_text, transcript_text, entry):  # pragma: no cover - interface
         raise NotImplementedError
@@ -653,7 +653,11 @@ def prompt_limit(model):
 class ModelContradictionChecker(ContradictionChecker):
     """Production adapter: ask(prompt) -> raw model text. The prompt carries the entire transcript.
     The check refuses (fails closed) when the prompt exceeds `max_prompt_chars`, the configured limit for the
-    model: a prompt the model cannot take whole would be a limited check, which cannot qualify (D4)."""
+    model: a prompt the model cannot take whole would be a limited check, which cannot qualify (D4).
+    When the reply is truncated or malformed, or a verbatim quote lacks a usable reason, the model is asked exactly once
+    more (D-358). The second reply is used alone, never merged with the first, and only when it repeats every
+    contradiction of the first; a first reply that cannot be read in full blocks (_repeats_findings). check_asserted then
+    validates the second like any other reply."""
 
     def __init__(self, ask, max_prompt_chars=DEFAULT_PROMPT_LIMIT, model=None):
         self.ask, self.max_prompt_chars, self.model = ask, max_prompt_chars, model
@@ -674,14 +678,21 @@ class ModelContradictionChecker(ContradictionChecker):
             raise OwnerGateError([{"ref": ref, "error": (
                 f"contradiction prompt is {len(prompt)} characters, over the {self.max_prompt_chars} limit configured "
                 f"for model {self.model!r}; the whole transcript cannot be checked, so the claim cannot qualify")}])
-        raw = self.ask(prompt)
-        try:
-            data = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
-        except (ValueError, TypeError) as exc:
+        tn, raw = norm(transcript_text), self.ask(prompt)
+        data = _read_reply(raw)
+        why = _why_ask_again(data, tn)
+        if why:
+            again = (f"{prompt}\n\nYour previous answer was rejected: {why}. Answer again in full. Repeat every "
+                     f"contradiction it reported, with the same quote and timestamp. Previous answer:\n{raw}")
+            second = _read_reply(self.ask(again if len(again) <= self.max_prompt_chars else prompt))
+            if _well_formed(second) and not _repeats_findings(raw, second, transcript_text):
+                raise OwnerGateError([{"ref": ref, "error": (
+                    f"the first contradiction reply was unusable ({why}) and the second does not repeat every "
+                    "contradiction the first reported or may have reported; the entry is blocked")}])
+            data = second
+        if data is None:
             raise OwnerGateError([{"ref": ref, "error": "contradiction check returned no complete JSON object "
-                                   "(truncated or malformed reply)"}]) from exc
-        if not isinstance(data, dict):
-            raise OwnerGateError([{"ref": ref, "error": "contradiction check did not return a JSON object"}])
+                                   "(truncated or malformed reply)"}])
         data["scope"] = "whole-transcript"
         data["transcript_sha256"] = sha256_bytes(transcript_text.encode("utf-8"))
         return data
@@ -691,6 +702,187 @@ def _usable_reason(reason):
     """True for the model's stated reason as the gate accepts it: one line of text that holds at least one word. A line
     break anywhere, a trailing one included, makes it unusable; outer spaces do not."""
     return isinstance(reason, str) and bool(squash(norm(reason))) and reason.splitlines() == [reason]
+
+
+def _unique_keys(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("repeated field")  # json would keep only the last one
+    return dict(pairs)
+
+
+def _read_reply(raw):
+    """The JSON object in a contradiction reply, or None when it holds no complete one, repeats a field, or gives its
+    answer or its evidence again after the object."""
+    try:
+        keys = re.findall(r'"(contradicts|evidence)"\s*:', raw)
+        if len(keys) != len(set(keys)):
+            return None
+        return json.loads(raw[raw.index("{"):raw.rindex("}") + 1], object_pairs_hook=_unique_keys)
+    except (ValueError, TypeError, RecursionError):
+        return None
+
+
+def _well_formed(data):
+    """True when a reply says whether it found a contradiction and, if it did, lists its evidence."""
+    return (isinstance(data, dict) and isinstance(data.get("contradicts"), bool)
+            and (not data["contradicts"] or isinstance(data.get("evidence"), list)))
+
+
+def _why_ask_again(data, tn):
+    """Why a contradiction reply is asked for once more, or None. A contradiction with an empty evidence list,
+    or with a quote that is not verbatim, is not: check_asserted blocks it at once."""
+    if not _well_formed(data):
+        return "it was not one complete JSON object in the requested format"
+    if not data["contradicts"] or any(
+            not isinstance(e, dict) or evidence_key(e.get("quote"), e.get("timestamp"), tn) is None
+            for e in data["evidence"]):
+        return None
+    if all(_usable_reason(e.get("reason")) for e in data["evidence"]):
+        return None
+    return "an evidence item has no usable reason (one line of text saying what contradicts the claim)"
+
+
+# An unusable first reply is compared with the second only when its WHOLE text is the requested format, complete or cut
+# off at the end, in a code fence or not; nothing is guessed from other text (D-361). The one exception is a reply of
+# plain words only (letters, spaces and PLAIN_WORDS punctuation), such as a refusal.
+STRING_BODY = r'(?:[^"\\]|\\[^u]|\\u[0-9a-fA-F]{4})*'
+STRING_CUT = r"(?:\\(?:u[0-9a-fA-F]{0,3})?)?\Z"
+CUT_QUOTE = re.compile(rf'\{{\s*"quote"\s*:\s*"({STRING_BODY})(?:{STRING_CUT}|"(.*)\Z)', re.DOTALL)
+CUT_TIMESTAMP = re.compile(r'\s*,\s*"timestamp"\s*:\s*"([^"\\]*)"(.*)\Z', re.DOTALL)
+CUT_REASON = re.compile(rf'\s*,\s*"reason"\s*:\s*"(?P<text>{STRING_BODY})(?:{STRING_CUT}|"\s*\Z)')
+LEAVES_REASON = re.compile(r"""[{}\[\]]|["'”’»]\s*:""")  # a bracket, or the name of another field
+REPLY_LIST = re.compile(r'\{\s*"contradicts"\s*:\s*(true|false)\s*,\s*"evidence"\s*:\s*\[\s*')
+REPLY_COMMA = re.compile(r"\s*,\s*")
+PLAIN_WORDS = re.compile(r"(?:[^\W\d_]|[\s.,;:!?…-])*")
+
+
+def _is_cut(text, expected):
+    """True when `text`, white space aside, is `expected` cut off at any point, or whole."""
+    return expected.startswith(re.sub(r"\s", "", text))
+
+
+def _known_item(item):
+    """`item` when it holds only the requested fields. A list, an object, or an unusable text with a digit in it given
+    as the reason may cite another place."""
+    if not isinstance(item, dict) or not set(item) <= {"quote", "timestamp", "reason"}:
+        raise ValueError("unknown evidence item")
+    reason = item.get("reason")
+    if isinstance(reason, (list, dict)) or (
+            isinstance(reason, str) and not _usable_reason(reason) and re.search(r"\d", reason)):
+        raise ValueError("unreadable reason")
+    return item
+
+
+def _read_begun(text):
+    """What the last, cut-off evidence item shows: the item, when its quote and timestamp are whole, else (its words so
+    far, whether the quote is whole)."""
+    if _is_cut(text, '{"quote":"'):
+        return "", False
+    quote = CUT_QUOTE.match(text)
+    if not quote:
+        raise ValueError("unknown evidence item")
+    said, rest = json.loads(f'"{quote.group(1)}"', strict=False), quote.group(2)
+    if rest is None:
+        return squash(norm(said)), False
+    timestamp = CUT_TIMESTAMP.match(rest)
+    if not timestamp:
+        if not squash(norm(said)) or not _is_cut(rest.rstrip("0123456789:-– "), ',"timestamp":"'):
+            raise ValueError("unknown evidence item")
+        return squash(norm(said)), True
+    rest = timestamp.group(2)
+    reason = CUT_REASON.fullmatch(rest)
+    if not _is_cut(rest, ',"reason":"') and (not reason or LEAVES_REASON.search(reason["text"])):
+        raise ValueError("unknown evidence item")
+    return {"quote": said, "timestamp": timestamp.group(1)}
+
+
+def _read_first(raw):
+    """(whether the reply may report a contradiction, its evidence items, what an item that was begun shows or None).
+    Raises ValueError when any part of the text is neither the requested format nor a reply of plain words only."""
+    decoder = json.JSONDecoder(object_pairs_hook=_unique_keys, strict=False)  # a raw line break stays readable
+    text = re.sub(r"```(?:json\b)?", " ", raw, flags=re.IGNORECASE).strip("\ufeff \t\r\n")
+    if PLAIN_WORDS.fullmatch(text):
+        return True, [], ("", False)
+    if not text.startswith("{"):
+        raise ValueError("unknown text")
+    try:
+        data, end = decoder.raw_decode(text)
+    except ValueError:
+        data = None
+    if data is not None:
+        evidence = data.get("evidence", [])
+        answer = data.get("contradicts", True)  # evidence without an answer counts as a contradiction
+        evidence = [evidence] if isinstance(evidence, dict) else evidence
+        if (not set(data) <= {"contradicts", "evidence"} or not isinstance(evidence, list)
+                or text[end:].strip("]} \t\r\n") or not (isinstance(answer, bool) or answer == "true")):
+            raise ValueError("unknown text")
+        return bool(answer), [_known_item(item) for item in evidence], None
+    if _is_cut(text, '{"contradicts":true,"evidence":[') or _is_cut(text, '{"contradicts":fals'):
+        return True, [], ("", False)
+    if _is_cut(text, '{"contradicts":false,"evidence":['):
+        return False, [], None
+    head = REPLY_LIST.match(text)
+    if not head:
+        raise ValueError("unknown text")
+    items, begun, at = [], None, head.end()
+    while text[at:].strip() != "]":
+        try:
+            item, at = decoder.raw_decode(text, at)
+        except ValueError:
+            begun = _read_begun(text[at:])
+            if isinstance(begun, dict):
+                items, begun = [*items, begun], None
+            break
+        items.append(_known_item(item))
+        comma = REPLY_COMMA.match(text, at)
+        if comma:
+            at = comma.end()
+        elif not text[at:].strip():
+            break
+        elif text[at:].strip() != "]":
+            raise ValueError("unknown text")
+    return head.group(1) == "true", items, begun
+
+
+def _repeats_findings(raw, second, transcript):
+    """True when the well-formed reply `second` holds every contradiction of the unusable reply `raw`: the same words at
+    the same places, each matched to an evidence item of its own. False when `raw` cannot be read in full, and when
+    `second` finds none although `raw` does not clearly answer the same. An item that was begun but shows no word yet,
+    and a reply of plain words without three words in a row from the transcript, only ask for one more item. Reasons are
+    not compared, and text inside a reason is not searched for other contradictions."""
+    if not raw.strip():
+        return True
+    try:
+        found, items, begun = _read_first(raw)
+    except (ValueError, RecursionError):
+        return False
+    if not found:
+        return True
+    if not second["contradicts"]:
+        return False
+    tn, index = norm(transcript), CaptionIndex(transcript, segment_inventory(transcript))
+
+    def place(item):
+        """An item's words and every place they occur in its cited range; None when they are not verbatim there."""
+        key = evidence_key(item.get("quote"), item.get("timestamp"), tn) if isinstance(item, dict) else None
+        places = index.occurrences(item["quote"], item["timestamp"]) if key else []
+        return (key, places) if places else None
+
+    left = [where for where in map(place, second["evidence"]) if where]
+    for item in items:
+        where = place(item)
+        if where not in left:
+            return False
+        left.remove(where)
+    if begun is None:
+        return True
+    (words, whole), spoken = begun, " ".join(index.tokens)
+    if not words:
+        plain = [] if "{" in raw else squash(norm(raw)).split()  # plain words may still repeat a caption
+        return bool(left) and not any(" ".join(plain[n:n + 3]) in spoken for n in range(len(plain) - 2))
+    if whole:  # its time is not known, so the words must occur only once
+        return len(index.occurrences(words, None)) == 1 and any(key[0] == words for key, _ in left)
+    return spoken.count(words) == 1 and any(key[0].startswith(words) for key, _ in left)
 
 
 def _valid_outcome(outcome, tn, transcript_sha):
