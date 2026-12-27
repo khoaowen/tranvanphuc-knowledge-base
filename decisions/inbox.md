@@ -892,3 +892,13 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** how a 2.9 result is counted. No stored result is confirmed today
 - **Branch/worktree:** story-3.16
 - **Status:** built-on-default
+
+## D-350 | po-d343 | 2026-12-27 12:00
+- **Question:** D-343 asks for the model's reason on a contradiction finding but not what the gate does with it. What should story 3.19 require when the reason is missing, and does code compare it?
+- **Options:** A) A missing reason blocks the entry; the reason is shown and listed in the release record, never compared. B) A missing reason is only noted. C) The reason also takes part in matching a finding to the owner's review.
+- **Default taken:** A (fails closed, as an unverifiable quote does; model wording varies between runs, so C would stop pairs confirming)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** wording of story 3.19, and the format of `owner-release.json` once built. No video has a release record today
+- **Branch/worktree:** po-d343
+- **Status:** built-on-default

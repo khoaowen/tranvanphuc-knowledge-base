@@ -186,6 +186,19 @@ risk = "high"
 refine = true
 
 [[entry]]
+id = 19
+type = "story"
+title = "Gate: a contradiction finding carries the model's stated reason"
+description = "The whole-transcript contradiction check states a one-line reason with each finding, so the owner can tell a different contradiction around a named caption from the reviewed one. Changes scripts/ and a paid prompt; build before the next paid gate pair. Source: D-343 option B, story 3.16 known limit."
+verify = "On synthetic fixtures, each contradiction-check finding carries its reason into the report and the release check; a finding with no reason blocks; a reworded reason alone does not stop a pair confirming."
+covers = ["E3-R1"]
+after = [16]
+hitl = true
+risk = "high"
+refine = true
+unknown = "The owner has not recorded a dated scope exception for this story in the initiative file."
+
+[[entry]]
 id = 17
 type = "story"
 title = "Gate: the owner decides the omissions a pair found, without a new run"
