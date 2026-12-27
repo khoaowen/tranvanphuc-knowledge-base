@@ -1149,8 +1149,8 @@ class MutationGaps(Base):
                                  skipped)
 
     def test_the_rules_version_is_pinned(self):
-        self.assertEqual(og.RULES_VERSION, "owner-gate-7")
-        self.assertEqual(self.run_gate(Confirmation.ALL)["rules_version"], "owner-gate-7")
+        self.assertEqual(og.RULES_VERSION, "owner-gate-8")
+        self.assertEqual(self.run_gate(Confirmation.ALL)["rules_version"], "owner-gate-8")
 
     def test_conflicts_to_add_and_changed_evidence_ranges_are_undecided(self):
         delta = self.run_gate(Confirmation.COVERED, final=False)

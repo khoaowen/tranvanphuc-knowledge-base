@@ -93,4 +93,53 @@ A `reviewed` entry never decides a model-coverage omission; an omission the audi
 - A `to-add` is now decided by coverage. If the edit was not the addition it asked for, replace it with a new `to-add` carrying the new `summary_sha256`; otherwise a wide quote can clear it. Until you delete or replace it, `draft_omissions.py --reviewed` names it and drafts nothing over its range; if the addition was made and you want to review those captions, delete it and rerun the command.
 - Then run a fresh provisional run and a fresh `--final` run.
 
+## Owner reviews of a contradiction
+
+An owner-asserted claim (an entry in `annotations.json`) fails when a run reports that the transcript contradicts it. When the captions themselves are wrong, for example they read "GSGS" where the speaker says GSSG, the owner records a `contradiction_review` in that entry. The review is tied to the disputed captions, so it holds whichever words around them a later run quotes.
+
+Only the owner writes or approves a review. No tool fills in the term, the captions or the approval, and none may.
+
+```json
+"contradiction_review": {
+  "term": "GSGS",
+  "captions": [{"timestamp": "00:01:20", "text": "<the caption's full words>"}],
+  "approval": {"approved_by": "owner", "approved_at": "2026-12-26T10:00:00Z",
+               "summary_sha256": "<sha256 of summary.md>", "transcript_sha256": "<sha256 of transcript.md>"}}
+```
+
+- `term`: the disputed words as the captions write them.
+- `captions`: every caption you reviewed that holds the term. `timestamp` is the caption's own start (`HH:MM:SS`, not a range) and `text` is the whole caption; case and punctuation do not matter. The term must occur in it as whole words, in order and next to each other.
+- `approval`: dated, timestamped and bound to both hashes, like the approval of the entry itself.
+
+A review with a missing field, a caption that is not in the transcript at that time, or a caption that does not hold the term stops the run with an error naming the entry.
+
+**When a finding counts as reviewed**
+
+All of these must hold; any doubt leaves the finding unreviewed:
+
+- it is on the claim this ledger entry is bound to;
+- its quote is verbatim at its cited time and holds at least one named caption in full. The same words at another time do not count, and when the quote occurs more than once in the cited range, every occurrence must hold a named caption;
+- its quote spans at most 60 seconds, from the start of the first caption it touches to the start of the last.
+
+One unreviewed finding fails the claim, even when its other findings are reviewed. In `review.md`, a reviewed finding has `named_captions` and an unreviewed one has `unreviewed` with the reason. No review can cover a quote over 60 seconds, or one that does not match whole words: fix the claim, or run a fresh pair, which may quote less.
+
+**Known limit:** the tool cannot compare meanings, so a different contradiction quoted around the same caption also counts as reviewed. That is why the release record must list the text of every overridden finding: read each one before you release. A finding from the whole-transcript check has only a quote and a time, with no explanation of what the model objected to, so read those captions in the transcript against the claim.
+
+**Old reviews:** a review with only `evidence` and neither `term` nor `captions` is still accepted, but it covers nothing. The claim's note says which fields are missing; the owner must add them with a new approval (the tool cannot tell a new approval from the old one). A new review may keep `evidence`; it is checked but not used for matching. Changing the ledger changes its hash, so then run a fresh pair.
+
+**Reading the pair result** (`owner_gate.confirmation` in `review.md`)
+
+- Two runs are compared by claim, ledger entry and named caption, not by quote. A reviewed contradiction that only one run reported does not block; it is listed in `informational_differences` as `reviewed_contradictions`, under `only_in_provisional` or `only_in_final`.
+- `overrides` in `unresolved` means an override names no caption. It always blocks.
+- `overridden_findings` lists every distinct finding the reviews overrode in either run: `claim_id`, `ledger_ref`, `quote`, `timestamp`, `finding` (when the ordinary review gave one), `named_captions` and `reported_in` (`provisional`, `final` or both). It is the only record of the provisional run's findings, because the final run overwrites `review.md`.
+
+**Releasing:** `owner-release.json` must have its own `overridden_findings` list with every one of those findings, none missing, extra or repeated:
+
+```json
+"overridden_findings": [
+  {"claim_id": "c002", "ledger_ref": "a1", "quote": "<as stored>", "timestamp": "00:01:20", "finding": "<as stored>"}]
+```
+
+Leave `finding` out only where the stored finding has none. Other fields may be copied along; they are not compared. The list may be absent only when the pair overrode nothing.
+
 Model-based fidelity judgments are not a substitute for human medical or editorial review. The software verifies record structure, evidence quote presence and hash freshness, not semantic entailment; Claude may miss issues. Usage-limit messages stop the batch and report the reset hint while preserving already committed reviews.
