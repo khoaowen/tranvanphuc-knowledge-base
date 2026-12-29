@@ -17092,6 +17092,187 @@
         "[04:12:26] khí từ giãn phế quản từ giãn phế nang",
         "[04:12:29] đấy là một cái câu chuyện rất phức tạp"
       ]
+    },
+    {
+      "id": "draft-078",
+      "range": "01:31:53-01:32:06",
+      "disposition": "accepted-omitted",
+      "source": "owner instruction to agent (delegated blanket acceptance, 'Accept all and run gate 11'), gate run 11 prep on 2.9j (SHA 12ae7919…48d7)",
+      "rationale": "Owner delegated acceptance of run 10's pending gap to the agent without item-by-item reading; detail not needed in the summary. Not a gate pass.",
+      "date": "2026-12-28",
+      "evidence": {
+        "segments": {
+          "cap-005513": "e27694079efed1ab3db8b76db9cf70a6f98ce126ab5e158f2e9a820231a6c65a",
+          "cap-005517": "9cdcbaa2ed688a5ad434b131534f215f9601f0d6f7ad07f536bc58f0ea35f4e5",
+          "cap-005520": "94695ac26b9a207a06f476c0fb55e20ae3aa8ce20741a1607b0a48a71049341a",
+          "cap-005522": "622c1ecab7009dbece37a68ca8a67f007764d8a43e6b37b693e8b707540ee2d9",
+          "cap-005525": "71aaf3d50972c2908f1ecc646bb1283dea8883b9e39ed984ba291589307c5da6"
+        }
+      },
+      "captions": [
+        "[01:31:53] của bác khán giả có tên là Nguyễn Điểm.",
+        "[01:31:57] Bác sĩ ơi, hôm nay em vui quá ạ.",
+        "[01:32:00] Hơn một năm nay em theo dõi kênh của bác",
+        "[01:32:02] sĩ, xem đi xem lại các video và tìm mua",
+        "[01:32:05] vi chất về bổ sung. Từ đó, bệnh đau đầu"
+      ],
+      "summarised_by_candidates": []
+    },
+    {
+      "id": "draft-079",
+      "range": "04:39:33-04:39:37",
+      "disposition": "accepted-omitted",
+      "source": "owner instruction to agent (delegated blanket acceptance, 'Accept all and run gate 11'), gate run 11 prep on 2.9j (SHA 12ae7919…48d7)",
+      "rationale": "Owner delegated acceptance of run 10's pending gap to the agent without item-by-item reading; detail not needed in the summary. Not a gate pass.",
+      "date": "2026-12-28",
+      "evidence": {
+        "segments": {
+          "cap-016773": "df76ab65b0d3ecbb5371dc4b039dc3ae6674023d721deb680c04298a9c10b974",
+          "cap-016776": "12a43080f95a21e7e69534816edbec050f62d403d54763437221dbffe7ba7f1c"
+        }
+      },
+      "captions": [
+        "[04:39:33] tự do gắn với những cái này thì nó lại",
+        "[04:39:36] không tan. Đấy là điểm thứ nhất. Đầu"
+      ],
+      "summarised_by_candidates": []
+    },
+    {
+      "id": "model-005",
+      "kind": "model-omission",
+      "range": "01:29:05-01:29:14",
+      "disposition": "accepted-omitted",
+      "source": "owner instruction to agent (delegated blanket acceptance, 'Accept all and run gate 11'), gate run 11 prep on 2.9j (SHA 12ae7919…48d7)",
+      "rationale": "Owner delegated acceptance of run 10's model-coverage omission to the agent without item-by-item reading; accepted as detail not needed in the summary. Not a gate pass.",
+      "date": "2026-12-28",
+      "evidence": {
+        "segments": {
+          "cap-005345": "cceb7b176f9cbe030f0d6eb2959cd884ae2e9d7d3068a21461906ce200eb906c",
+          "cap-005349": "6ec5e1d4a4fb55bc9814a8fc6dcbe17a4c514fe4bd88b32417e5ab303f8b4f84",
+          "cap-005351": "afa2c6cd563b7246c37565f261df1d81221bc7b6484085f3a517aa9ed8465918",
+          "cap-005353": "431559cabcdcd30074bb5b3736ebf3fa01faa82773768229e55564d699ce92d0"
+        }
+      },
+      "topic": "Chị Nhung kể không dùng thuốc khi đang cho con bú và điều trị từ trường não nhưng vẫn mệt mỏi, không cải thiện.",
+      "quote": "Vì đang cho con bú nên tôi\nkhông dùng thuốc bệnh và được giáo sư\nchỉ định điều trị từ trường não rất tốn\nkém mà người vẫn mệt mỏi, không khá hơn.",
+      "captions": [
+        "[01:29:05] sau sinh. Vì đang cho con bú nên tôi",
+        "[01:29:09] không dùng thuốc bệnh và được giáo sư",
+        "[01:29:11] chỉ định điều trị từ trường não rất tốn",
+        "[01:29:13] kém mà người vẫn mệt mỏi, không khá hơn."
+      ]
+    },
+    {
+      "id": "model-006",
+      "kind": "model-omission",
+      "range": "02:08:02-02:08:14",
+      "disposition": "accepted-omitted",
+      "source": "owner instruction to agent (delegated blanket acceptance, 'Accept all and run gate 11'), gate run 11 prep on 2.9j (SHA 12ae7919…48d7)",
+      "rationale": "Owner delegated acceptance of run 10's model-coverage omission to the agent without item-by-item reading; accepted as detail not needed in the summary. Not a gate pass.",
+      "date": "2026-12-28",
+      "evidence": {
+        "segments": {
+          "cap-007682": "ac4b76314e4979a3ac2e3e602ebf84c97753f1ce7196dbe4630795889447e545",
+          "cap-007685": "3225cfc456f4c2e024499d0d45fcc8f98eb6f26d7a77f59c0d38d57b9a5219c6",
+          "cap-007688": "3488c4b86ed955d91383df078d982f4587b3bf288c7fe07f30c514aad4c3e65f",
+          "cap-007691": "16d8bb50cfa4b53e5ad0bc69d257928c6ae6eb0a3104e67e757a59a73db100a5",
+          "cap-007693": "01850cf744dc579bdf9f660eee04cb2a52b23a2f9a382f04fdfa724879fddb4c"
+        }
+      },
+      "topic": "Chị Ngọc Thơ đã loại caroten khỏi chế độ ăn nhưng tình trạng vàng da vẫn không được giải quyết.",
+      "quote": "Thế\nrồi thì chị đặt cái câu hỏi là có phải\ndo ăn caroten mà dẫn tới là nó vàng da\ncác thứ như thế không? Chị cắt hoàn toàn\nchế độ caroten vẫn không đủ.",
+      "captions": [
+        "[02:08:02] cầu. tan hồng cầu gây ra vàng da. Thế",
+        "[02:08:05] rồi thì chị đặt cái câu hỏi là có phải",
+        "[02:08:08] do ăn caroten mà dẫn tới là nó vàng da",
+        "[02:08:11] các thứ như thế không? Chị cắt hoàn toàn",
+        "[02:08:13] chế độ caroten vẫn không đủ. Thế nhưng"
+      ]
+    },
+    {
+      "id": "model-007",
+      "kind": "model-omission",
+      "range": "02:20:12-02:20:25",
+      "disposition": "accepted-omitted",
+      "source": "owner instruction to agent (delegated blanket acceptance, 'Accept all and run gate 11'), gate run 11 prep on 2.9j (SHA 12ae7919…48d7)",
+      "rationale": "Owner delegated acceptance of run 10's model-coverage omission to the agent without item-by-item reading; accepted as detail not needed in the summary. Not a gate pass.",
+      "date": "2026-12-28",
+      "evidence": {
+        "segments": {
+          "cap-008412": "5ca05636cdb0f0ba26be7ccdc4d8eafafc05b0395e3d4eae3a0112e229037204",
+          "cap-008414": "7f65bb0f415e93920830a371202d0259df33d01df5e049d330082ebc01661b1f",
+          "cap-008417": "f872a2f082b1c1ba5a83b918fae0261ed0cddb56e96b1d45fb88080bcffa151e",
+          "cap-008419": "574fd1f5b10842bce850533cf807dbf4a4abbeba235ca19af10257085a32968c",
+          "cap-008421": "fffb696fc24b7481d04110e2d93113f3d61eb84f048dc40e56b4791c9e8839fe",
+          "cap-008424": "dfb078d94dac5bc42c2772fa04dd72d153079471fb9d27d55dd8c3c792a671c7"
+        }
+      },
+      "topic": "Đau dây thần kinh số V ảnh hưởng đến giao tiếp và sinh hoạt, khiến người bệnh tránh tiếp xúc và che chắn mặt kỹ.",
+      "quote": "những người đau dây thần kinh số năm\nluôn luôn có một khuôn mặt buồn giầu\nkhông muốn tiếp xúc ai cả, tránh tất cả\nmọi thứ và luôn đeo khẩu trang thật kỹ,\nđội nón đội khăn thật kỹ và cuộc sống\ncủa họ là chán trường.",
+      "captions": [
+        "[02:20:12] là những người đau dây thần kinh số năm",
+        "[02:20:14] luôn luôn có một khuôn mặt buồn giầu",
+        "[02:20:17] không muốn tiếp xúc ai cả, tránh tất cả",
+        "[02:20:19] mọi thứ và luôn đeo khẩu trang thật kỹ,",
+        "[02:20:21] đội nón đội khăn thật kỹ và cuộc sống",
+        "[02:20:24] của họ là chán trường. Thế và giải quyết"
+      ]
+    },
+    {
+      "id": "model-008",
+      "kind": "model-omission",
+      "range": "02:32:12-02:32:24",
+      "disposition": "accepted-omitted",
+      "source": "owner instruction to agent (delegated blanket acceptance, 'Accept all and run gate 11'), gate run 11 prep on 2.9j (SHA 12ae7919…48d7)",
+      "rationale": "Owner delegated acceptance of run 10's model-coverage omission to the agent without item-by-item reading; accepted as detail not needed in the summary. Not a gate pass.",
+      "date": "2026-12-28",
+      "evidence": {
+        "segments": {
+          "cap-009132": "0f981378b055bcce56d7fd025cc23670294ed947e41a264b4d468fba1961ddae",
+          "cap-009134": "b83ed93c7a368bc92ae3f989bff7c41875175bc2f3617cea4ad3b35d1505ec8c",
+          "cap-009136": "84d6ac611371f7c028f6fe3616878c437623e2447237f19b0f1a9e147acbf686",
+          "cap-009136-2": "505f08d74dc108fe80e08abe05be5e1b439099cf0874eed2c0792b9225636317",
+          "cap-009140": "0627ce85d352b87d8e9a5ff932873fec663098067fbe50ba8d101f657239bff7",
+          "cap-009143": "40e72b88475d445ffe5fe5f565dbc6b90af8443e062bf6029b185fe0bc97eeef"
+        }
+      },
+      "topic": "Ở chiều chuyển từ thức sang ngủ, bác sĩ mô tả tỉnh đột ngột kèm sợ hãi, toát mồ hôi và tim đập nhanh khi cơ chế ức chế vận động chưa hoạt động kịp.",
+      "quote": "chúng ta tỉnh đột ngột một cái\nvà chúng ta toát mồ hôi ra chúng ta sợ.\n>> Vâng.\n>> Và tim đập nhanh. Đó là gì? Đó là chúng\nta đang từ thức chuyển sang ngủ nhưng\nlại không có phanh.",
+      "captions": [
+        "[02:32:12] tự dưng chúng ta tỉnh đột ngột một cái",
+        "[02:32:14] và chúng ta toát mồ hôi ra chúng ta sợ.",
+        "[02:32:16] >> Vâng.",
+        "[02:32:16] >> Và tim đập nhanh. Đó là gì? Đó là chúng",
+        "[02:32:20] ta đang từ thức chuyển sang ngủ nhưng",
+        "[02:32:23] lại không có phanh."
+      ]
+    },
+    {
+      "id": "model-009",
+      "kind": "model-omission",
+      "range": "03:54:08-03:54:17",
+      "disposition": "accepted-omitted",
+      "source": "owner instruction to agent (delegated blanket acceptance, 'Accept all and run gate 11'), gate run 11 prep on 2.9j (SHA 12ae7919…48d7)",
+      "rationale": "Owner delegated acceptance of run 10's model-coverage omission to the agent without item-by-item reading; accepted as detail not needed in the summary. Not a gate pass.",
+      "date": "2026-12-28",
+      "evidence": {
+        "segments": {
+          "cap-014048": "cb567b9bbf3863bea0b471a9fca2c43cd14727c6acbe718f3c7b394d38e74b23",
+          "cap-014050": "ee1f3aa450fd73def83790372414d31f13be29bac3db6fb82c43d649e884ed84",
+          "cap-014052": "59079df27c5ea362903711e11d659dc59a307fa619f612e21e7a232b17a34c93",
+          "cap-014054": "74e0c2969b2dadf4a9a4489a6a80eaa251ec012ccbaf40df314dafc32fb4cb30",
+          "cap-014056": "cec551a3de9896ab0468f6f685d915f4c4b839ba0ca01781c3b0ba888ba73cac"
+        }
+      },
+      "topic": "Bác sĩ liên hệ cơ thể suy yếu với mất tập trung, vấp ngã, va chạm và tai nạn.",
+      "quote": "Khi\ncơ thể chúng ta suy yếu thì chúng ta mới\nkhông tập trung được, chúng ta đi mới\nhay bị vấp ngã, mới hay bị va chạm, mới\nhay bị tai nạn.",
+      "captions": [
+        "[03:54:08] nhiễm virus vi khuẩn đúng không ạ. Khi",
+        "[03:54:10] cơ thể chúng ta suy yếu thì chúng ta mới",
+        "[03:54:12] không tập trung được, chúng ta đi mới",
+        "[03:54:14] hay bị vấp ngã, mới hay bị va chạm, mới",
+        "[03:54:16] hay bị tai nạn. Còn một khi chúng đã"
+      ]
     }
   ]
 }
