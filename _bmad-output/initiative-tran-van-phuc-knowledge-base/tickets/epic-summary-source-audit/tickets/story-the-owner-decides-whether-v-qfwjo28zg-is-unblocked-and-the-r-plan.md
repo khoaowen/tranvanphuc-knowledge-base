@@ -3,7 +3,7 @@ title: '2.9 Owner-gated review of the V-Qfwjo28Zg 2.8 candidate'
 type: chore
 ticket: 'story-the-owner-decides-whether-v-qfwjo28zg-is-unblocked-and-the-r'
 created: '2026-11-22'
-status: ready-for-dev
+status: done
 baseline_revision: 'a6ca012d91ba53b5b72eee9ed9e3fef77219fe81'
 route: oneshot
 route_source: auto
