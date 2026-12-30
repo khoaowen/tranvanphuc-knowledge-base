@@ -35,7 +35,7 @@ Bác sĩ nói "có thể nói rằng" hầu hết các loại bệnh tật, tron
 ## [00:07:11] Glutathion và gốc tự do — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=431s
 
 **Q: Glutathion có vai trò gì đối với gốc tự do?**
-Glutathion được xếp vào "vua" chống gốc tự do và được nhắc đến như trọng tâm của chủ đề. Bài nói sẽ đi từ lý thuyết về gốc tự do đến các thành phần chống gốc tự do, và cuối cùng là glutathion.
+Glutathion, theo bác sĩ "có thể nói rằng" là "vua" chống gốc tự do, và được nhắc đến như trọng tâm của chủ đề. Bài nói sẽ đi từ lý thuyết về gốc tự do đến các thành phần chống gốc tự do, và cuối cùng là glutathion. Bác sĩ nói glutathion là “ông vua để chúng ta thoát khỏi những các cái bệnh hiểm nghèo, thoát khỏi những các cái bệnh mãn tính nguy hiểm” và “không rơi vào … bệnh lý ung thư”.
 
 ## [00:09:02] Gốc tự do sinh ra từ đâu: nội sinh và ngoại nhập — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=542s
 
@@ -132,7 +132,7 @@ Bác sĩ nói có bảy gốc tự do cần nhớ, chưa kể các gốc tự do
 ## [01:00:47] Cơ thể phản ứng với gốc tự do qua ba bước — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=3647s
 
 **Q: Khi gốc tự do xuất hiện, cơ thể phản ứng theo các bước nào?**
-Bác sĩ mô tả ba bước khi gốc tự do tấn công cơ thể: bước một là đội "cảm tử", bước hai là đội "đặc nhiệm", bước ba là phát tín hiệu "Rn F2" về ADN để sản xuất thêm đội đặc nhiệm. Bước một là "lực lượng cảm tử" hy sinh để chống đỡ. Bước hai là "đội đặc nhiệm" giải quyết gốc tự do. Bước ba là đội đặc nhiệm phát tín hiệu về ADN để ADN sản xuất thêm đội đặc nhiệm, sau đó các đội này được huấn luyện dần để chống gốc tự do.
+Bác sĩ mô tả ba bước khi gốc tự do tấn công cơ thể: bước một là đội "cảm tử", bước hai là đội "đặc nhiệm", bước ba là phát tín hiệu "Rn F2" về ADN để sản xuất thêm đội đặc nhiệm. Bước một là "lực lượng cảm tử" hy sinh để chống đỡ. Bác sĩ nói “cái quá trình cảm tử này nó sẽ tạo thành một loạt gốc tự do. Tiếp nữa là bản thân gốc tự do tấn công nhưng cái này không đủ để chống trả lại”, và khi đó đến bước hai, đội đặc nhiệm. Bước hai là "đội đặc nhiệm" giải quyết gốc tự do. Bước ba là đội đặc nhiệm phát tín hiệu về ADN để ADN sản xuất thêm đội đặc nhiệm, sau đó các đội này được huấn luyện dần để chống gốc tự do.
 
 **Q: Những chất nào là lực lượng cảm tử chống gốc tự do? Axit uric có tốt không?**
 Lực lượng cảm tử gồm ba thành phần chính: vitamin C, albumin và axit uric. Chúng xung phong nhường electron hoặc H+ để trung hòa gốc tự do. Bác sĩ nói axit uric quá nhiều sẽ gây bệnh gút, nhưng nếu vừa đủ thì nó cũng là một chất cảm tử.
@@ -144,7 +144,7 @@ Sau khi đội đặc nhiệm xử lý gốc tự do, cơ thể phát tín hiệ
 Bác sĩ nêu các thành phần chính. Catalaz là đội quân tinh nhuệ đứng im, chỉ ra trận khi gốc tự do quá lớn. Vitamin E tham gia trận đánh trung hòa gốc tự do. Vitamin C vừa là cảm tử, vừa tham gia trực tiếp, và còn nhường electron cho vitamin E. Licopen được nhắc đến như một thành phần quan trọng sẽ có số phát sóng riêng. Glutathion được chọn làm chủ đề chính của số hôm nay.
 
 **Q: Glutathion khác gì Catalaz trong việc chống gốc tự do?**
-Bác sĩ đối lập glutathion với Catalaz. Catalaz chỉ đánh những trận lớn và phá bom gốc tự do. Glutathion là đội quân di động, ở đâu có gốc tự do thì nó đến đó, và được gọi là "ông vua" chống các chất khử và chất gốc oxy hóa.
+Bác sĩ đối lập glutathion với Catalaz. Catalaz chỉ đánh những trận lớn và phá bom gốc tự do: bác sĩ ví nó dùng "thanh kiếm sắt hai cộng" (sắt 2+) để làm nổ tung những quả bom gốc tự do. Glutathion là đội quân di động, ở đâu có gốc tự do thì nó đến đó, và được gọi là "ông vua" chống các chất khử và chất gốc oxy hóa.
 
 ## [01:06:19] Glutathion được quảng cáo để làm trắng da: nội dung số phát sóng — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=3979s
 
@@ -164,7 +164,7 @@ Một điều dưỡng khoa phục hồi chức năng ở Hà Nội kể rằng 
 ## [01:12:21] Người xem bị đau lưng, thoái hóa, theo dõi kênh từ năm 2024 — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=4341s
 
 **Q: Người bị đau cột sống, đau xương và tê nửa người đã bổ sung bảy loại vi chất và thấy thay đổi gì?**
-Một người xem kể từ năm 2024 theo dõi kênh và bổ sung đủ bảy loại vi chất. Họ nói đã hết đau cột sống, xương cổ, xương đùi và xương quai xanh, và không còn tê nửa người bên trái. Đây là kết quả người xem tự kể.
+Một người xem kể từ năm 2024 theo dõi kênh và bổ sung đủ bảy loại vi chất. Họ nói đã hết đau cột sống, xương cổ đùi và xương quai xanh, và không còn tê nửa người bên trái. Đây là kết quả người xem tự kể.
 
 ## [01:15:12] Giáo viên ở Tokyo: ho dai dẳng, đau cổ vai gáy, tê tay — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=4512s
 
@@ -179,7 +179,7 @@ Một người xem ở Đức kể gần một năm dùng bảy loại vi chất
 ## [01:18:51] Người 50 tuổi: đại tràng co thắt, táo bón, đầy đau đầu chu kỳ — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=4731s
 
 **Q: Bổ sung vi chất có giúp bệnh đại tràng co thắt và táo bón không? Người xem đã dùng gì?**
-Một người xem 50 tuổi kể từng bị đại tràng co thắt gây táo bón, từng phải nhờ thụt tháo. Sau khi bổ sung canxi, magie, omega 3 và các vi chất khác theo hướng dẫn, họ nói hết táo bón, hết đi ngoài phân sống. Họ cũng kể trước đây mỗi khi đến chu kỳ kinh nguyệt bị đau đầu khủng khiếp và buồn nôn; sau "năm tháng" bổ sung vi chất, họ nói đã hết đau đầu. Đây là kết quả người xem tự kể.
+Một người xem 50 tuổi kể từng bị đại tràng co thắt gây táo bón, từng phải nhờ thụt tháo. Sau khi bổ sung canxi, magie, omega 3 và các vi chất khác theo hướng dẫn, họ nói hết táo bón, hết đi ngoài phân sống. Họ cũng kể trước đây mỗi khi đến chu kỳ kinh nguyệt bị đau đầu khủng khiếp và buồn nôn; sau "năm tháng" bổ sung vi chất, họ nói đã hết đau đầu, hết viêm da dị ứng và hết ghèn mắt mỗi sáng. Đây là kết quả người xem tự kể.
 
 Khán giả tự kể vẫn mong khỏi nốt viêm xoang và hen phế quản.
 
@@ -215,7 +215,7 @@ Khán giả tự kể sau khi cai đường, đi bấm huyệt và uống thuố
 ## [01:31:32] Bóng đè khi ngủ: hiện tượng, cơ chế và cách xử lý — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=5492s
 
 **Q: Bóng đè khi ngủ là gì, và đường mía thô ảnh hưởng đến nhịp tim như thế nào?**
-Người xem đề nghị bác sĩ giải thích chi tiết về bóng đè khi ngủ và cơ chế ảnh hưởng của việc lạm dụng đường mía thô lên nhịp tim. Họ kể vẫn còn nhịp tim nhanh và thỉnh thoảng bị bóng đè khi ngủ.
+Người xem đề nghị bác sĩ giải thích chi tiết về bóng đè khi ngủ và cơ chế ảnh hưởng của việc lạm dụng đường mía thô lên nhịp tim. Họ kể đôi lúc nhịp tim vẫn bị nhanh và thỉnh thoảng bị bóng đè khi ngủ.
 
 Khán giả tự kể Nguyễn Điểm sau khi bổ sung vi chất thấy đau đầu và đau cổ vai gáy gần như khỏi hẳn, các triệu chứng dạ dày, tê chân tay và đầy hơi cũng khỏi, và sức khỏe đại gia đình cải thiện.
 
@@ -232,7 +232,7 @@ Bác sĩ nói cả mười bình luận đều rất liên quan tới chủ đ�
 ## [01:36:23] Lời khuyên cho học sinh hay quên bị mẹ mắng — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=5783s
 
 **Q: Học sinh hay quên, không tập trung thì làm sao để học tốt hơn mà không bị mắng?**
-Bác sĩ nói học tập tốt bắt đầu từ sức khỏe thân thể. Muốn sức khỏe tốt thì phải ăn uống, ngủ nghỉ đúng khoa học, bổ sung vi chất và chế độ ăn cân đối. Bác sĩ nói con người sinh ra không phải ông trời cũng cho tất cả mọi người trí tuệ tốt, trí nhớ siêu phàm hay năng lực tuyệt vời; riêng bản thân ông nói mình có trí tuệ không được tốt lắm và chỉ nhờ sự cần cù chịu khó, sự quyết tâm trong những năm tháng tuổi ấu thơ.
+Bác sĩ nói học tập tốt bắt đầu từ sức khỏe thân thể. Muốn sức khỏe tốt thì phải ăn uống, ngủ nghỉ đúng khoa học, bổ sung vi chất và chế độ ăn cân đối. Bác sĩ nói con người sinh ra không phải ông trời cũng cho tất cả mọi người trí tuệ tốt, trí nhớ siêu phàm hay năng lực tuyệt vời; riêng bản thân ông nói mình có trí tuệ không được tốt lắm và chỉ nhờ sự cần cù chịu khó, sự quyết tâm trong những năm tháng tuổi ấu thơ. Ông kể tuổi ấu thơ của mình thiếu vi chất, dinh dưỡng, vitamin và khoáng chất; có chăng chỉ đủ nước và chất xơ, còn đạm, chất béo, tinh bột thì thiếu rất nhiều, nên ông bị suy dinh dưỡng và bệnh tật, và phải vật lộn để giành lại trí tuệ cho bản thân.
 
 ## [01:39:48] Thói quen ăn uống của học sinh: thức ăn nhanh, đường và nước ga — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=5988s
 
@@ -277,7 +277,7 @@ Bác sĩ nói kiến thức sẽ bị quên sau một thời gian nên phải đ
 ## [01:47:01] Glutathion và gốc tự do, nhìn qua thơ văn và hội họa — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=6421s
 
 **Q: Glutathion liên quan thế nào đến gốc tự do, và chủ đề này được ví với tác phẩm nào?**
-Bài hôm nay nói về glutathion, chất chống oxy hóa khử và chống gốc tự do. Bác sĩ liên tưởng mùa thu, hoa quả chín và lá rụng với gốc tự do trong thực vật, rồi nói bức tranh Đêm đầy sao của Van Gogh có điểm tương đồng với chủ đề này. Ông cũng nói các chiến sĩ trong cách mạng có liên quan đến "cái gì đó giống như glutathion". Bác sĩ nói phải phân tích kiến thức dưới nhiều góc độ, như y khoa, toán học, vật lý học (ví dụ với một bài thơ). Bác sĩ liên hệ rối loạn nhịp tim như block nhĩ thất và ngoại tâm thu với cảm giác giật mình, bóng đè.
+Bài hôm nay nói về glutathion, chất chống oxy hóa khử và chống gốc tự do. Bác sĩ liên tưởng mùa thu, hoa quả chín và lá rụng với gốc tự do trong thực vật, rồi nói bức tranh Đêm đầy sao của Van Gogh có điểm tương đồng với chủ đề này. Ông cũng nói các chiến sĩ trong cách mạng "dường như" liên quan đến "cái gì đó giống như glutathion". Bác sĩ nói phải phân tích kiến thức dưới nhiều góc độ, như y khoa, toán học, vật lý học (ví dụ với một bài thơ). Bác sĩ liên hệ rối loạn nhịp tim như block nhĩ thất và ngoại tâm thu với cảm giác giật mình, bóng đè.
 
 ## [01:52:19] Lối sống lành mạnh là con đường thay cho lối tắt — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=6739s
 
@@ -476,12 +476,12 @@ Ba câu hỏi: (1) tổn thương phổi trên CT (xẹp thùy giữa phổi ph�
 Phần nhận xét tính BMI khoảng 18,67.
 
 **Q: Hình thể gầy của bác Lương Trắc Nghiên phản ánh tình trạng dinh dưỡng và cơ bắp như thế nào?**
-Phần nhận xét nói lớp mỡ dưới da gần như mất hoàn toàn và mỡ nội tạng bị giảm. Điều đáng lo nhất là teo cơ nghiêm trọng, do quá trình dị hóa kéo dài nhiều thập kỷ, khi cơ thể thiếu dinh dưỡng thì tự phân hủy cơ bắp để lấy năng lượng. Nhận xét ghi BMI 18,67 ở ngưỡng gần suy kiệt.
+Phần nhận xét nói lớp mỡ dưới da gần như mất hoàn toàn và mỡ nội tạng bị giảm. Điều đáng lo nhất là teo cơ nghiêm trọng, do quá trình dị hóa kéo dài nhiều thập kỷ, khi cơ thể thiếu dinh dưỡng thì tự phân hủy cơ bắp để lấy năng lượng. Nhận xét ghi BMI 18,67 ở ngưỡng gần suy kiệt. Phần nhận xét nói cơ bắp là kho dự trữ năng lượng, nhà máy chuyển hóa và tấm giáp bảo vệ khung xương; khi cơ teo đến mức tối đa và các đệm mỡ biến mất, khả năng tự phục hồi của cơ thể đã chạm đến đáy.
 
 ## [03:13:53] Ý nghĩa MPV giảm, MCV và MCH tăng nhẹ ở bác Lương Trắc Nghiên — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=11633s
 
 **Q: MPV giảm và MCV, MCH tăng nhẹ có ý nghĩa gì ở bác Lương Trắc Nghiên?**
-Phần nhận xét cho rằng MPV giảm nghĩa là tiểu cầu nhỏ và kém sức sống, khả năng tự sửa tổn thương vi mạch chậm và mạch máu dễ bầm tím. Phần nhận xét nói MCV và MCH “nằm ở ngưỡng cận trên và tăng nghệ” (bản ghi âm ghi như vậy), vẽ nên hình ảnh hồng cầu phình to bất thường; sau đó nói khả năng nhả oxy cho các mô “bị trạch nhịp” (bản ghi âm ghi như vậy). Số lượng hồng cầu có thể chưa thấp đến mức thiếu máu cấp, nhưng cơ thể có thể đang thiếu máu chức năng và đói oxy. Nhận xét cho rằng nguyên nhân là tủy xương kiệt quệ sau nhiều năm, cộng với hít bụi gỗ, khói thuốc và chế độ ăn thiếu đạm, thiếu vi chất.
+Phần nhận xét cho rằng MPV giảm nghĩa là tiểu cầu nhỏ và kém sức sống, khả năng tự sửa tổn thương vi mạch chậm và mạch máu dễ bầm tím. Phần nhận xét nói MCV và MCH “nằm ở ngưỡng cận trên và tăng nghệ” (bản ghi âm ghi như vậy), vẽ nên hình ảnh hồng cầu phình to bất thường; sau đó nói khả năng nhả oxy cho các mô “bị trạch nhịp” (bản ghi âm ghi như vậy). Số lượng hồng cầu có thể chưa thấp đến mức thiếu máu cấp, nhưng cơ thể có thể đang thiếu máu chức năng và đói oxy. Nhận xét cho rằng nguyên nhân là tủy xương kiệt quệ sau nhiều năm, cộng với hít bụi gỗ, khói thuốc và chế độ ăn thiếu đạm, thiếu vi chất. Phần nhận xét nêu các biểu hiện của bác Nghiên: “Những cơn hoa mắt chóng mặt trao đảo mỗi khi đứng dậy”, “Đôi bàn tay bàn chân lúc nào cũng lạnh ngắt”, “Làn da khô nhợt nhạt” và “những nhịp thở hụt hơi ngắn ngắt”.
 
 ## [03:17:03] AST tăng, ALT bình thường ở bác Lương Trắc Nghiên — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=11823s
 
@@ -507,7 +507,7 @@ Phần nhận xét nói sự kết hợp giữa kho sắt đóng cửa với s�
 Kẽm tụt sâu xuống 7,39 (tham chiếu 11 đến 24). Đồng giảm còn 68,2 (tham chiếu 70 đến 140). Canxi ion hóa giảm nhẹ xuống 1,15 (tham chiếu 1,17 đến 1,29). Transcript gọi kẽm và đồng là "những người thợ sửa chữa tí hon" của cơ thể.
 
 **Q: Thiếu kẽm gây ra những triệu chứng nào?**
-Theo transcript, thiếu kẽm khiến niêm mạc ruột bị dò rỉ, dẫn tới viêm đường ruột kéo dài. Người bệnh có thể khó tiêu, mất cảm giác ngon miệng, tóc dễ rụng, da khô ráp và khả năng tự lành vết thương bị suy giảm. Transcript cho rằng những thiếu hụt này xuất hiện sau nhiều thập kỷ hút thuốc lá và thiếu vi chất.
+Phần nhận xét nêu rằng thiếu kẽm khiến niêm mạc ruột bị dò rỉ, dẫn tới viêm đường ruột kéo dài. Người bệnh có thể khó tiêu, mất cảm giác ngon miệng, tóc dễ rụng, da khô ráp và khả năng tự lành vết thương bị suy giảm. Transcript cho rằng những thiếu hụt này xuất hiện sau nhiều thập kỷ hút thuốc lá và thiếu vi chất.
 
 ## [03:25:00] Điều đáng bận tâm hơn feritin và TSAT: viêm mạn tính — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=12300s
 
@@ -520,7 +520,7 @@ Phần nhận xét nói điều đáng bận tâm của bác không nằm ở co
 Phần nhận xét nói nhiều người có thể hoảng khi thấy chỉ số này cao, nhưng theo góc nhìn y khoa hiện đại thì đây là chỉ số cần được hiểu một cách điềm tĩnh. Ông so sánh với quy chuẩn tham chiếu của nhiều quốc gia phát triển như Nhật Bản (xác nhận của người duyệt; phiên âm không chứa), nơi giới hạn trên thường được mở rộng lên tới 1000 hoặc thậm chí 1500 pg/ml, và cho rằng con số của bác vẫn hoàn toàn nằm trong ngưỡng an toàn.
 
 **Q: Khi nào vitamin B12 mới đáng lo ngại theo bác sĩ?**
-Theo transcript, các bác sĩ chỉ thực sự lo khi vitamin B12 giảm nặng, gây thiếu máu và tổn thương thần kinh. Bác sĩ hiếm khi bận tâm khi chỉ số này tăng nhẹ, thậm chí tăng gấp rưỡi hoặc gấp đôi. Lý do được nêu là B12 tan trong nước, phần dư thừa sẽ được thận đào thải qua nước tiểu hằng ngày mà không gây tích tụ độc hại.
+Phần nhận xét nêu rằng các bác sĩ chỉ thực sự lo khi vitamin B12 giảm nặng, gây thiếu máu và tổn thương thần kinh. Phần nhận xét cũng nêu rằng hiếm khi bận tâm khi chỉ số này tăng nhẹ, thậm chí tăng gấp rưỡi hoặc gấp đôi. Lý do được nêu là B12 tan trong nước, phần dư thừa sẽ được thận đào thải qua nước tiểu hằng ngày mà không gây tích tụ độc hại.
 
 **Q: Vitamin B12 trong xét nghiệm có thể tăng do đâu khác ngoài việc thực sự thừa B12?**
 Phần nhận xét nêu các lý do khiến chỉ số B12 tăng không đáng lo: B12 tan trong nước và phần dư được thận đào thải; chỉ số tăng trong xét nghiệm thường do dương tính giả hoặc nhiễu kỹ thuật; tổn thương gan mạn tính làm giải phóng B12 dự trữ vào máu. Thứ nhất, chỉ số B12 tăng thường đến từ dương tính giả hoặc nhiễu kỹ thuật. Phân tử B12 lớn và có cấu trúc phức tạp, nên máy phân tích miễn dịch dễ nhầm với các mảnh phân tử có cấu trúc tương tự. Nguyên tố coban ở trung tâm phân tử có thể tương tác và bắt chước các kim loại khác trong mẫu máu, làm thiết bị đo sai lệch. Thứ hai, tổn thương gan mạn tính có thể giải phóng lượng B12 dự trữ vào máu, tạo ra con số "ảo ảnh" trên giấy.
@@ -528,7 +528,7 @@ Phần nhận xét nêu các lý do khiến chỉ số B12 tăng không đáng l
 ## [03:28:54] Chụp CT lồng ngực của bác Lương Trắc Nghiên: xẹp thùy phổi và đường dẫn khí — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=12534s
 
 **Q: Kết quả chụp CT lồng ngực của bác Lương Trắc Nghiên ghi nhận những gì? Vì sao phổi bị tổn thương như vậy?**
-Transcript mô tả giãn phế nang trung tâm tiểu thùy ở cả hai lá phổi, khiến các vách phế nang bị bào mòn, vỡ và biến dạng thành túi khí không còn khả năng đàn hồi. Thùy giữa của phổi phải được mô tả là đã xẹp hoàn toàn do đàm đặc và tổ chức xơ hóa xâm lấn kéo dài. Đường dẫn khí bị thu hẹp, xơ cứng và đóng cặn. Theo transcript, nhựa thuốc lá kết hợp với bụi gỗ mịn bám chặt vào các phế nang qua nhiều năm. Phần nhận xét liên hệ sự cô đơn sau cái chết của người bạn đời, việc hút thuốc lá và hàng chục năm làm nghề thợ mộc với tổn hại lồng ngực.
+Transcript mô tả rằng theo năm tháng, vách các phế nang bị bào mòn, vỡ vụn và biến dạng thành những túi khí không còn khả năng đàn hồi, và tạo nên tình trạng giãn phế nang trung tâm tiểu thùy ở cả hai lá phổi. Thùy giữa của phổi phải được mô tả là đã xẹp hoàn toàn do đàm đặc và tổ chức xơ hóa xâm lấn kéo dài. Đường dẫn khí bị thu hẹp, xơ cứng và đóng cặn. Phần nhận xét nêu rằng nhựa thuốc lá kết hợp với bụi gỗ mịn bám chặt vào các phế nang qua nhiều năm. Phần nhận xét liên hệ sự cô đơn sau cái chết của người bạn đời, việc hút thuốc lá và hàng chục năm làm nghề thợ mộc với tổn hại lồng ngực.
 
 Phần nhận xét nói một phần lá phổi của người thợ mộc đã vĩnh viễn ngừng trao đổi khí.
 
@@ -542,7 +542,7 @@ Transcript kể rằng đợt suy hô hấp cấp tính năm ngoái khiến bác
 ## [03:34:58] Uống đủ nước và uống nước ấm — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=12898s
 
 **Q: Uống nước ít, chờ đến khát khô cổ họng thì ảnh hưởng gì đến cơ thể?**
-Phần nhận xét nói bác Nghiên đã nhiều năm quên cách uống nước, chỉ uống khi cổ họng khô khốc. Theo transcript, điều này khiến máu đặc lại và đờm trong phế quản vón cục, cản trở hơi thở. Bác được khuyên nhấp từng ngụm nước ấm.
+Phần nhận xét nói bác Nghiên đã nhiều năm quên cách uống nước, chỉ uống khi cổ họng khô khốc. Phần nhận xét nêu rằng điều này khiến máu đặc lại và đờm trong phế quản vón cục, cản trở hơi thở. Bác được khuyên nhấp từng ngụm nước ấm.
 
 ## [03:35:43] Hướng xử lý ban đầu cho viêm phổi tắc nghẽn mạn tính: giải thoát tâm thức — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=12943s
 
@@ -552,13 +552,13 @@ Phần nhận xét nói, việc đầu tiên là giải thoát tâm thức và x
 ## [03:36:48] Học lại cách thở và các kỹ thuật thở cho bác Nghiên — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=13008s
 
 **Q: Bác sĩ hướng dẫn bác Nghiên thở như thế nào để cải thiện phổi?**
-Bác sĩ nói việc học lại cách thở là chìa khóa để mở lại luồng không khí cho tế bào. Nếu hít thở nông và gấp gáp thì khí độc sẽ bị giam hãm bên trong, nên bác nên kiên nhẫn thực hành các kỹ thuật thở dưỡng sinh dành cho người tổn thương phế quản.
+Phần nhận xét nói việc học lại cách thở là chìa khóa để mở lại luồng không khí cho tế bào. Nếu hít thở nông và gấp gáp thì khí độc sẽ bị giam hãm bên trong, nên bác nên kiên nhẫn thực hành các kỹ thuật thở dưỡng sinh dành cho người tổn thương phế quản.
 
 **Q: Các kỹ thuật thở cụ thể là gì, và thực hiện ra sao?**
 Transcript nêu ba kỹ thuật:
 - **Thở chúm môi kết hợp thở cơ hoành, nhịp 1:2:** hít vào bằng mũi trong một nhịp, thả lỏng bụng cho phồng lên. Sau đó chúm môi lại như đang thổi sáo và thở ra chậm trong hai nhịp dài gấp đôi nhịp hít vào.
 - **Thở nhịp ba thì 1:1:1:** hít vào một nhịp, giữ khí nhẹ nhàng một nhịp, rồi thở ra chầm chậm một nhịp. Transcript nói mỗi ngày bác có thể áp dụng thêm.
-- **Thở 4-7-8:** hít vào trong 4 giây, giữ hơi trong 7 giây, rồi thở ra bằng miệng trong 8 giây. Theo transcript, kỹ thuật này dành cho những đêm trằn trọc khó ngủ. Ngay sau đó, phần nhận xét nhắc tập thở trong sự tĩnh lặng của sáng sớm, trước 8 giờ.
+- **Thở 4-7-8:** hít vào trong 4 giây, giữ hơi trong 7 giây, rồi thở ra bằng miệng trong 8 giây. Phần nhận xét nêu rằng kỹ thuật này dành cho những đêm trằn trọc khó ngủ. Ngay sau đó, phần nhận xét nhắc tập thở trong sự tĩnh lặng của sáng sớm, trước 8 giờ.
 
 ## [03:38:41] Giữ ấm và giờ đi ngủ khi gió mùa về — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=13121s
 
@@ -568,7 +568,7 @@ Transcript khuyên giữ ấm tuyệt đối cho đôi bàn chân và vòng ng�
 ## [03:38:50] Bảy nhóm vi chất, danh sách theo thứ tự và thời gian phục hồi — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=13130s
 
 **Q: Vì sao cần bổ sung đủ bảy nhóm vi chất, và bảy nhóm đó là gì?**
-Bác sĩ nói cơ thể không thể sửa chữa bằng thuốc cấp tính mà cần chữa lành từ nền tảng tế bào, bằng nguyên liệu đầy đủ, kiên trì và chuẩn xác. Bảy nhóm vi chất cần bổ sung đúng và đồng bộ gồm: canxi, magie, vitamin D, vitamin tổng hợp, vitamin C, kẽm và omega 3. Bác sĩ nhấn mạnh đây không phải những viên thuốc rời rạc mà là một tập hợp các viên gạch sinh học.
+Phần nhận xét nói cơ thể không thể sửa chữa bằng thuốc cấp tính mà cần chữa lành từ nền tảng tế bào, bằng nguyên liệu đầy đủ, kiên trì và chuẩn xác. Bảy nhóm vi chất cần bổ sung đúng và đồng bộ gồm: canxi, magie, vitamin D, vitamin tổng hợp, vitamin C, kẽm và omega 3. Phần nhận xét nói đây không phải những viên thuốc rời rạc mà là một tập hợp các viên gạch sinh học.
 
 **Q: Phải mất bao lâu để thấy cải thiện khi luyện thở và bổ sung dinh dưỡng?**
 Phần nhận xét nói một thân thể đã mất 73 năm gánh chịu dông bão cần ít nhất nửa năm đến một năm được tưới tắm trong tình yêu thương, luyện thở đúng đắn và nguồn dinh dưỡng tế bào chuẩn mực. Trong thời gian này cần kiên nhẫn luyện thở đúng và duy trì dinh dưỡng tế bào chuẩn mực.
@@ -586,7 +586,7 @@ Transcript nói phế (phổi) là nơi chứa nỗi buồn theo y học cổ tr
 ## [03:55:52] Vì sao não, tim và phổi tiêu tốn nhiều năng lượng — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=14152s
 
 **Q: Vì sao não, tim và phổi dễ bị tổn thương bởi gốc tự do?**
-Theo transcript, não tiêu tốn khoảng 20% năng lượng của cơ thể trong khi chỉ chiếm khoảng 2% trọng lượng. Tim phải làm việc rất nhiều nên tốn nhiều năng lượng, và phổi cũng tiêu tốn nhiều năng lượng để duy trì sự sống. Bác sĩ coi cả ba tạng này là nguồn cơn sinh ra gốc tự do.
+Bác sĩ nói não tiêu tốn khoảng 20% năng lượng của cơ thể trong khi chỉ chiếm khoảng 2% trọng lượng. Tim phải làm việc rất nhiều nên tốn nhiều năng lượng, và phổi cũng tiêu tốn nhiều năng lượng để duy trì sự sống. Bác sĩ coi cả ba tạng này là nguồn cơn sinh ra gốc tự do.
 
 ## [03:56:38] Nỗi buồn của người đàn ông sau khi mất vợ, hút thuốc và gốc tự do phá hủy tế bào — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=14198s
 
@@ -594,7 +594,7 @@ Theo transcript, não tiêu tốn khoảng 20% năng lượng của cơ thể tr
 Bác sĩ nói người đàn ông dồn tình yêu vào người vợ nên nỗi đau mất vợ đè nặng lên trái tim, lên từng hơi thở, tác động đến não và sinh ra nhiều gốc tự do. Bác Nghiên còn hút thuốc lá để quên nỗi buồn. Bác sĩ nói thuốc lá sinh ra gốc tự do với số lượng rất lớn và đi thẳng vào phổi.
 
 **Q: Gốc tự do phá vỡ những thành phần nào trong tế bào phổi?**
-Theo transcript, gốc tự do phá vỡ ba thành phần chính là màng tế bào, protein và ADN. Quá trình này tạo thành một vòng xoắn bệnh lý: các thành phần bị phá vỡ lại tiếp tục sinh ra gốc tự do.
+Bác sĩ nói gốc tự do phá vỡ ba thành phần chính là màng tế bào, protein và ADN. Quá trình này tạo thành một vòng xoắn bệnh lý: các thành phần bị phá vỡ lại tiếp tục sinh ra gốc tự do.
 
 ## [03:59:00] Nghề thợ mộc và bụi gỗ — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=14340s
 
@@ -604,7 +604,7 @@ Bác sĩ nói nghề thợ mộc rất vất vả, đặc biệt công việc c�
 ## [04:02:07] Gốc tự do tác động lên máu và mạch máu — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=14527s
 
 **Q: Gốc tự do làm tổn thương hệ tạo máu và mạch máu như thế nào?**
-Theo transcript, gốc tự do làm men gan tăng cao và đi vào hệ tạo máu. Hồng cầu to nhưng chất lượng không đảm bảo, tiểu cầu bé và không đủ khả năng vá các chỗ mạch máu bị tổn thương. Khi đó canxi lắng đọng trên thành mạch, làm loét mạch máu và dẫn tới vôi hóa thành mạch.
+Bác sĩ nói gốc tự do làm men gan tăng cao và đi vào hệ tạo máu. Hồng cầu to nhưng chất lượng không đảm bảo, tiểu cầu bé và không đủ khả năng vá các chỗ mạch máu bị tổn thương. Khi đó canxi lắng đọng trên thành mạch, làm loét mạch máu và dẫn tới vôi hóa thành mạch.
 
 ## [04:03:09] Vì sao người gầy vẫn có axit uric và mỡ máu cao — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=14589s
 
@@ -621,6 +621,9 @@ Bác sĩ nói tế bào bị tổn thương ở cấp độ phân tử và tế 
 **Q: Con cháu nên hỗ trợ người già bị bệnh mạn tính như thế nào, theo bác sĩ?**
 Bác sĩ khen gia đình bác Nghiên chăm lo cẩn thận, chu đáo. Ông kể con bác đã đưa bác đi khám và làm bệnh án. Ông nói người cao tuổi khó tự tiếp cận kiến thức sâu nên cần con cháu hỗ trợ, nhưng không nên ỷ lại và cần tự làm chủ được việc của mình.
 
+**Q: Bác sĩ cảnh báo gì về việc người cao tuổi mua vi chất?**
+Bác sĩ nói nhiều bác đến gặp ông nghe theo những lời trên TikTok và các video ngắn, video giả không đúng, trong khi con cháu không hướng dẫn. Ông nói các bác mua vi chất không đúng, và ông hỏi con cháu đâu (câu tiếp theo trong phiên âm thiếu dấu ngắt nên không diễn giải thêm).
+
 **Q: Con cháu bận đi làm thì có nên để ông bà tự lo sức khỏe không?**
 Bác sĩ nói nhiều người đến gặp ông và nói con cháu bận, không có thời gian chăm sóc, nên ông bà phải tự lo. Ông cho rằng đây là điều chúng ta đang làm sai. Ông kể một ca bệnh có người con gái chăm mẹ gầy yếu, và sau hơn một năm có kiến thức và sự hỗ trợ trong gia đình, người mẹ đã khỏe lên và tăng cân.
 
@@ -636,6 +639,8 @@ Bác sĩ nhấn mạnh vitamin C và E rất quan trọng.
 
 **Q: Những vi chất nào cần bổ sung, theo danh sách của bác sĩ? Vì sao magie và kẽm quan trọng?**
 Bác sĩ nói đầu tiên là magie, rồi canxi, vitamin D3, vitamin tổng hợp (đặc biệt nhóm B), vitamin C, kẽm và cuối cùng là omega 3. Ông gọi canxi, D3 và magie là "bộ ba tam giác vàng". Ông nói nếu thiếu magie, kẽm hay các chất này thì các chất chống oxy hóa cũng mất ý nghĩa.
+
+Bác sĩ nói trong bệnh phổi tắc nghẽn mãn tính, bẫy khí do giãn phế quản và giãn phế nang là chuyện rất phức tạp; cách duy nhất theo ông là bổ sung vi chất thật tốt, tập thở tốt và giải phóng các vấn đề tinh thần để phổi hồi phục, nếu không tình trạng sẽ ngày càng xấu đi.
 
 ## [04:13:09] Glutathione là chủ đề của ngày hôm nay và được truyền thông mô tả thế nào — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=15189s
 
@@ -668,6 +673,9 @@ Bác sĩ nói glutathion không hoạt động được nếu thiếu các yếu
 **Q: Glutathion gồm những axit amin nào và chúng liên kết với nhau như thế nào?**
 Glutathion được tạo từ ba thành phần: glutamat (có trong mì chính), cystein (phần đỏ trong hình vẽ) và glycin.
 
+**Q: Nhóm amin, nhóm axit và cacbon alpha trong axit amin là gì?**
+Bác sĩ giải thích rằng chất có nhóm amin (NH2) và nhóm axit (COOH) thì gọi là axit amin. Cacbon nào gắn với nhóm amin thì được gọi là cacbon alpha; cacbon tiếp theo là cacbon beta, và cacbon ở cuối mạch là cacbon gamma, nơi tạo thành khớp nối chắc. Cacbon alpha không bền và rất dễ bị phá vỡ, do có sự chuyển dịch electron của nitơ và của oxy trong nhóm cacbonyl.
+
 **Q: Phần nào của glutathion trực tiếp gắp chất độc và gốc tự do?**
 Bác sĩ ví glutathion như một chiếc kìm. Phần mũi kìm là nhóm -SH (thiol). Nhóm này có hydro và nguyên tử lưu huỳnh luôn sẵn sàng nhường electron và H+. Glutamat giữ cho "kìm" ổn định, còn glycin là cánh tay chuyển động.
 
@@ -680,7 +688,7 @@ Bác sĩ nói liên kết cacbon gamma giữa glutamat và cystein là bước q
 Gốc tự do thì đi cướp electron và H+, nên glutathion gắp và trung hòa chúng.
 
 **Q: Sau khi glutathion đã gắp chất độc thì điều gì xảy ra, và cơ thể có tái tạo lại không?**
-Sau khi nhường electron và H+, mũi kìm bị hỏng, và glutathion được ký hiệu là GSH. Hai glutathion hỏng sẽ khóa vào nhau tạo thành GSSG. Ghi chú: GSSG là xác nhận của người duyệt; phiên âm không chứa (phiên âm ghi "GSGS"). Được chuyển đến một "nhà máy" tái tạo (bản ghi viết là "redacta"), nơi cần năng lượng NADPH từ hô hấp tế bào. NADPH cung cấp electron và H+ để tạo lại hai glutathion hoàn chỉnh. Ghi chú: NADPH là xác nhận của người duyệt; phiên âm không ghi đúng "NADPH"; có "NA"/"DPH" ngắt dòng và "NADH". 
+Sau khi nhường electron và H+, mũi kìm bị hỏng, và glutathion được ký hiệu là GSH. Hai glutathion hỏng sẽ tạm thời khóa vào nhau để các thành phần khác không đến làm hỏng thêm, tạo thành GSSG. Ghi chú: GSSG là xác nhận của người duyệt; phiên âm không chứa (phiên âm ghi "GSGS"). Được chuyển đến một "nhà máy" tái tạo (bản ghi viết là "redacta"), nơi cần năng lượng NADPH từ hô hấp tế bào. NADPH cung cấp electron và H+ để tạo lại hai glutathion hoàn chỉnh. Ghi chú: NADPH là xác nhận của người duyệt; phiên âm ghi "NA" / "DPH" ngắt dòng. 
 
 ## [04:33:26] Ba loại gốc tự do chính trong cơ thể — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=16406s
 
@@ -729,7 +737,7 @@ Bác sĩ nói ti thể là nơi diễn ra trao đổi chất, đốt cháy đư�
 ## [04:53:37] Bổ sung vi chất có liên quan đến cân nặng và đường huyết không? — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=17617s
 
 **Q: Bổ sung vi chất có giúp giảm cân và đường huyết không? Trường hợp chị Ngọc Thơ và chị Ngân ra sao?**
-Bác sĩ kể trường hợp chị Ngọc Thơ, giảm từ 56–57 kg xuống 52–53 kg sau khi bổ sung vi chất. Bác sĩ giải thích rằng khi glutathion hoạt động hiệu quả, quá trình đốt cháy năng lượng tạo ra ATP, CO2 và nước diễn ra tốt hơn, giúp đốt đường, mỡ và đạm thừa. Bác sĩ cũng kể trường hợp chị Ngân, điều dưỡng ở một bệnh viện lớn tại Hà Nội, có chồng bị tiểu đường (bác sĩ nói “chồng”; theo chủ sở hữu, ý là bố chồng): sau khi bổ sung vi chất, đường huyết giảm, và bác sĩ nói nhiều người không cần dùng thuốc đường huyết nữa. Bác sĩ không nêu rõ liều hay điều kiện cụ thể.
+Bác sĩ kể trường hợp chị Ngọc Thơ, giảm từ 56–57 kg xuống 52–53 kg sau khi bổ sung vi chất. Bác sĩ giải thích rằng khi glutathion hoạt động hiệu quả, quá trình đốt cháy năng lượng tạo ra ATP, CO2 và nước diễn ra tốt hơn, giúp đốt đường, mỡ và đạm thừa. Bác sĩ cũng kể trường hợp chị Ngân, điều dưỡng ở một bệnh viện lớn tại Hà Nội, có chồng bị tiểu đường (bác sĩ nói “chồng”; theo chủ sở hữu, ý là bố chồng): sau khi bổ sung vi chất, đường huyết giảm, và bác sĩ nói nhiều người không cần dùng thuốc đường huyết nữa.
 
 ## [04:55:35] Glutathion làm trắng da theo cơ chế nào? — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=17735s
 
@@ -758,7 +766,7 @@ Glutathione khi uống theo đường miệng có hai dạng là viên nén ho�
 Liposome là công nghệ dẫn thuốc, dùng màng lipid bọc quanh hoạt chất, giống màng tế bào, để giúp chất đi tới đích tốt hơn. Bác sĩ nêu hai điều cần lưu ý: thứ nhất, chất lượng phụ thuộc nhà sản xuất, vì có nhiều loại túi liposome (túi to, túi nhỏ, túi đơn, túi kép) và không phải nhà sản xuất nào cũng làm tốt; thứ hai, liposome vẫn có thể bị axit dạ dày, enzyme dạ dày và ruột non phân hủy, và chưa chắc qua được chỗ này, mà có qua cũng không nhiều. Vì vậy, theo bác sĩ, không phải sản phẩm liposome nào uống cũng tốt. Bác sĩ hẹn sẽ phân tích sâu hơn về công nghệ này trong một buổi khác nếu người xem muốn.
 
 **Q: Ngậm glutathione dưới lưỡi có ngấm được nhiều không?**
-Ngậm dưới lưỡi là đường thứ ba, vì niêm mạc lưỡi có mạch máu và thuốc không phải đi qua dạ dày và ruột. Bác sĩ nói một số thuốc (như thuốc hạ sốt cho trẻ em) vẫn dùng cách này, nhưng với các sản phẩm glutathione thì lượng ngấm vào không nhiều. Theo bác sĩ, ngậm dưới lưỡi là một giải pháp nhưng không phải là nhiều.
+Ngậm dưới lưỡi là đường thứ ba, vì niêm mạc lưỡi có mạch máu và thuốc không phải đi qua dạ dày và ruột. Bác sĩ nói người ta vẫn cho trẻ em bị sốt hoặc một số thuốc ngậm dưới lưỡi, nhưng với các sản phẩm glutathione thì lượng ngấm vào không nhiều. Theo bác sĩ, ngậm dưới lưỡi là một giải pháp nhưng không phải là nhiều.
 
 **Q: Tiêm glutathione có an toàn không?**
 Bác sĩ cho rằng đường tiêm "quá nguy hiểm", có thể gây sốc và ngộ độc. Bác sĩ nêu FDA của Mỹ không đồng ý và khuyến cáo không dùng đường này vì nguy cơ sốc và ngộ độc. Bác sĩ khuyên người xem không nên dại dột dùng đường tiêm.
@@ -771,7 +779,7 @@ Theo bác sĩ, cách khôn ngoan nhất là để cơ thể tự tổng hợp gl
 ## [05:15:59] Thực phẩm chứa cơ chất tổng hợp glutathione và số loại thực phẩm mỗi ngày — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=18959s
 
 **Q: Ăn gì để bổ sung cystein cho cơ thể? Thực phẩm nào có chất này, và nên ăn bao nhiêu loại mỗi ngày?**
-Bác sĩ nói “Fittain” (bản phiên âm ghi như vậy, chưa rõ) khá hiếm trong đồ ăn thức uống; sau đó gọi “những các cái cơ chất này” có trong “da cầm” (thịt gà, thịt ngan, thịt vịt), trứng, sữa, rau cải xanh, các loại bì/da và nước xương hầm. Vì vậy cần ăn đa dạng, phong phú thực phẩm. Theo bác sĩ, nên ăn 25 loại thực phẩm trong một tuần, và 12 loại trong một ngày. Ghi chú của người tóm tắt (không phải nội dung chương trình): đây là cách nói trong bản phiên âm, nên người xem nên đối chiếu lại nếu cần. Bác sĩ nói ăn đủ như vậy kết hợp với bổ sung đủ vi chất sẽ giúp cơ thể tổng hợp glutathione tốt hơn.
+Bác sĩ nói cystein (xác nhận của người duyệt; phiên âm ghi “Fittain”) khá hiếm trong đồ ăn thức uống; sau đó gọi “những các cái cơ chất này” có trong “da cầm” (thịt gà, thịt ngan, thịt vịt), trứng, sữa, rau cải xanh, các loại bì/da và nước xương hầm. Vì vậy cần ăn đa dạng, phong phú thực phẩm. Theo bác sĩ, nên ăn 25 loại thực phẩm trong một tuần, và 12 loại trong một ngày. Bác sĩ nói ăn đủ như vậy kết hợp với bổ sung đủ vi chất sẽ giúp cơ thể tổng hợp glutathione tốt hơn.
 
 ## [05:17:28] Giảm gốc tự do, lối sống và cách ăn uống để bảo vệ glutathione — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=19048s
 
@@ -783,7 +791,7 @@ Bác sĩ nói đừng tránh betacaroten như các chị đang bình luận.
 ## [05:19:25] Quan điểm của bác sĩ về sản phẩm glutathione đắt tiền — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=19165s
 
 **Q: Glutathione đắt tiền có đáng mua không? Quảng cáo trắng da thần kỳ có đúng không?**
-Bác sĩ nói glutathione đang bán rất đắt và là sản phẩm "hot" trên thị trường. Theo quan điểm cá nhân của bác sĩ, người ta hoàn toàn có thể hiểu cơ chế và kích hoạt cơ thể có đủ glutathione, không nhất thiết phải dùng sản phẩm bổ sung đắt tiền. Nếu có tiền thì có thể mua thử và có hiệu quả, nhưng bác sĩ cho rằng nói hiệu quả "thần kỳ", trắng da "ngoạn mục" là không phù hợp. Bác sĩ nói trắng da ngoạn mục “chẳng qua là vì” bổ sung vi chất tốt, hiểu cơ chế và bảo vệ được cơ thể thì cơ thể sẽ thay đổi đi rất nhiều.
+Bác sĩ nói có những sản phẩm glutathione bán rất đắt và đã trở thành sản phẩm khá "hot" trên thị trường. Theo quan điểm cá nhân của bác sĩ, người ta hoàn toàn có thể hiểu cơ chế và kích hoạt cơ thể có đủ glutathione, không nhất thiết phải dùng sản phẩm bổ sung đắt tiền. Nếu có tiền thì có thể mua thử và có hiệu quả, nhưng bác sĩ cho rằng nói hiệu quả "thần kỳ", trắng da "ngoạn mục" là không phù hợp. Bác sĩ nói trắng da ngoạn mục “chẳng qua là vì” bổ sung vi chất tốt, hiểu cơ chế và bảo vệ được cơ thể thì cơ thể sẽ thay đổi đi rất nhiều.
 
 ## [05:22:22] Lưu ý về tính chất tham khảo của nội dung — https://www.youtube.com/watch?v=V-Qfwjo28Zg&t=19342s
 
