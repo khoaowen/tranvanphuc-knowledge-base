@@ -645,6 +645,23 @@ class GenerationFailureTest(Harness):
         self.assertEqual(self.calls["tests"], 1)
 
 
+class CliProviderTest(Harness):
+    def test_claude_provider_builds_cli_client_without_any_gemini_config(self):
+        built = []
+        self.deps.make_cli_client = lambda provider, model=None: built.append((provider, model)) or object()
+        self.deps.make_client = lambda key, model: self.fail("gemini client must not be built")
+        rc = self.run_sync(env={}, extra=("--provider", "claude"))
+        self.assertEqual(rc, 0)
+        self.assertEqual(built, [("claude", None)])
+        self.assertEqual(len(self.calls["summarize"]), 1)
+
+    def test_make_cli_client_selects_provider(self):
+        self.assertIsInstance(weekly_sync.make_cli_client("claude"), weekly_sync.review_batch.ClaudeClient)
+        self.assertIsInstance(weekly_sync.make_cli_client("codex"), weekly_sync.review_batch.CodexClient)
+        with self.assertRaises(ValueError):
+            weekly_sync.make_cli_client("nope")
+
+
 class SecretsTest(Harness):
     def test_key_is_removed_from_the_environment_and_never_reported(self):
         self.summarize_mode = "raise"

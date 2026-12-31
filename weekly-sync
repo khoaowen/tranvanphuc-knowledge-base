@@ -20,6 +20,9 @@ def main():
     mode.add_argument('--resume', type=Path, help='existing evidence directory (skip prepare)')
     mode.add_argument('--recover', action='store_true',
                       help='adopt verified untracked prepared artifacts whose report was lost (no fetch)')
+    parser.add_argument('--provider', choices=['claude', 'codex', 'gemini'], default='claude',
+                        help='summarizer backend (default: claude CLI login; gemini prompts for an API key)')
+    parser.add_argument('--model', default=None, help='model for claude/codex')
     args = parser.parse_args()
     os.chdir(ROOT)
     os.environ.pop('GEMINI_API_KEY', None)  # Only the summarizer receives a prompted key.
@@ -129,18 +132,26 @@ def main():
     if targets:
         if any((ROOT / i['dir'] / 'summary.md').exists() for i in targets):
             raise RuntimeError('An unrecorded summary exists; inspect it rather than repeat generation.')
-        model = subprocess.check_output(['gh', 'variable', 'get', 'GEMINI_MODEL'], text=True).strip()
-        if not model:
-            raise RuntimeError('GEMINI_MODEL repository variable is empty.')
-        os.environ['GEMINI_MODEL'] = model
-        print(f'Gemini model: {model}. API charges may apply.')
-        key = getpass.getpass('Gemini API key (hidden; not saved): ')
-        if not key:
-            raise RuntimeError('No key entered.')
-        try:
-            run('summarize', [str(python), 'scripts/weekly_sync.py', 'summarize', '--report', str(report)], key)
-        finally:
-            key = None
+        command = [str(python), 'scripts/weekly_sync.py', 'summarize', '--report', str(report),
+                   '--provider', args.provider]
+        if args.model:
+            command += ['--model', args.model]
+        if args.provider == 'gemini':
+            model = subprocess.check_output(['gh', 'variable', 'get', 'GEMINI_MODEL'], text=True).strip()
+            if not model:
+                raise RuntimeError('GEMINI_MODEL repository variable is empty.')
+            os.environ['GEMINI_MODEL'] = model
+            print(f'Gemini model: {model}. API charges may apply.')
+            key = getpass.getpass('Gemini API key (hidden; not saved): ')
+            if not key:
+                raise RuntimeError('No key entered.')
+            try:
+                run('summarize', command, key)
+            finally:
+                key = None
+        else:
+            print(f'Summarizing with the local {args.provider} CLI login (no API key).')
+            run('summarize', command)
     state = check_state()
     print('Notices:', state['notices'])
     confirm(f'Validate, test, COMMIT and PUSH to origin/{branch}?')

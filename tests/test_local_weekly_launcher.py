@@ -123,8 +123,9 @@ class LocalWeeklyLauncherTest(unittest.TestCase):
 
     def invoke(self, resume=False, answers=('y', 'y'), resume_env=False, argv=None):
         if argv is None:
-            argv = ['weekly-sync', '--resume', str(resume if isinstance(resume, Path) else self.evidence)] \
-                if resume else ['weekly-sync']
+            argv = ['weekly-sync', '--provider', 'gemini', '--resume',
+                    str(resume if isinstance(resume, Path) else self.evidence)] \
+                if resume else ['weekly-sync', '--provider', 'gemini']
         env = {'PATH': '/bin', 'GEMINI_API_KEY': 'inherited-secret'}
         if resume_env:
             env['WEEKLY_RUN'] = str(resume_env if isinstance(resume_env, Path) else self.evidence)
@@ -153,6 +154,15 @@ class LocalWeeklyLauncherTest(unittest.TestCase):
             else:
                 self.assertNotIn('GEMINI_API_KEY', env)
         self.assertIn(['git', 'pull', '--ff-only', 'origin', 'feature'], [c for c, _ in self.commands])
+
+    def test_claude_provider_never_prompts_for_or_passes_a_key(self):
+        with patch('getpass.getpass', side_effect=AssertionError('no key prompt')):
+            self.invoke(argv=['weekly-sync', '--provider', 'claude'])
+        self.assertEqual(self.phases(), ['prepare', 'summarize', 'finalize'])
+        for cmd, env in self.commands:
+            self.assertNotIn('GEMINI_API_KEY', env)
+            if 'summarize' in cmd:
+                self.assertEqual(cmd[cmd.index('--provider') + 1], 'claude')
 
     def test_secret_scanner_preflight_runs_first_and_a_failure_stops_everything(self):
         self.invoke()
@@ -250,7 +260,7 @@ class LocalWeeklyLauncherTest(unittest.TestCase):
     def test_recover_ignores_stale_weekly_run_skips_prepare_and_scopes_key(self):
         self.untracked = 'videos/new/metadata.json\nvideos/new/transcript.md\nvideos/other/metadata.json\n'
         self.detector.get_channel_video_ids = lambda _: self.fail('recovery must not detect')
-        self.invoke(argv=['weekly-sync', '--recover'], resume_env=self.evidence / 'lost-tmp')
+        self.invoke(argv=['weekly-sync', '--provider', 'gemini', '--recover'], resume_env=self.evidence / 'lost-tmp')
         self.assertEqual(self.phases(), ['summarize', 'finalize'])
         self.assertEqual(len(self.recovery_saves), 1)
         self.assertFalse(any(c[0] == 'git' for c, _ in self.commands))

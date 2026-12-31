@@ -6,7 +6,7 @@ Three phases share one JSON report/state file (never parsed from human text):
   prepare    detect unseen videos (newest first), select the first distinct
              unseen ID, queue the rest as metadata-only `pending`, fetch the
              selected video's captions (complete fetch result or nothing).
-  summarize  Gemini-summarize the selected video. The only phase that reads
+  summarize  Summarize the selected video (Gemini, or local claude/codex CLI via --provider). The only phase that reads
              GEMINI_API_KEY; it is removed from the environment immediately.
              A failed or invalid generation restores the prior summary
              byte-for-byte and marks it stale (validate_summaries --mark-stale).
@@ -45,6 +45,7 @@ import generate_index  # noqa: E402
 import queue_state  # noqa: E402
 import scan_secrets  # noqa: E402
 import summarize  # noqa: E402
+import review_batch  # noqa: E402
 import validate_summaries  # noqa: E402
 
 STATE_VERSION = 1
@@ -73,6 +74,15 @@ def default_run_tests(repo):
     return result.returncode == 0
 
 
+def make_cli_client(provider, model=None):
+    """Subscription-login CLI client (`claude -p` or `codex exec`); no API key involved."""
+    if provider == "claude":
+        return review_batch.ClaudeClient("claude", model or "sonnet")
+    if provider == "codex":
+        return review_batch.CodexClient("codex", *( [model] if model else [] ))
+    raise ValueError(f"unknown provider: {provider}")
+
+
 class Deps:
     """Injectable seams; tests overwrite attributes."""
 
@@ -84,6 +94,7 @@ class Deps:
         self.fetch_one = fetch_transcript.fetch_one_video
         self.summarize = summarize.summarize_video
         self.make_client = summarize.GeminiClient
+        self.make_cli_client = make_cli_client
         self.validate = validate_summaries.validate_video
         self.mark_stale = self._mark_stale
         self.run_tests = lambda: default_run_tests(self.repo)
@@ -292,6 +303,7 @@ def generate_summary(deps, args, state, item, client, redact):
 
 def phase_summarize(args, deps, state):
     key = os.environ.pop(SECRET_ENV, "")
+    provider = getattr(args, "provider", "gemini")
     model = os.environ.get("GEMINI_MODEL", "")
 
     def redact(text):
@@ -302,11 +314,14 @@ def phase_summarize(args, deps, state):
                and not (deps.repo / i["dir"] / "summary.md").exists()]
     if not targets:
         return
-    if not key or not model:
+    if provider in ("claude", "codex"):
+        client = deps.make_cli_client(provider, getattr(args, "model", None))
+    elif not key or not model:
         add(state, "failures",
             "GEMINI_API_KEY/GEMINI_MODEL not configured: selected video stays transcribed")
         return
-    client = deps.make_client(key, model)
+    else:
+        client = deps.make_client(key, model)
     for item in targets:
         generate_summary(deps, args, state, item, client, redact)
 
@@ -636,6 +651,9 @@ def build_parser():
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--branch", default=None, help="target branch (default: checked-out branch)")
     parser.add_argument("--reduce-max-chars", type=int, default=summarize.DEFAULT_REDUCE_MAX_CHARS)
+    parser.add_argument("--provider", choices=["gemini", "claude", "codex"], default="gemini",
+                        help="summarizer backend; claude/codex use the local CLI login (no API key)")
+    parser.add_argument("--model", default=None, help="model for --provider claude/codex")
     return parser
 
 
