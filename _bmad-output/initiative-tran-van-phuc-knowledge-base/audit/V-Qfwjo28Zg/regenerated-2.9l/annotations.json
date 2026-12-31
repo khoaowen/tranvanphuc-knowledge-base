@@ -93,7 +93,7 @@
         "transcript_sha256": "dedb6e4d414945da6e0c7895fbcdf5344d5c366305b1bcc7a034eb6cc59776e4"
       },
       "contradiction_review": {
-        "note": "Owner reply 2026-12-23: yes to a contradiction review confirming GSSG for claim c499; the captions read 'GSGS', audio-confirmed GSSG. Transcribed by the prep-run13 worker. The reply gives a date only, so approved_at is set to the start of that day.",
+        "note": "Owner reply 2026-12-23: yes to a contradiction review confirming GSSG for claim c499; the captions read 'GSGS', audio-confirmed GSSG. Transcribed by the prep-run13 worker. The reply gives a date only, so approved_at is set to the start of that day. Owner delegated extension 2026-12-28 (chat 'Confirm'): adds the 04:31:01-04:31:52 span run 15 quoted (D-291 option B); same finding, GSGS caption is audio-confirmed GSSG. Entered by the agent.",
         "evidence": [
           {
             "quote": "hai cái kìm này bây giờ sẽ rơi\nvào trạng thái là chúng ta thấy gì? Cả\nhai kìm này đều hỏng thì các mũi kìm nó\nđám vào nhau tạm thời để tạo nên một cái\nphức hợp gọi là GSGS.",
@@ -106,6 +106,10 @@
           {
             "quote": "hai cái kìm này bây giờ sẽ rơi\nvào trạng thái là chúng ta thấy gì? Cả\nhai kìm này đều hỏng thì các mũi kìm nó\nđám vào nhau tạm thời để tạo nên một cái\nphức hợp gọi là GSGS.\nThế phức hợp GSGS này thì không hoạt\nđộng được nữa.",
             "timestamp": "04:31:42-04:31:58"
+          },
+          {
+            "quote": ">> Tái tạo lại thì bây giờ hai cái kìm một\ncái kìm nó hỏng mũi nó tìm một cái kìm\nkhác thì hai mũi hỏng này bắt đầu nó tạm\nthời nó khóa vào nhau.\n>> Vâng.\n>> Nó tạm thời nó khóa vào nhau để cho\nkhông các cái thành phần khác không đến\nlàm hỏng nó. Chúng ta sẽ thấy đây nó\nkhóa vào nhau chưa ạ?\n>> Vâng. nó khóa vào nhau cái là\n>> hai cái SCH này nó ở đây nó còn thiếu\nmột tôi viết nó xuống đây còn thiếu là\nhai cái lưu hình nó liên kết vào với\nnhau đây một cái lưu hình trên và một\ncái lưu hình dưới. Tức là hai lưu hình\nliên kết với nhau chỉ bỏ cái gì thôi ạ?\nChỉ bỏ H đi thôi.\n>> Vâng.\n>> Đúng chưa? Thế thì\nkia nó sẽ còn có GS thì liên kết GS thì\nnó bỏ H này đi rồi, bỏ electron đi rồi\nthì cái hai cái kìm này bây giờ sẽ rơi\nvào trạng thái là chúng ta thấy gì? Cả\nhai kìm này đều hỏng thì các mũi kìm nó\nđám vào nhau tạm thời để tạo nên một cái\nphức hợp gọi là GSGS.",
+            "timestamp": "04:31:01-04:31:52"
           }
         ],
         "approval": {
