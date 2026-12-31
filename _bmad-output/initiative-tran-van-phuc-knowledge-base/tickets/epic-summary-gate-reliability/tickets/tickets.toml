@@ -220,3 +220,15 @@ after = [17]
 hitl = true
 risk = "high"
 refine = true
+
+[[entry]]
+id = 20
+type = "story"
+title = "Gate: a contradiction reply that corrects itself is read as a dismissed finding, not blocked"
+description = "The whole-transcript check sometimes replies contradicts:true with quotes whose own reasons say they do not contradict, then corrects itself or answers false on the re-ask. Story 3.19 blocks that entry every time (annotations ann-003 and ann-008 of V-Qfwjo28Zg 2.9l). After this story each quote carries its own verdict, and a well-formed reply whose quotes all say no contradiction counts as none, with the dismissed quotes listed for the owner. Changes scripts/ and a paid prompt. Source: 2.9 run 16, 2026-12-28."
+verify = "On synthetic fixtures, a reply whose every quote says it does not contradict counts as no contradiction and lists the dismissed quotes; any quote that says it contradicts still blocks or fails the claim; a malformed reply still gets one re-ask."
+covers = ["E3-R1"]
+after = [19]
+hitl = true
+risk = "high"
+refine = true
