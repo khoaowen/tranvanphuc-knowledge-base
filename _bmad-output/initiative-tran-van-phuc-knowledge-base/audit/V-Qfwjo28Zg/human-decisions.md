@@ -166,3 +166,11 @@ Ledger now holds 11 entries, SHA-256 `1806561f404208c3507709d352bc702802eaea5d50
 - No gate run yet; run 9 needs its own owner yes. Not applied, not unblocked; `videos/` stays at `8c910a25…0979`.
 
 - Owner yes (2026-12-15): one gate run 9, once, on `regenerated-2.9j/summary.md` (SHA `12ae7919…48d7`, unchanged) with its 11-entry ledger and the 63 gap decisions. Run cap amended for run 9 on 2.9j only. To be run in a fresh session. Not started. Applying to `videos/` (criterion 6) and unblocking (criterion 7) still need your separate yes after you see the result and the diff.
+
+## 2.9 — owner override: apply 2.9l and unblock V-Qfwjo28Zg, 2026-12-28
+
+- **This is an owner override, not a gate pass.** Run 14 on `regenerated-2.9l/summary.md` (SHA `fbb4e1dd…fb13`) was a provisional pass; the `--final` run 15 was `unresolved` (its own verdict `fail`: c499 / ann-006, plus 2 undecided model omissions at 01:15:55–01:16:08 and 04:12:21–04:12:39). The final result is not confirmed. Records: `regenerated-2.9l/gate-run14/`, `gate-run15/`.
+- Owner decision (2026-12-28, chat): "I need to unblock the video", then chose to apply 2.9l and unblock. Criteria 6 and 7 are amended for this decision: a confirmed gate pass is not required, and the owner accepts the open items above.
+- Applied: `videos/…/summary.md` now equals `regenerated-2.9l/summary.md` (was `8c910a25…0979`). The owner had not read the diff when the agent applied it; revert with git.
+- Unblocked for publication by the owner's decision. Not published by the agent.
+- The gate work (fresh pair with c499 and the two omissions settled) continues separately; this override does not close ticket 2.9.
