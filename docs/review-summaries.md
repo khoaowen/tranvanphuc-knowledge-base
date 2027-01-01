@@ -157,7 +157,7 @@ One unreviewed finding fails the claim, even when its other findings are reviewe
 
 **The model's stated reason**
 
-The whole-transcript check must give a `reason` with each quote: one line, in the model's own words, saying what in the quote contradicts the claim. The gate keeps it unchanged beside `quote` and `timestamp`, on reviewed and unreviewed findings, wherever `review.md` shows the finding. For a claim you still have to decide, `findings` in `owner_decisions_needed` also gives it. A finding of the ordinary review has its `finding` text instead, and no `reason`.
+The whole-transcript check must give a `reason` with each quote: one line, in the model's own words, saying what in the quote contradicts the claim, or why it does not. The gate keeps it unchanged beside `quote` and `timestamp`, on reviewed and unreviewed findings, wherever `review.md` shows the finding. For a claim you still have to decide, `findings` in `owner_decisions_needed` also gives it. A finding of the ordinary review has its `finding` text instead, and no `reason`.
 
 - When a contradiction has a verbatim quote whose reason is missing, has no words or holds a line break, or when the reply is truncated or malformed (also when it repeats a field), the check asks the model once more, and never a third time for that entry in the run. This is one more paid call with the whole transcript.
   - The second reply is used alone. The two replies are never merged.
@@ -169,6 +169,17 @@ The whole-transcript check must give a `reason` with each quote: one line, in th
 - When the second reply is not usable either, the run stops with an error naming the ledger entry. The entry is not narrowed to the other quotes. The run stores no result: a `--final` run then pays for every model call again, while a provisional run keeps its finished chunk reviews.
 - The reason decides nothing: it is not used to match a finding to your review, and two runs that word it differently can still confirm.
 
+**The verdict of each quote**
+
+Each quote also carries its own yes/no verdict, `contradicts_claim`, given after its reason so that the model has reasoned first. The item is `{quote, timestamp, reason, contradicts_claim}`.
+
+- Only a quote whose verdict is `true` is a finding, handled as described above. A quote whose verdict is `false` is a **dismissed quote**: it never fails a claim and needs no review of yours, but the gate lists it. The entry's answer `contradicts` is `true` only when at least one quote says `true`. A reply that answers `true` while every quote says `false` is no contradiction, so the claim is not blocked (story 3.20).
+- Every quote must be verbatim at its time, have a usable reason and a verdict that is exactly `true` or `false`, whatever the answer is. One quote that is not, blocks the entry and names it; nothing is narrowed. A missing reason is asked for once more, as above. A missing or non-boolean verdict is not: the run stops at once.
+- An answer of "no contradiction" beside a quote whose verdict is `true` stops the run at once too, without a second question. The entry is named.
+- Text after the JSON object (a closing code fence is not text) makes the reply malformed, so it is asked again once, and the first reply then cannot be compared: the run stops when the second reply is usable. This holds even if the text is a correction of the reply, so a model that first says yes and then corrects itself in words is blocked. The verdict has to be inside each item.
+- A second question must not turn a finding into a dismissal. When the first reply is cut off or malformed but readable as far as it goes, a quote that said `true`, or that shows no verdict while the answer is yes, must come back with `true`. A quote that said `false` must come back too, with either verdict, so that it stays listed. A quote with no verdict under an answer of no asks nothing. A `true` quote counts even under an answer of no.
+- Each dismissed quote is listed in the report: `owner_gate.dismissed_quotes` (claim, ledger entry, quote, time and the model's reason, as stored) and one `dismissed-quote` caveat per quote. A result stored under an earlier rules version, or a cached outcome without verdicts, is not reused.
+
 **Known limit:** the tool cannot compare meanings, so a different contradiction quoted around the same caption also counts as reviewed. That is why the release record must list the text of every overridden finding: read each one before you release, and look for a `reason` or `finding` that is not the objection you reviewed. The reason is the model's own statement and may be wrong or vague, so still read those captions in the transcript against the claim.
 
 **Old reviews:** a review with only `evidence` and neither `term` nor `captions` is still accepted, but it covers nothing. The claim's note says which fields are missing; the owner must add them with a new approval (the tool cannot tell a new approval from the old one). A new review may keep `evidence`; it is checked but not used for matching. Changing the ledger changes its hash, so then run a fresh pair.
@@ -179,6 +190,8 @@ The whole-transcript check must give a `reason` with each quote: one line, in th
 - `overrides` in `unresolved` means an override names no caption. It always blocks.
 - `overridden_findings` lists every distinct finding the reviews overrode in either run: `claim_id`, `ledger_ref`, `quote`, `timestamp`, `finding` (when the ordinary review gave one), `reason` (when the whole-transcript check reported it), `named_captions` and `reported_in` (`provisional`, `final` or both). A quote and time given with two different reasons, by two runs or within one, has one row per reason; read those rows closely, because the second reason may be a new objection. The release record is checked against this list, not against `review-provisional.md`.
 
+- `dismissed_quotes` lists every distinct quote the contradiction check dismissed in either run: `claim_id`, `ledger_ref`, `quote`, `timestamp`, `reason` and `reported_in` (`provisional`, `final` or both). A quote given two different reasons has one row per reason. The list is for you to read: the two runs are not compared on it, and runs that dismiss different quotes can still confirm.
+
 **Releasing:** `owner-release.json` must have its own `overridden_findings` list with every one of those findings, none missing, extra or repeated:
 
 ```json
@@ -188,5 +201,12 @@ The whole-transcript check must give a `reason` with each quote: one line, in th
 ```
 
 Copy `reason` and `finding` exactly as stored, and leave either one out only where the stored finding has none. Other fields may be copied along; they are not compared. The list may be absent only when the pair overrode nothing.
+
+It must also have a `dismissed_quotes` list with every dismissed quote of the confirmation, none missing, extra, repeated or reworded, so that you have read what the check set aside. Each row needs `claim_id`, `ledger_ref`, `quote`, `timestamp` and `reason`, exactly as stored; other fields may be copied along and are not compared. A quote that is omitted or reworded keeps the video unpublishable. The key may be absent only when the confirmation lists none.
+
+```json
+"dismissed_quotes": [
+  {"claim_id": "c002", "ledger_ref": "a1", "quote": "<as stored>", "timestamp": "00:02:00", "reason": "<as stored>"}]
+```
 
 Model-based fidelity judgments are not a substitute for human medical or editorial review. The software verifies record structure, evidence quote presence and hash freshness, not semantic entailment; Claude may miss issues. Usage-limit messages stop the batch and report the reset hint while preserving already committed reviews.

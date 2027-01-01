@@ -30,9 +30,9 @@ UNUSABLE = {"missing": ABSENT, "null": None, "empty": "", "blank": " \t ", "word
             "break at the start": f"\n{SPELLING}"}
 
 
-def cite(found, reason=SPELLING):
+def cite(found, reason=SPELLING, contradicts_claim=True):
     """One evidence item of the contradiction check, as the model states it."""
-    item = {"quote": found[0], "timestamp": found[1], "reason": reason}
+    item = {"quote": found[0], "timestamp": found[1], "reason": reason, "contradicts_claim": contradicts_claim}
     return {k: v for k, v in item.items() if v is not ABSENT}
 
 
@@ -89,7 +89,7 @@ class Asked(Case):
             asked = prompt.split(T)[1]  # after the transcript, so the words cannot come from it
             shape = asked[asked.index('{"contradicts"'):].replace("bool", "true")
             item, = json.loads(shape)["evidence"]
-            self.assertEqual(set(item), {"quote", "timestamp", "reason"})
+            self.assertEqual(set(item), {"quote", "timestamp", "reason", "contradicts_claim"})
             for words in ("every evidence item", "one line", "what in the quote contradicts the claim"):
                 self.assertIn(words, asked)
         self.assertEqual(len(prompts), 2)
@@ -174,13 +174,14 @@ class NoReason(Case):
         error, = self.errors(Replies(cite(ON_X, ABSENT), cite(invented)))
         self.assertIn("1 of 2 cited items are not verbatim", error["error"])
 
-    def test_r3_without_a_contradiction_nothing_blocks_and_that_evidence_is_not_stored(self):
-        checker = Replies(cite(ON_X, ABSENT), cite(OTHER, "một\nhai"), cite(WIDE_X), contradicts=False)
+    def test_r3_without_a_contradiction_nothing_blocks_and_the_dismissed_quotes_are_stored(self):
+        dismissed = [cite(ON_X, SPELLING, False), cite(OTHER, "một hai", False), cite(WIDE_X, NEW, False)]
+        checker = Replies(*dismissed, contradicts=False)
         gate = self.run_gate(checker=checker)
         self.assertEqual(gate["verdict"], f"provisional {QUALIFIED}")
         self.assertEqual((gate["overrides"], gate["contradictions"]), ([], []))
         stored = [e for outcome in gate["record"]["contradiction"].values() for e in outcome["evidence"]]
-        self.assertEqual(stored, [cite(WIDE_X)])
+        self.assertEqual(stored, dismissed)
         again = Replies()  # so the stored outcome can always be reused
         self.run_gate(checker=again, previous=gate)
         self.assertEqual(again.calls, [])
@@ -229,7 +230,7 @@ class AskedAgain(Case):
     def test_r12_a_usable_reply_is_never_asked_for_again(self):
         self.assert_evidence([(*ON_X, SPELLING)], said(cite(ON_X)))
         self.assert_evidence([], NOTHING)
-        self.assert_evidence([], said(cite(ON_X, ABSENT), contradicts=False))  # that evidence decides nothing
+        self.assert_evidence([], said(cite(ON_X, contradicts_claim=False), contradicts=False))  # a dismissed quote is no finding
 
     def test_r12_the_second_reply_is_used_when_the_first_lacks_a_reason(self):
         for name, reason in UNUSABLE.items():
@@ -417,7 +418,7 @@ class AskedAgain(Case):
             with self.subTest(name):
                 self.assert_blocked(lost, first, wider)
         self.assert_blocked(lost, cut[:cut.index('", "reason')] + "-", second)  # the range may hold the words twice
-        self.assert_blocked(lost, no_reason, said(cite(ON_X), contradicts=False))
+        self.assert_blocked(lost, no_reason, said(cite(ON_X, contradicts_claim=False), contradicts=False))
         other = f'"evidence": [{item}]}}'
         for name, first in {
                 "a second answer": f'{NOTHING} {{"contradicts": "yes", {other}', "a second answer, cut": f'{NOTHING} {{"contradicts": tr',
@@ -548,18 +549,18 @@ class Cached(Case):
         self.assertEqual(gate["overrides"], first["overrides"])
         self.assertEqual(gate["overrides"][0]["evidence"][0]["reason"], f" {SPELLING}")
 
-    def test_r10_a_result_stored_under_owner_gate_8_is_not_current_not_reused_and_not_released(self):
+    def test_r10_a_result_stored_under_owner_gate_9_is_not_current_not_reused_and_not_released(self):
         current = lambda: og.current_review(self.dir, "rules-1", Replies(), final=True)  # noqa: E731
-        with mock.patch.object(og, "RULES_VERSION", "owner-gate-8"):
+        with mock.patch.object(og, "RULES_VERSION", "owner-gate-9"):
             _, old = self.pair_items([cite(ON_X)], [cite(ON_X)])
             self.assertIsNotNone(current())
             self.assertTrue(self.release(old))  # everything else about it is in order
-        self.assertEqual(old["rules_version"], "owner-gate-8")
+        self.assertEqual(old["rules_version"], "owner-gate-9")
         self.assertIsNone(current())
         self.assertFalse(queue_state.publishable(self.dir))
         checker = Replies(cite(ON_X))
         again = self.run_gate(checker=checker, previous=old)
-        self.assertEqual((again["rules_version"], again["delta"]["reuse_blocked"]), ("owner-gate-9", "review rules changed"))
+        self.assertEqual((again["rules_version"], again["delta"]["reuse_blocked"]), ("owner-gate-10", "review rules changed"))
         self.assertEqual(again["delta"]["mapping"]["reused"], [])
         self.assertEqual(checker.calls, ["a1", "a2"])
 

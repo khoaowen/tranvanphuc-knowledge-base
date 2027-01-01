@@ -44,7 +44,8 @@ class Checker(og.ContradictionChecker):
         self.calls.append((claim_text, transcript_text))
         hit = entry.get("id") in self.contradicts if isinstance(self.contradicts, set) else self.contradicts
         return {"contradicts": hit, "scope": self.scope,
-                "evidence": [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10", "reason": "nói ngược lại"}] if hit else [],
+                "evidence": [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10", "reason": "nói ngược lại",
+                              "contradicts_claim": True}] if hit else [],
                 "transcript_sha256": og.sha256_bytes(transcript_text.encode())}
 
 
@@ -890,7 +891,7 @@ class DeltaReuse(Case):
         first = self.base()
         forged = {
             "bad evidence": lambda o: o.update(contradicts=True, evidence=[
-                {"quote": "câu bịa", "timestamp": "00:00:10", "reason": "nói ngược lại"}]),
+                {"quote": "câu bịa", "timestamp": "00:00:10", "reason": "nói ngược lại", "contradicts_claim": True}]),
             "not a bool": lambda o: o.update(contradicts="no"),
             "other transcript": lambda o: o.update(transcript_sha256="0" * 64),
             "limited scope": lambda o: o.update(scope="snippets"),
@@ -940,7 +941,7 @@ class ModelChecker(Case):
 
         def ask(prompt):
             calls.append(prompt)
-            return "Kết quả:\n" + body + "\nxong"
+            return "Kết quả:\n" + body
         return og.ModelContradictionChecker(ask), calls
 
     def test_prompt_carries_whole_transcript_and_result_records_scope_and_hash(self):
@@ -960,7 +961,7 @@ class ModelChecker(Case):
     def test_gate_with_model_checker_cites_or_qualifies(self):
         self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
         checker, _ = self.reply('{"contradicts": true, "evidence": [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10", '
-                                '"reason": "nói ngược lại"}]}')
+                                '"reason": "nói ngược lại", "contradicts_claim": true}]}')
         g = self.gate(checker)
         self.assertEqual(g["verdict"], "fail")
         self.assertEqual(g["contradictions"][0]["evidence"][0]["timestamp"], "00:02:10")
@@ -2011,8 +2012,10 @@ class ContradictionNeverDropped(Case):
     class Mixed(Checker):
         def check(self, claim_text, transcript_text, entry):
             data = super().check(claim_text, transcript_text, entry)
-            data["evidence"] = [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10", "reason": "nói ngược lại"},
-                                {"quote": "câu bịa", "timestamp": "00:02:10", "reason": "nói ngược lại"}]
+            data["evidence"] = [{"quote": "đoạn bị bỏ sót", "timestamp": "00:02:10", "reason": "nói ngược lại",
+                                 "contradicts_claim": True},
+                                {"quote": "câu bịa", "timestamp": "00:02:10", "reason": "nói ngược lại",
+                                 "contradicts_claim": True}]
             return data
 
     def test_a_cited_item_that_fails_verification_blocks_and_names_the_entry(self):
@@ -2021,9 +2024,18 @@ class ContradictionNeverDropped(Case):
         self.assertEqual(errors[0]["ref"], "a1")
         self.assertIn("not narrowed", errors[0]["error"])
 
-    def test_no_contradiction_means_unverified_items_are_ignored(self):
+    def test_an_unverified_item_blocks_also_when_the_answer_is_no_contradiction(self):
+        """Story 3.20 (owner decision): a dismissed quote must be verbatim too, so it no longer goes unread."""
         self.put(entries=[entry(), entry(id="a0", occurrence=1)], decisions=[FULL_DECISION])
-        self.assertEqual(len(self.gate(self.Mixed(contradicts=False))["owner_asserted"]), 2)
+
+        class Dismissing(self.Mixed):
+            def check(self, claim_text, transcript_text, entry):
+                data = super().check(claim_text, transcript_text, entry)
+                data["evidence"] = [{**e, "contradicts_claim": False} for e in data["evidence"]]
+                return data
+        errors = self.blocked(checker=Dismissing(contradicts=False))
+        self.assertEqual(sorted(e["ref"] for e in errors), ["a0", "a1"])
+        self.assertIn("1 of 2 cited items are not verbatim", errors[0]["error"])
 
 
 class AuditEvidence(Case):

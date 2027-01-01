@@ -111,6 +111,20 @@ def _overridden_findings_listed(release, review, gate, confirmation):
     return present <= known and named == known and len(stored) == len(known) and len(listed) == len(named)
 
 
+def _dismissed_quotes_listed(release, gate, confirmation):
+    """True when the release record lists exactly the quotes the contradiction check dismissed in the confirmed pair
+    (claim, ledger ref, quote, time, reason), none missing, extra, repeated or reworded, and that stored list holds
+    every one the final result itself carries. The record may leave the key out only when the list is empty. Raises
+    KeyError or TypeError on malformed rows."""
+    stored, listed = confirmation.get("dismissed_quotes"), release.get("dismissed_quotes", [])
+    if not isinstance(stored, list) or not isinstance(listed, list):
+        return False  # a confirmation without the list never releases (an absent key is not an empty list)
+    present = {owner_gate.dismissed_key(r) for r in [*gate["dismissed_quotes"],
+                                                     *(c for c in gate["caveats"] if c["kind"] == "dismissed-quote")]}
+    known, named = {owner_gate.dismissed_key(r) for r in stored}, {owner_gate.dismissed_key(r) for r in listed}
+    return present <= known and named == known and len(stored) == len(known) and len(listed) == len(named)
+
+
 def release_publishable(video_dir):
     """The owner-release path (story 3.3, req 8). True only for a final, confirmed qualified result ("pass with N
     owner-asserted claims and M accepted omissions") that the owner released in a dated `owner-release.json`
@@ -125,7 +139,9 @@ def release_publishable(video_dir):
     When the pair overrode contradictions the owner had reviewed, the record's `overridden_findings` must list each one
     that either run reported (claim, ledger ref, quote, timestamp, finding text and the contradiction check's stated
     reason), none missing, extra or repeated, so the owner has read what was overridden (stories 3.16 and 3.19). It may
-    be left out only when there are none.
+    be left out only when there are none. The same holds for its `dismissed_quotes`: the quotes whose own verdict said
+    they do not contradict the claim (claim, ledger ref, quote, time and reason), none missing, extra, repeated or
+    reworded (story 3.20).
     The gate must carry the current owner_gate.RULES_VERSION, and its confirmation the same rules hash as its record.
     The plain-pass rule (current_review) is not touched by this function."""
     video_dir = Path(video_dir)
@@ -186,6 +202,8 @@ def release_publishable(video_dir):
                 or len(listed) != len(asserted)):
             return False
         if not _overridden_findings_listed(release, review, gate, confirmation):
+            return False
+        if not _dismissed_quotes_listed(release, gate, confirmation):
             return False
         # Partial claims are read from the hash-bound ledger, not from a flag stored in review.md.
         ledger = json.loads((video_dir / owner_gate.LEDGER_NAME).read_text(encoding="utf-8"))

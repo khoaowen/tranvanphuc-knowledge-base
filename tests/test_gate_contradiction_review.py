@@ -66,7 +66,7 @@ class Stub(og.ContradictionChecker):
 
     def check(self, claim_text, transcript_text, entry):
         self.calls.append(entry["id"])
-        cited = [{"quote": q, "timestamp": t, "reason": REASON} for q, t in self.found.get(entry["id"], [])]
+        cited = [{"quote": q, "timestamp": t, "reason": REASON, "contradicts_claim": True} for q, t in self.found.get(entry["id"], [])]
         return {"contradicts": bool(cited), "evidence": cited, "scope": "whole-transcript",
                 "transcript_sha256": sha(transcript_text)}
 
@@ -536,7 +536,7 @@ class RulesVersion(Case):
         self.assertFalse(queue_state.release_publishable(self.dir))
         checker = Stub()
         again = self.run_gate(previous=old, checker=checker)
-        self.assertEqual(again["rules_version"], "owner-gate-9")
+        self.assertEqual(again["rules_version"], "owner-gate-10")
         self.assertTrue(again["delta"]["reuse_blocked"])
         self.assertEqual(again["delta"]["mapping"]["reused"], [])
         self.assertEqual(again["delta"]["contradiction_checks"]["reused"], [])
