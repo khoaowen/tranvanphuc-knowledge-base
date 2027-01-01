@@ -10,7 +10,7 @@ context:
   - scripts/queue_state.py
   - docs/review-summaries.md
 after: [19]
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
@@ -81,8 +81,8 @@ Verify: run `python3 -m unittest discover -s tests`; all pass offline, and the R
 
 ## Notes
 
-- Held: the 2026-12-26 and 2026-12-27 scope exceptions cover only 3.16–3.19. Build waits for the owner's own dated scope exception for 3.20.
-- Open question: may a quote the model itself marks "does not contradict" be dismissed by the gate? It is the model's own judgement, so it can be wrong. R3 and R4 keep every dismissed quote visible to the owner and in the release record.
+- Scope exception: recorded in the initiative file, "Scope exception extension — 2026-12-28 (story 3.20)". The hold is removed.
+- Decision (2026-12-28, owner): "Approve": a quote the model itself marks "does not contradict" may be dismissed by the gate. It is the model's own judgement, so it can be wrong; R3 and R4 keep every dismissed quote visible to the owner and in the release record.
 - Assumption: dismissal needs every quote to say no (R2). One `true` quote keeps today's handling (R5).
 - Known limit: a wrongly dismissed quote is caught only if the owner reads the listed quotes against the transcript.
 - Order: build before the next paid gate pair on V-Qfwjo28Zg 2.9l. R11 makes any pair stored earlier unusable.
