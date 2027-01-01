@@ -1025,3 +1025,23 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** a paid prompt in scripts/owner_gate.py. The model sees its own first answer, so the second is not an independent check
 - **Branch/worktree:** story-d343
 - **Status:** built-on-default
+
+## D-363 | story-3.20 | 2027-01-01 12:00
+- **Question:** The plan says a re-ask must not turn a finding into a dismissal, but not what a first reply that is cut off or unusable owes the second one for each quote, or what a reply of "no contradiction" may carry. What are the rules?
+- **Options:** A) A quote of the first reply that says yes, or shows no verdict while the reply answers yes, must come back with yes; a quote that says no must come back with either verdict; a quote without a verdict under an answer of no asks nothing. A reply with a boolean-less verdict, or an answer of no beside a yes quote, is not asked again: check_asserted blocks it. Evidence given with an answer of no must be a list or null. B) Treat every quote without a verdict as yes. C) Ask again for every bad verdict.
+- **Default taken:** A (the plan's Design Notes, R6 and R7; B would block `{"contradicts": false, "evidence": [{"quote": "men kh` which the existing test accepts; C contradicts R6)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** `_why_ask_again`, `_repeats_findings`, `_well_formed` and the cut-reply grammar in scripts/owner_gate.py; a reply whose evidence is neither a list nor null under an answer of no now counts as malformed
+- **Branch/worktree:** work/ticket-3-20-build
+- **Status:** built-on-default
+
+## D-364 | story-3.20 | 2027-01-01 12:00
+- **Question:** R9 makes text after the JSON object malformed. The test helper `ModelChecker.reply` in tests/test_owner_gate.py appended "xong" to every reply, and two tests of story 3.19 expected a "no contradiction" reply with unverifiable or unreasoned items to be ignored. Which existing assertions change, beyond those the plan lists?
+- **Options:** A) Drop the trailing word from the helper; turn the test that expected unverified items to be ignored under "no contradiction" into one that expects a block (owner decision of 2027-01-01); give the second reply of two 3.19 tests a "no" verdict instead of an answer of no beside a yes quote; replace the assertion that a reasonless quote under "no contradiction" decides nothing with one that a dismissed quote is no finding. B) Keep the old assertions and weaken the rules.
+- **Default taken:** A (each change follows from R6, R7, R9 or the owner decision; logged in the plan's Plan Change Log as R12 asks)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** tests/test_owner_gate.py (`reply`, `test_no_contradiction_means_unverified_items_are_ignored`), tests/test_gate_contradiction_reason.py (two assertions)
+- **Branch/worktree:** work/ticket-3-20-build
+- **Status:** built-on-default

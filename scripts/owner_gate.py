@@ -40,7 +40,7 @@ DECISIONS_NAME = "omissions-decided.json"
 AMENDMENT_NAME = "criterion2-amendment.json"
 PROVISIONAL_NAME = "review-provisional.md"  # the provisional result a stored final result was compared with (story 3.17)
 SEGMENT_RULE = "per-caption"
-RULES_VERSION = "owner-gate-9"
+RULES_VERSION = "owner-gate-10"
 # Contradiction prompt size limit in characters, per model (D4). The whole transcript must fit; an unlisted model
 # gets the conservative default. The owner sets these from the model's real context window.
 # The contradiction model is pinned by its exact ID, never an alias (an alias can move without changing the rules
@@ -631,10 +631,13 @@ def validate_ledger(ledger, summary_bytes, transcript_bytes, claims):
 
 class ContradictionChecker:
     """Interface. check(claim_text, transcript_text, entry) -> dict with
-    contradicts (bool), evidence ([{quote, timestamp, reason}]), scope == "whole-transcript",
+    contradicts (bool), evidence ([{quote, timestamp, reason, contradicts_claim}]), scope == "whole-transcript",
     transcript_sha256 (of the full transcript searched). `reason` is one line saying what in the quote contradicts the
-    claim; a contradiction with an item that lacks one is blocked (story 3.19). Implementations must be given the whole
-    transcript, and any second question to a model happens inside check: the gate calls it once per entry."""
+    claim, or why it does not; `contradicts_claim` is the quote's own yes/no verdict (story 3.20). A quote is a
+    finding only when its own verdict is true; a quote whose verdict is false is a dismissed quote, listed in the
+    report. An item that lacks a verbatim quote, a usable reason or a boolean verdict is blocked (stories 3.19 and
+    3.20). Implementations must be given the whole transcript, and any second question to a model happens inside
+    check: the gate calls it once per entry."""
 
     def check(self, claim_text, transcript_text, entry):  # pragma: no cover - interface
         raise NotImplementedError
@@ -654,10 +657,12 @@ class ModelContradictionChecker(ContradictionChecker):
     """Production adapter: ask(prompt) -> raw model text. The prompt carries the entire transcript.
     The check refuses (fails closed) when the prompt exceeds `max_prompt_chars`, the configured limit for the
     model: a prompt the model cannot take whole would be a limited check, which cannot qualify (D4).
-    When the reply is truncated or malformed, or a verbatim quote lacks a usable reason, the model is asked exactly once
-    more (D-358). The second reply is used alone, never merged with the first, and only when it repeats every
-    contradiction of the first; a first reply that cannot be read in full blocks (_repeats_findings). check_asserted then
-    validates the second like any other reply."""
+    When the reply is truncated or malformed (text after the JSON object included), or a verbatim quote lacks a usable
+    reason, the model is asked exactly once more (D-358). A missing or non-boolean verdict, and a top answer of no
+    contradiction beside a quote whose verdict is yes, are not asked again: check_asserted blocks them. The second reply
+    is used alone, never merged with the first, and only when it repeats every quote of the first that said yes or showed
+    no verdict with a yes, and every quote that said no (with either verdict); a first reply that cannot be read in full
+    blocks (_repeats_findings). check_asserted then validates the second like any other reply."""
 
     def __init__(self, ask, max_prompt_chars=DEFAULT_PROMPT_LIMIT, model=None):
         self.ask, self.max_prompt_chars, self.model = ask, max_prompt_chars, model
@@ -670,9 +675,11 @@ class ModelContradictionChecker(ContradictionChecker):
                   "transcript below contradicts it. Not being mentioned is not a contradiction.\n"
                   f"Claim: {claim_text}\n\nTranscript (complete):\n{transcript_text}\n\n"
                   "Give every evidence item its own reason: one line, with no line break, saying what in the quote "
-                  "contradicts the claim.\n"
+                  "contradicts the claim, or why it does not. Then give it its own verdict, contradicts_claim: true when "
+                  "that quote contradicts the claim, false when it does not. Set contradicts to true only when at least "
+                  "one item has contradicts_claim true.\n"
                   'Answer JSON only: {"contradicts": bool, "evidence": [{"quote": "<verbatim>", "timestamp": "HH:MM:SS", '
-                  '"reason": "<one line>"}]}')
+                  '"reason": "<one line>", "contradicts_claim": bool}]}')
         ref = entry.get("id", "entry")
         if len(prompt) > self.max_prompt_chars:
             raise OwnerGateError([{"ref": ref, "error": (
@@ -683,7 +690,7 @@ class ModelContradictionChecker(ContradictionChecker):
         why = _why_ask_again(data, tn)
         if why:
             again = (f"{prompt}\n\nYour previous answer was rejected: {why}. Answer again in full. Repeat every "
-                     f"contradiction it reported, with the same quote and timestamp. Previous answer:\n{raw}")
+                     f"evidence item it listed, contradicting or not, with the same quote and timestamp. Previous answer:\n{raw}")
             second = _read_reply(self.ask(again if len(again) <= self.max_prompt_chars else prompt))
             if _well_formed(second) and not _repeats_findings(raw, second, transcript_text):
                 raise OwnerGateError([{"ref": ref, "error": (
@@ -711,35 +718,41 @@ def _unique_keys(pairs):
 
 
 def _read_reply(raw):
-    """The JSON object in a contradiction reply, or None when it holds no complete one, repeats a field, or gives its
-    answer or its evidence again after the object."""
+    """The JSON object in a contradiction reply, or None when it holds no complete one, repeats a field, or has any text
+    after the object (a closing code fence is not text): a reply that says more after its answer may have corrected it."""
     try:
         keys = re.findall(r'"(contradicts|evidence)"\s*:', raw)
         if len(keys) != len(set(keys)):
             return None
-        return json.loads(raw[raw.index("{"):raw.rindex("}") + 1], object_pairs_hook=_unique_keys)
+        data, end = json.JSONDecoder(object_pairs_hook=_unique_keys).raw_decode(raw, raw.index("{"))
+        return data if raw[end:].strip() in ("", "```") else None
     except (ValueError, TypeError, RecursionError):
         return None
 
 
 def _well_formed(data):
-    """True when a reply says whether it found a contradiction and, if it did, lists its evidence."""
+    """True when a reply says whether it found a contradiction and, if it did, lists its evidence. Evidence given with
+    no contradiction must be a list or null, so that no dismissed quote goes unread."""
     return (isinstance(data, dict) and isinstance(data.get("contradicts"), bool)
-            and (not data["contradicts"] or isinstance(data.get("evidence"), list)))
+            and (not data["contradicts"] or isinstance(data.get("evidence"), list))
+            and isinstance(data.get("evidence", []), (list, type(None))))
 
 
 def _why_ask_again(data, tn):
-    """Why a contradiction reply is asked for once more, or None. A contradiction with an empty evidence list,
-    or with a quote that is not verbatim, is not: check_asserted blocks it at once."""
+    """Why a contradiction reply is asked for once more, or None. Not asked again, because check_asserted blocks it at
+    once: a quote that is not verbatim, a quote without a boolean verdict, an answer of no contradiction beside a quote
+    whose verdict is yes, and a contradiction with an empty evidence list."""
     if not _well_formed(data):
         return "it was not one complete JSON object in the requested format"
-    if not data["contradicts"] or any(
-            not isinstance(e, dict) or evidence_key(e.get("quote"), e.get("timestamp"), tn) is None
-            for e in data["evidence"]):
+    items = data.get("evidence") or []
+    if (any(not isinstance(e, dict) or evidence_key(e.get("quote"), e.get("timestamp"), tn) is None for e in items)
+            or any(not isinstance(e.get("contradicts_claim"), bool) for e in items)
+            or (not data["contradicts"] and any(e["contradicts_claim"] for e in items))):
         return None
-    if all(_usable_reason(e.get("reason")) for e in data["evidence"]):
+    if all(_usable_reason(e.get("reason")) for e in items):
         return None
-    return "an evidence item has no usable reason (one line of text saying what contradicts the claim)"
+    return ("an evidence item has no usable reason (one line of text saying what in the quote contradicts the claim, "
+            "or why it does not)")
 
 
 # An unusable first reply is compared with the second only when its WHOLE text is the requested format, complete or cut
@@ -749,7 +762,8 @@ STRING_BODY = r'(?:[^"\\]|\\[^u]|\\u[0-9a-fA-F]{4})*'
 STRING_CUT = r"(?:\\(?:u[0-9a-fA-F]{0,3})?)?\Z"
 CUT_QUOTE = re.compile(rf'\{{\s*"quote"\s*:\s*"({STRING_BODY})(?:{STRING_CUT}|"(.*)\Z)', re.DOTALL)
 CUT_TIMESTAMP = re.compile(r'\s*,\s*"timestamp"\s*:\s*"([^"\\]*)"(.*)\Z', re.DOTALL)
-CUT_REASON = re.compile(rf'\s*,\s*"reason"\s*:\s*"(?P<text>{STRING_BODY})(?:{STRING_CUT}|"\s*\Z)')
+CUT_REASON = re.compile(rf'\s*,\s*"reason"\s*:\s*"(?P<text>{STRING_BODY})(?:{STRING_CUT}|"(?P<rest>.*)\Z)', re.DOTALL)
+VERDICT_TAILS = ('"contradicts_claim":true}', '"contradicts_claim":false}')  # what may follow a whole reason, cut anywhere
 LEAVES_REASON = re.compile(r"""[{}\[\]]|["'”’»]\s*:""")  # a bracket, or the name of another field
 REPLY_LIST = re.compile(r'\{\s*"contradicts"\s*:\s*(true|false)\s*,\s*"evidence"\s*:\s*\[\s*')
 REPLY_COMMA = re.compile(r"\s*,\s*")
@@ -763,19 +777,21 @@ def _is_cut(text, expected):
 
 def _known_item(item):
     """`item` when it holds only the requested fields. A list, an object, or an unusable text with a digit in it given
-    as the reason may cite another place."""
-    if not isinstance(item, dict) or not set(item) <= {"quote", "timestamp", "reason"}:
+    as the reason, or as a verdict that is not true or false, may cite another place."""
+    if not isinstance(item, dict) or not set(item) <= {"quote", "timestamp", "reason", "contradicts_claim"}:
         raise ValueError("unknown evidence item")
-    reason = item.get("reason")
+    reason, verdict = item.get("reason"), item.get("contradicts_claim")
     if isinstance(reason, (list, dict)) or (
             isinstance(reason, str) and not _usable_reason(reason) and re.search(r"\d", reason)):
         raise ValueError("unreadable reason")
+    if isinstance(verdict, (list, dict)) or (isinstance(verdict, str) and re.search(r"\d", verdict)):
+        raise ValueError("unreadable verdict")
     return item
 
 
 def _read_begun(text):
-    """What the last, cut-off evidence item shows: the item, when its quote and timestamp are whole, else (its words so
-    far, whether the quote is whole)."""
+    """What the last, cut-off evidence item shows: the item, when its quote and timestamp are whole (with its verdict,
+    when that is whole too), else (its words so far, whether the quote is whole)."""
     if _is_cut(text, '{"quote":"'):
         return "", False
     quote = CUT_QUOTE.match(text)
@@ -789,11 +805,18 @@ def _read_begun(text):
         if not squash(norm(said)) or not _is_cut(rest.rstrip("0123456789:-– "), ',"timestamp":"'):
             raise ValueError("unknown evidence item")
         return squash(norm(said)), True
-    rest = timestamp.group(2)
+    rest, item = timestamp.group(2), {"quote": said, "timestamp": timestamp.group(1)}
+    if _is_cut(rest, ',"reason":"'):
+        return item
     reason = CUT_REASON.fullmatch(rest)
-    if not _is_cut(rest, ',"reason":"') and (not reason or LEAVES_REASON.search(reason["text"])):
+    if not reason or LEAVES_REASON.search(reason["text"]):
         raise ValueError("unknown evidence item")
-    return {"quote": said, "timestamp": timestamp.group(1)}
+    after = re.sub(r"\s", "", reason["rest"] or "")
+    if not after or any(_is_cut(after, ',' + tail) for tail in VERDICT_TAILS):
+        if after in (',"contradicts_claim":true', ',"contradicts_claim":false'):
+            item["contradicts_claim"] = after.endswith("true")
+        return item
+    raise ValueError("unknown evidence item")
 
 
 def _read_first(raw):
@@ -845,21 +868,27 @@ def _read_first(raw):
 
 
 def _repeats_findings(raw, second, transcript):
-    """True when the well-formed reply `second` holds every contradiction of the unusable reply `raw`: the same words at
-    the same places, each matched to an evidence item of its own. False when `raw` cannot be read in full, and when
-    `second` finds none although `raw` does not clearly answer the same. An item that was begun but shows no word yet,
-    and a reply of plain words without three words in a row from the transcript, only ask for one more item. Reasons are
-    not compared, and text inside a reason is not searched for other contradictions."""
+    """True when the well-formed reply `second` holds every quote of the unusable reply `raw` that matters: the same words
+    at the same places, each matched to an evidence item of its own. A quote of `raw` that says yes, or shows no verdict
+    while the reply answers yes, must come back with a yes. A quote that says no must come back too, with either verdict,
+    so that it stays listed. A `yes` quote counts also when the reply answers no, and a quote with no verdict does not
+    when it does. False when `raw` cannot be read in full, and when `second` finds none although `raw` does not clearly
+    answer the same. An item that was begun but shows no word yet, and a reply of plain words without three words in a
+    row from the transcript, only ask for one more item with a yes. Reasons are not compared, and text inside a reason
+    is not searched for other contradictions."""
     if not raw.strip():
         return True
     try:
         found, items, begun = _read_first(raw)
     except (ValueError, RecursionError):
         return False
-    if not found:
+    said = lambda item: item.get("contradicts_claim")  # noqa: E731
+    must_find = [i for i in items if said(i) is True or (found and said(i) is not False)]
+    must_list = [i for i in items if said(i) is False]
+    unknown = found and begun is not None  # an item was begun, and its verdict is not shown
+    asks_yes = bool(must_find) or unknown or (found and not must_list)
+    if not asks_yes and not must_list:
         return True
-    if not second["contradicts"]:
-        return False
     tn, index = norm(transcript), CaptionIndex(transcript, segment_inventory(transcript))
 
     def place(item):
@@ -868,26 +897,30 @@ def _repeats_findings(raw, second, transcript):
         places = index.occurrences(item["quote"], item["timestamp"]) if key else []
         return (key, places) if places else None
 
-    left = [where for where in map(place, second["evidence"]) if where]
-    for item in items:
-        where = place(item)
-        if where not in left:
-            return False
-        left.remove(where)
-    if begun is None:
-        return True
+    left = [(where, said(e)) for e in second.get("evidence") or [] if (where := place(e))]
+    for wanted, group in ((True, must_find), (None, must_list)):
+        for item in group:
+            where = place(item)
+            hit = next((n for n, (w, v) in enumerate(left) if w == where and (wanted is None or v is True)), None)
+            if where is None or hit is None:
+                return False
+            del left[hit]
+    if not unknown:
+        return not (asks_yes and not must_find) or any(v is True for _, v in left)
     (words, whole), spoken = begun, " ".join(index.tokens)
     if not words:
         plain = [] if "{" in raw else squash(norm(raw)).split()  # plain words may still repeat a caption
-        return bool(left) and not any(" ".join(plain[n:n + 3]) in spoken for n in range(len(plain) - 2))
+        return (any(v is True for _, v in left)
+                and not any(" ".join(plain[n:n + 3]) in spoken for n in range(len(plain) - 2)))
     if whole:  # its time is not known, so the words must occur only once
-        return len(index.occurrences(words, None)) == 1 and any(key[0] == words for key, _ in left)
-    return spoken.count(words) == 1 and any(key[0].startswith(words) for key, _ in left)
+        return len(index.occurrences(words, None)) == 1 and any(key[0] == words and v is True for (key, _), v in left)
+    return spoken.count(words) == 1 and any(key[0].startswith(words) and v is True for (key, _), v in left)
 
 
 def _valid_outcome(outcome, tn, transcript_sha):
     """A cached contradiction outcome is trusted only if it is well formed, covers this exact transcript and
-    its cited evidence is still verbatim transcript text with a usable reason."""
+    its cited evidence is still verbatim transcript text with a usable reason and a boolean verdict, and its answer is
+    yes exactly when one quote says yes. An outcome stored without verdicts is never reused (story 3.20)."""
     if not isinstance(outcome, dict) or not isinstance(outcome.get("contradicts"), bool):
         return False
     if outcome.get("scope") != "whole-transcript" or outcome.get("transcript_sha256") != transcript_sha:
@@ -895,9 +928,36 @@ def _valid_outcome(outcome, tn, transcript_sha):
     evidence = outcome.get("evidence")
     if not isinstance(evidence, list) or any(
             not isinstance(e, dict) or evidence_key(e.get("quote"), e.get("timestamp"), tn) is None
-            or not _usable_reason(e.get("reason")) for e in evidence):
+            or not _usable_reason(e.get("reason")) or not isinstance(e.get("contradicts_claim"), bool)
+            for e in evidence):
         return False
-    return bool(evidence) if outcome["contradicts"] else True
+    return outcome["contradicts"] == any(e["contradicts_claim"] for e in evidence)
+
+
+def _evidence_problem(says_contradiction, listed, tn):
+    """Why a checker's answer for one entry blocks it, or None. Every cited quote must be verbatim at its time, carry a
+    boolean verdict and a usable reason, and the answer must agree with the verdicts: it says no contradiction only when
+    no quote says yes. Nothing is narrowed: one bad quote blocks the entry, whatever the others say or the answer is."""
+    lead = "contradiction reported and " if says_contradiction else "no contradiction reported, but "
+    cited = [e for e in listed if isinstance(e, dict) and evidence_key(e.get("quote"), e.get("timestamp"), tn) is not None]
+    if says_contradiction and not cited:
+        return "contradiction reported without verbatim transcript evidence"
+    if len(cited) != len(listed):
+        return (f"{lead}{len(listed) - len(cited)} of {len(listed)} cited items are not verbatim transcript text at "
+                "their timestamp; the entry is blocked, not narrowed")
+    bad = [e for e in cited if not isinstance(e.get("contradicts_claim"), bool)]
+    if bad:
+        return (f"{lead}{len(bad)} of {len(cited)} cited items lack a verdict contradicts_claim that is true or false; "
+                "the entry is blocked, not narrowed")
+    said_yes = [e for e in cited if e["contradicts_claim"]]
+    if said_yes and not says_contradiction:
+        return (f"the reply says there is no contradiction, but {len(said_yes)} of {len(cited)} cited items say the "
+                "quote contradicts the claim; the entry is blocked")
+    bad = [e for e in cited if not _usable_reason(e.get("reason"))]
+    if bad:
+        return (f"{lead}{len(bad)} of {len(cited)} cited items lack a usable reason (one line of text saying what in the "
+                "quote contradicts the claim, or why it does not); the entry is blocked, not narrowed")
+    return None
 
 
 def _found(source, quote, timestamp, finding=None, reason=None):
@@ -950,14 +1010,16 @@ def check_asserted(entries, transcript, checker, rules_hash, baseline=None, ordi
     """Run (or verifiably reuse) the contradiction check for each valid entry and merge it with any
     contradiction the ordinary review reported for that claim (`ordinary`: claim id -> raw review items).
     A contradiction blocks and cites its quote and timestamp. The claim becomes owner_asserted only when the
-    contradiction review in its own ledger entry, approved by the owner, covers every finding (`_match_review`)."""
+    contradiction review in its own ledger entry, approved by the owner, covers every finding (`_match_review`).
+    Each quote carries its own verdict (story 3.20): only a quote whose verdict is yes is a finding, and every quote whose
+    verdict is no is returned as a dismissed quote {claim_id, ledger_ref, quote, timestamp, reason}, last in the result."""
     tn = norm(transcript)
     segments = segment_inventory(transcript)
     index = CaptionIndex(transcript, segments)
     transcript_sha = sha256_bytes(transcript.encode("utf-8"))
     old = (baseline or {}).get("contradiction", {})
     old = old if isinstance(old, dict) else {}
-    asserted, contradictions, overrides, cache = [], [], [], {}
+    asserted, contradictions, overrides, dismissed, cache = [], [], [], [], {}
     reused, checked, invalidated, errors = [], [], [], []
     for item in entries:
         claim, ref, entry = item["claim"], item["id"], item["entry"]
@@ -977,33 +1039,23 @@ def check_asserted(entries, transcript, checker, rules_hash, baseline=None, ordi
             if not ok:
                 errors.append({"ref": ref, "error": "check did not search the whole transcript; cannot qualify"})
                 continue
-            listed = data.get("evidence") if isinstance(data.get("evidence"), list) else []
-            cited = [e for e in listed
-                     if isinstance(e, dict) and evidence_key(e.get("quote"), e.get("timestamp"), tn) is not None]
-            if data["contradicts"] and not cited:
-                errors.append({"ref": ref, "error": "contradiction reported without verbatim transcript evidence"})
+            if data.get("evidence") is not None and not isinstance(data.get("evidence"), list):
+                errors.append({"ref": ref, "error": "contradiction evidence is not a list; cannot qualify"})
                 continue
-            if data["contradicts"] and len(cited) != len(listed):
-                # A contradiction is never silently narrowed: an item that fails verification blocks the entry.
-                errors.append({"ref": ref, "error": (
-                    f"contradiction reported and {len(listed) - len(cited)} of {len(listed)} cited items are not "
-                    "verbatim transcript text at their timestamp; the entry is blocked, not narrowed")})
+            listed = data.get("evidence") or []
+            problem = _evidence_problem(data["contradicts"], listed, tn)
+            if problem:
+                errors.append({"ref": ref, "error": problem})
                 continue
-            stated = [e for e in cited if _usable_reason(e.get("reason"))]
-            if data["contradicts"] and len(stated) != len(cited):
-                errors.append({"ref": ref, "error": (
-                    f"contradiction reported and {len(cited) - len(stated)} of {len(cited)} cited items lack a usable "
-                    "reason (one line of text saying what contradicts the claim); the entry is blocked, not narrowed")})
-                continue
-            outcome = {"contradicts": data["contradicts"], "evidence": stated, "scope": "whole-transcript",
-                       "transcript_sha256": transcript_sha}
+            outcome = {"contradicts": any(e["contradicts_claim"] for e in listed), "evidence": list(listed),
+                       "scope": "whole-transcript", "transcript_sha256": transcript_sha}
             was_reused = False
         cache[key] = outcome
         (reused if was_reused else checked).append(ref)
-        found = []
-        if outcome["contradicts"]:
-            found += [_found("contradiction-check", e["quote"], e["timestamp"], reason=e["reason"])
-                      for e in outcome["evidence"]]
+        found = [_found("contradiction-check", e["quote"], e["timestamp"], reason=e["reason"])
+                 for e in outcome["evidence"] if e["contradicts_claim"]]
+        dismissed += [{"claim_id": claim["id"], "ledger_ref": ref, "quote": e["quote"], "timestamp": e["timestamp"],
+                       "reason": e["reason"]} for e in outcome["evidence"] if not e["contradicts_claim"]]
         for raw in (ordinary or {}).get(claim["id"], []):
             if raw.get("contradicts"):
                 found.append(_found("ordinary-review", raw.get("quote"), raw.get("timestamp"), raw.get("finding")))
@@ -1023,7 +1075,8 @@ def check_asserted(entries, transcript, checker, rules_hash, baseline=None, ordi
             contradictions.append({**row, "evidence": evidence, "note": REVIEW_NOTES[item["review_format"]]})
     if errors:
         raise OwnerGateError(errors)
-    return asserted, contradictions, overrides, {"checked": checked, "reused": reused, "invalidated": invalidated}, cache
+    return (asserted, contradictions, overrides, {"checked": checked, "reused": reused, "invalidated": invalidated}, cache,
+            dismissed)
 
 
 # ---------------------------------------------------------------- 4. omission decisions
@@ -1569,6 +1622,30 @@ def overridden_findings(*runs):
     return out
 
 
+DISMISSED_KEYS = ("claim_id", "ledger_ref", "quote", "timestamp", "reason")
+
+
+def dismissed_key(row):
+    """Identity of one dismissed quote, in `confirmation.dismissed_quotes` and in the owner's release record: the claim,
+    the ledger entry, the quote, its time and the model's reason, as stored."""
+    return tuple(row[k] for k in DISMISSED_KEYS)
+
+
+def dismissed_quotes(*runs):
+    """Every distinct quote the contradiction check dismissed in the named runs [(name, gate)], with the runs that
+    reported it. It is listed for the owner to read and is never compared between runs. The owner's release record is
+    checked against this list, so it holds the dismissed quotes of both runs."""
+    out = []
+    for name, gate in runs:
+        for row in gate.get("dismissed_quotes") or []:
+            known = next((o for o in out if dismissed_key(o) == dismissed_key(row)), None)
+            if known is None:
+                out.append({**{k: row[k] for k in DISMISSED_KEYS}, "reported_in": [name]})
+            elif name not in known["reported_in"]:
+                known["reported_in"].append(name)
+    return out
+
+
 def _inputs(gate):
     """The four input hashes a gate result binds to (never the model's wording)."""
     binding = gate.get("binding") or {}
@@ -1749,6 +1826,7 @@ def confirm_full(delta_gate, full_gate):
             "confirmed": not diffs and not needed and not model_needed and not pending, "unresolved": diffs,
             "informational_differences": _informational(delta_gate, full_gate),
             "overridden_findings": overridden_findings(("provisional", delta_gate), ("final", full_gate)),
+            "dismissed_quotes": dismissed_quotes(("provisional", delta_gate), ("final", full_gate)),
             "owner_decisions_needed": needed, "model_omissions_needed": model_needed,
             "pending_captions_needed": pending,
             "model_omission_decisions": model_decisions, "binding": binding, "rules_hash": rules(full_gate)}
@@ -1934,12 +2012,13 @@ def _asserted_defects(asserted, ordinary):
     return out
 
 
-def _caveats(recon, partial, overrides, model_audit, model, delta, transcript="", partly=(), defects=()):
+def _caveats(recon, partial, overrides, model_audit, model, delta, transcript="", partly=(), defects=(), dismissed=()):
     """Everything a reader of the report should see next to the verdict, carried model omissions included."""
     out = [{"kind": "partial-annotation", "ledger_ref": r["ledger_ref"], "anchor": r["anchor"], "claim": r["claim"]}
            for r in partial]
     out += [{"kind": "overridden-contradiction", "ledger_ref": o["ledger_ref"], "claim_id": o["claim_id"],
              "evidence": o["evidence"]} for o in overrides]
+    out += [{"kind": "dismissed-quote", **row} for row in dismissed]
     out += [{"kind": "model-coverage-omission", **o} for o in model["open"]]
     if not model_audit["coverage_complete"] and not model_audit["omissions"]:
         out.append({"kind": "model-coverage-omission", "note": "model coverage audit did not pass"})
@@ -2011,7 +2090,7 @@ def _apply_decisions(facts, decisions, decisions_sha, snapshot, segments, transc
         "captions_covered": list(basis), "coverage_basis": basis,
         "owner_decisions_needed": owner_decisions_needed(("run", {"claims": gate_claims})),
         "caveats": _caveats(recon, partial, facts["overrides"], model_audit, model, facts["delta"], transcript, partly,
-                            defects),
+                            defects, facts["dismissed_quotes"]),
     }
 
 
@@ -2049,9 +2128,9 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
             decisions = validate_decisions(data, segments)
     if baseline is not None and (not isinstance(baseline, dict) or baseline.get("version") != 1):
         baseline = None
-    asserted, contradictions, overrides, run, cache = check_asserted(
+    asserted, contradictions, overrides, run, cache, dismissed = check_asserted(
         entries, transcript, checker, rules, baseline, ordinary_findings) if entries else (
-        [], [], [], {"checked": [], "reused": [], "invalidated": []}, {})
+        [], [], [], {"checked": [], "reused": [], "invalidated": []}, {}, [])
     asserted_ids = {r["claim_id"] for r in asserted}
     failed_ids = {r["claim_id"] for r in contradictions}
     ident = claim_rows(claims)
@@ -2094,7 +2173,7 @@ def evaluate(video_dir, summary_bytes, transcript, claims, aggregated, concerns,
         "transcript_searched": {"sha256": transcript_sha, "scope": "whole-transcript"} if entries else None,
         "model_coverage": model_audit, "claims": gate_claims,
         "owner_asserted": asserted, "overrides": overrides, "contradictions": contradictions,
-        "segments": list(segments.values()), "mapping": mapping, "concerns": concerns,
+        "dismissed_quotes": dismissed, "segments": list(segments.values()), "mapping": mapping, "concerns": concerns,
         "limit_note": None if final else PROVISIONAL_LIMIT_NOTE,
         "delta": delta, "provisional": not final, "final": final, "record": record,
         "checker": checker_fingerprint(checker), "rules_version": RULES_VERSION,

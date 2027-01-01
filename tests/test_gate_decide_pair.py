@@ -28,9 +28,11 @@ ADVICE = {"topic": "lời khuyên", "quote": "lời khuyên khác"}  # 00:02:00
 REPEATED = {"topic": "câu lặp", "quote": "câu lặp lại"}  # 00:03:00 and 00:04:00
 CLEAN = {"contradicts": False, "evidence": []}
 CONTRADICTED = {"contradicts": True, "evidence": [
-    {"quote": "bốn năm sáu", "timestamp": "00:00:20", "reason": "nói sáu, không phải hai"}]}
+    {"quote": "bốn năm sáu", "timestamp": "00:00:20", "reason": "nói sáu, không phải hai",
+     "contradicts_claim": True}]}
 REWORDED = {"contradicts": True, "evidence": [
-    {"quote": "bốn năm sáu", "timestamp": "00:00:20", "reason": "số được đọc khác với tóm tắt"}]}
+    {"quote": "bốn năm sáu", "timestamp": "00:00:20", "reason": "số được đọc khác với tóm tắt",
+     "contradicts_claim": True}]}
 VERDICT = "pass with 1 owner-asserted claims and 1 accepted omission"  # every accepted range lies inside g1's
 
 

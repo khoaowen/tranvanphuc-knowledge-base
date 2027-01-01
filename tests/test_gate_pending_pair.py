@@ -279,7 +279,7 @@ class RulesVersion(Case):
         again = self.run_gate(NARROW, final=False, previous=old)
         self.assertTrue(again["delta"]["reuse_blocked"])
         self.assertEqual(again["delta"]["mapping"]["reused"], [])
-        self.assertEqual(again["rules_version"], "owner-gate-9")
+        self.assertEqual(again["rules_version"], "owner-gate-10")
 
 
 if __name__ == "__main__":
