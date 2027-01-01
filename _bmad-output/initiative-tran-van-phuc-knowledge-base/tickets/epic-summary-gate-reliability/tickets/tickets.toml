@@ -232,3 +232,15 @@ after = [19]
 hitl = true
 risk = "high"
 refine = true
+
+[[entry]]
+id = 21
+type = "story"
+title = "Gate: the owner can release a long video on a signed coverage sample and named accepted findings, without a confirmed final pair"
+description = "A very long video (V-Qfwjo28Zg, 5.4 hours) has had 15 runs and no confirmed final pair, because a full uncached final run reports different findings from the provisional one. After this story the owner can release such a video with a signed record that names every open finding and omission and carries the 3.18 coverage sample. The gate never calls it confirmed. Changes scripts/ and the release path; the 2026-12-26 scope exception excluded this path (option A of docs/proposals/long-video-gate-release.md), so it needs a new owner decision and owner review. Source: owner, 2027-01-01."
+verify = "On synthetic fixtures, a long-video result with no confirmed pair releases only with a record that names every failing claim, every omission with its decision and the signed sample; a short video and any missing, extra or reworded item stay unreleasable."
+covers = ["E3-R1"]
+after = [18, 20]
+hitl = true
+risk = "high"
+refine = true
