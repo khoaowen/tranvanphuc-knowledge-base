@@ -1045,3 +1045,124 @@ Format: [docs/orchestration/decisions/README.md](../docs/orchestration/decisions
 - **Blast radius:** tests/test_owner_gate.py (`reply`, `test_no_contradiction_means_unverified_items_are_ignored`), tests/test_gate_contradiction_reason.py (two assertions)
 - **Branch/worktree:** work/ticket-3-20-build
 - **Status:** built-on-default
+
+## D-365 | story-3.18 | 2027-01-01 22:10
+- **Question:** The story calls the sample review "the owner's signed file" with the owner's name, a date and a result per window, but names no file, no fields and no result values. What are they?
+- **Options:** A) `sample-review.json` in the video folder, shaped like `owner-release.json`: `recorded_by` must be `"owner"`, `recorded_at` a real YYYY-MM-DD, plus `summary_sha256`, `transcript_sha256` and `windows: [{window, range, result}]`; a result is `no-important-omission` or `important-omission`, nothing else. B) A free-text name field, any non-empty string. C) A cryptographic signature.
+- **Default taken:** A (D-312 accepted "signed" as an owner-recorded, dated file like `owner-release.json`, and that file's owner field is `recorded_by == "owner"`; B would accept anyone's name and gives no stronger guarantee; C is excluded by the assumption). `captions` and `note` fields are printed or allowed but never compared
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `owner_gate.sample_review_problems`, the `--sample` draft, docs/review-summaries.md; a file the owner writes under another shape does not count
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default
+
+## D-366 | story-3.18 | 2027-01-01 22:10
+- **Question:** R1 and R2 say "60-second windows ordered by a hash of transcript, summary and window number", first 60. Which windows exist, what is the number, what is hashed, and what if fewer than 60 have captions?
+- **Options:** A) Window n is seconds 60n to 60n+60 of the transcript; only windows that hold at least one caption with words exist (a silent window has nothing to read); the order key is SHA-256 of the text `<transcript sha256>:<summary sha256>:<n>` (lower-case hex digests, decimal n, UTF-8) read as hex; a transcript with fewer than 60 captioned windows gives all of them. B) Every window from 0 to the last, empty ones included (the proposal's 324 for 5.4 hours). C) A different separator or the raw bytes.
+- **Default taken:** A (the proposal's 95% bounds assume windows the owner can read; an empty window would waste a slot of the 60 and the owner could sign it unread; the text form lets anyone recompute the order with `sha256sum`, checked by hand for one fixture)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** `owner_gate.sample_windows`; the list for a real video differs from a count of 324 windows. Changing the key later changes every owner's sample
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default
+
+## D-367 | story-3.18 | 2027-01-01 22:10
+- **Question:** The assumption says length is "the start time of the transcript's last caption". Does a last line with no words (a silence marker) count, and is exactly 2 hours long?
+- **Options:** A) Only a caption that holds words counts, as in the gate's own segments; over 7200 s is long, exactly 7200 s is not. B) Any timestamped line counts.
+- **Default taken:** A (same definition of "caption" as `caption_lines`; the boundary follows "over 2 hours" and R10)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** `owner_gate.video_length`, `is_long_video`
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default
+
+## D-368 | story-3.18 | 2027-01-01 22:10
+- **Question:** R3 says the sample is "drafted", printing captions with blank owner fields, but not how. `draft_omissions.py` has one mode that writes a file and two that only print.
+- **Options:** A) `draft_omissions.py --sample <video-dir>` prints a blank `sample-review.json` on stdout and writes no file, like `--model-omissions`; for a video of 2 hours or less it prints nothing and exits 1. B) Write the file, refusing to overwrite. C) Print only the window list.
+- **Default taken:** A (a tool that wrote the file could be mistaken for one that recorded the owner's result; the blank draft cannot pass validation: two problems until the owner fills it in)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** scripts/draft_omissions.py, docs/review-summaries.md
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default
+
+## D-369 | story-3.18 | 2027-01-01 22:10
+- **Question:** With 3.18 the real omega-3 video (about 3.5 hours, plain pass) is not publishable until the owner signs its sample (D-320, default A), but README.md, `topics/`, and `knowledge-gpt/` still list it, so `tests/test_validate_summaries.py::RealVideos::test_real_unreviewed_summaries_are_not_in_any_generated_output` fails. What does the build do?
+- **Options:** A) Run `generate_index.py` and `consolidate.py` in the working tree: the video leaves 11 tracked generated files (README index block, 8 topic pages, 2 knowledge-gpt files). B) Leave the generated files and that test as they are and report it; the owner regenerates at merge, or signs the sample first. C) Weaken the test.
+- **Decided (2027-01-01, owner, chat: "A: regenerate now"):** A. The two generators were run in the working tree and the suite is green; the text below is the default the build first took.
+- **Default taken:** B (regenerating withdraws published health content from the public index and the Custom GPT corpus, which is not in the scope exception; C hides a real mismatch). The supervisor did not answer the question in time. Until resolved the full suite has this one failure
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** README.md, topics/*.md, knowledge-gpt/*.md (unchanged by this build); one existing test stays red. Either the owner signs `sample-review.json` for the video, or runs the two generators, before merge
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** resolved-by-owner (A)
+
+## D-370 | story-3.18 | 2027-01-01 22:10
+- **Question:** Does the build bump `RULES_VERSION` (`owner-gate-10`)? The sample is checked in `queue_state` and changes no stored result.
+- **Options:** A) No bump. B) Bump to `owner-gate-11`.
+- **Default taken:** A (a bump makes every stored result stale and moves two version-pin tests, for a change that alters no result). Note: `rules_hash` includes the SHA-256 of `owner_gate.py`, so any edit to that file already changes the rules hash of a new run and a stored result made before this build no longer matches it
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** scripts/owner_gate.py `RULES_VERSION`; the V-Qfwjo28Zg results need a new run either way
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default
+
+## D-371 | story-3.18 | 2027-01-01 22:10
+- **Question:** Which existing tests change for the story? The release fixture of `OwnerRelease.build` has 5 captions and a short video needs no sample, so the long-video cases need a fixture with 70 more decided captions and failure inputs.
+- **Options:** A) Add a `padding_decisions` hook on `tests/test_gate_reachable.Base` (returns `[]`), and the keyword arguments `checker`, `audit` and `extra_decisions` to `OwnerRelease.build`; no existing assertion changes. B) Copy `build` into a new class.
+- **Default taken:** A (every existing test calls `build` as before; a copy would drift)
+- **Severity:** LOW
+- **Reversible:** yes
+- **Blast radius:** tests/test_gate_reachable.py only; no assertion of an existing test is edited
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default
+
+## D-372 | story-3.21 | 2027-01-01 23:30
+- **Question:** R4 says the record names every owner-asserted claim, overridden finding, dismissed quote and accepted omission, but the story gives no field names and does not say what an "accepted omission" row is. What does the record hold?
+- **Options:** A) `owner-release.json` with `route: "long-video-provisional"` and four lists: `owner_asserted` (as today), `overridden_findings` and `dismissed_quotes` (same row keys as the confirmed-pair record, with the result's own list as the source), and `accepted_omissions` with three row kinds: `captions` (a `gaps.decided` entry), `model-decision` (an accepted model-omission decision) and `reported-omission` (an omission the audit reported that a decision accepted, with the model's topic and quote). Rows are compared whole (`owner_gate.accepted_omission_key`); each list may be left out only when empty, except `owner_asserted`. B) Name only the decisions. C) Only the count in the verdict.
+- **Default taken:** A (the verdict's "N accepted omissions" is a count of merged ranges, so it names nothing; the decisions are the owner's own words, and the reported omissions are the model's words that the decisions accept, which is what the owner has to read; the row format keeps the existing "none missing, extra, repeated or reworded" rule)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** `owner_gate.open_items`, `queue_state.provisional_release_publishable`, docs/review-summaries.md. No tool prints the lists (the invariant says no tool fills in a record); the owner copies them from `review.md` by hand, which is long for a video with many caption decisions
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default
+
+## D-373 | story-3.21 | 2027-01-01 23:30
+- **Question:** R7 says a release on this route "reads" released by owner on a provisional pass, but nothing in the repository shows a release today, and `scripts/validate_summaries.py` is outside the 2027-01-01 scope exception. Where is it shown?
+- **Options:** A) `queue_state.publication_basis(video_dir)` returns one of three labels (`pass`, `released by owner on a confirmed pair`, `released by owner on a provisional pass`) or None, and `publishable` is `publication_basis(...) is not None`; no script that prints it is changed. B) Also print it in `validate_summaries.py` and the generated pages. C) Store the label in the record.
+- **Default taken:** A (B needs a wider exception; C would let the owner type any label, and R7 says the label follows from the route). The validator and the index still show a published video as `published`
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** scripts/queue_state.py only; a later story must decide where the label is printed
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default
+
+## D-374 | story-3.21 | 2027-01-01 23:30
+- **Question:** R3 blocks on "any failing claim, concern or undecided omission". The existing release blocks only a material concern. Which applies on the route, and may the verdict be a plain `provisional pass` with no owner-asserted claim or accepted omission?
+- **Options:** A) Any concern, of any severity, blocks on the route, as do a flagged claim, an open omission, a pending caption, a conflicting, changed or binding `to-add` decision and incomplete coverage; a plain `provisional pass` is accepted, with the lists empty. B) Only a material concern blocks. C) Require a qualified verdict.
+- **Default taken:** A (R3 says "any concern"; a single unconfirmed run has no second opinion, so it is stricter; a plain `provisional pass` is the route's own definition and the open-item lists then just hold what the result carries). The confirmed-pair path keeps blocking only on material concerns
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `provisional_release_publishable` in scripts/queue_state.py
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default
+
+## D-375 | story-3.21 | 2027-01-01 23:30
+- **Question:** What happens to a record that carries the route when the stored result is a confirmed final pair, or to a provisional result with a record that has no route?
+- **Options:** A) The route applies only to a provisional result and the confirmed-pair rules only to a confirmed final one, whatever the record's `route` says; a final result is never relabelled as provisional; a provisional result needs the route. B) A route field on a confirmed record turns the confirmed-pair checks off. C) Refuse such a record.
+- **Default taken:** A (R8: nothing else loosened; the route field adds a path and takes none away; `release_publishable` ignores `route`)
+- **Severity:** NORMAL
+- **Reversible:** yes
+- **Blast radius:** `publication_basis` order: plain pass, confirmed release, provisional release
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default
+
+## D-376 | story-3.21 | 2027-01-01 23:30
+- **Question:** The story's assumption says V-Qfwjo28Zg's provisional result must be rerun once because the decisions file changed. Is that the only reason, and does the release check tell an old result from a new one?
+- **Options:** A) Record both facts: (1) `rules_hash` also includes the SHA-256 of `owner_gate.py` and `fidelity.py`, so any result stored before this build (run 14 and the earlier ones) carries another rules hash, and the gate would rerun and not skip it; (2) `queue_state` cannot recompute the rules hash (it needs the checker and the review rules), so the release check trusts the stored `rules_version` string and the four input hashes, as `release_publishable` already does, and cannot see a result made by older gate code that kept the same `RULES_VERSION`. B) Bump `RULES_VERSION` to make the check strict (stale results then fail the version test).
+- **Default taken:** A (a bump is a gate-rule change the story does not ask for, and D-370 left the version alone; the rerun the owner must approve is needed either way, and the owner reads the result before signing)
+- **Severity:** HIGH
+- **Reversible:** yes
+- **Blast radius:** no code change. A provisional result made under earlier code with `owner-gate-10` and unchanged inputs would pass the release check. The owner should rerun the provisional run after merging this build
+- **Branch/worktree:** work/ticket-3-21-long-video-release
+- **Status:** built-on-default

@@ -9,10 +9,13 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "tests"))
 
 import fidelity  # noqa: E402
 import queue_state  # noqa: E402
+import owner_gate  # noqa: E402
 import validate_summaries as vs  # noqa: E402
+import test_owner_gate as tog  # noqa: E402
 from summarize import DISCLAIMER_BANNER  # noqa: E402
 
 VID = "abc123"
@@ -357,6 +360,77 @@ class Cli(Base):
 
     def test_non_summarized_videos_listed(self):
         self.assertEqual(self.run_cli(), (0, "2025-01-01-x: transcribed\n"))
+
+
+class LongVideoPlainPass(Base):
+    """Story 3.18, R10 and R12: a plain `pass` on a video over 2 hours also needs the owner's signed sample."""
+
+    def long_video(self, last=7201):
+        """The fixture's transcript plus one caption a minute up to second `last`; the review evidence is unchanged."""
+        extra = "".join(tog.caption_at(s) for s in range(1830, last, 60)) + tog.caption_at(last)
+        (self.d / "transcript.md").write_text(TRANSCRIPT + extra, encoding="utf-8")
+        (self.d / "metadata.json").write_text(json.dumps({"video_id": VID, "duration": last + 100}), encoding="utf-8")
+        self.put()
+        write_review(self.d)
+
+    def sign(self, **over):
+        summary, transcript = (self.d / "summary.md").read_text(encoding="utf-8"), (self.d / "transcript.md").read_text(encoding="utf-8")
+        (self.d / owner_gate.SAMPLE_NAME).write_text(json.dumps(tog.sample_review_for(summary, transcript, **over)),
+                                                     encoding="utf-8")
+
+    def test_a_long_video_with_a_plain_pass_is_published_only_with_a_valid_sample(self):
+        self.long_video()
+        self.assertIsNotNone(queue_state.current_review(self.d))  # the plain pass itself is unchanged
+        self.assertTrue(owner_gate.is_long_video((self.d / "transcript.md").read_bytes()))
+        self.assertFalse(queue_state.publishable(self.d))
+        r = self.validate()
+        self.assertFalse(r["published"])
+        self.assertEqual(r["state"], "summarized")
+        self.sign()
+        self.assertTrue(queue_state.publishable(self.d))
+        self.assertEqual(self.validate()["reasons"], [])
+        self.assertTrue(self.validate()["published"])
+
+    def test_every_invalid_sample_leaves_a_plain_pass_unpublished(self):
+        self.long_video()
+        cases = {"another summary": {"summary_sha256": "0" * 64}, "another transcript": {"transcript_sha256": "0" * 64},
+                 "unsigned": {"recorded_by": ""}, "undated": {"recorded_at": ""}, "no windows": {"windows": []}}
+        for name, over in cases.items():
+            with self.subTest(name):
+                self.sign(**over)
+                self.assertFalse(queue_state.publishable(self.d))
+        with self.subTest("a miss"):
+            self.sign()
+            review = json.loads((self.d / owner_gate.SAMPLE_NAME).read_text(encoding="utf-8"))
+            review["windows"][0]["result"] = owner_gate.SAMPLE_MISSED
+            (self.d / owner_gate.SAMPLE_NAME).write_text(json.dumps(review), encoding="utf-8")
+            self.assertFalse(queue_state.publishable(self.d))
+        self.sign()
+        self.assertTrue(queue_state.publishable(self.d))
+
+    def test_a_sample_does_not_loosen_the_plain_pass_rule(self):
+        self.long_video()
+        self.sign()
+        write_review(self.d, verdict="flag")
+        self.assertFalse(queue_state.publishable(self.d))
+        write_review(self.d, digest="0" * 64)  # a review of another summary
+        self.assertFalse(queue_state.publishable(self.d))
+
+    def test_a_summary_edit_after_signing_needs_a_new_sample(self):
+        self.long_video()
+        self.sign()
+        self.put(tags="omega-3, mỡ máu, thêm")
+        write_review(self.d)
+        self.assertFalse(queue_state.publishable(self.d))
+        self.sign()
+        self.assertTrue(queue_state.publishable(self.d))
+
+    def test_a_video_of_two_hours_or_less_needs_no_sample(self):
+        self.long_video(last=7200)
+        self.assertFalse(owner_gate.is_long_video((self.d / "transcript.md").read_bytes()))
+        self.assertTrue(queue_state.publishable(self.d))
+        self.long_video(last=7201)
+        self.assertFalse(queue_state.publishable(self.d))  # one second more
 
 
 if __name__ == "__main__":

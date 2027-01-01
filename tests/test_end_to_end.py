@@ -27,6 +27,7 @@ from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "tests"))
 
 import consolidate  # noqa: E402
 import fetch_transcript  # noqa: E402
@@ -36,7 +37,9 @@ import review_summaries  # noqa: E402
 import scan_secrets  # noqa: E402
 import summarize  # noqa: E402
 import validate_summaries  # noqa: E402
+import owner_gate  # noqa: E402
 import weekly_sync  # noqa: E402
+import test_owner_gate as tog  # noqa: E402
 from summarize import DISCLAIMER_BANNER  # noqa: E402
 
 VID = "q7uDJG8YQ5c"
@@ -245,6 +248,36 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(sh(self.repo, "rev-parse", "HEAD"), head)
         self.assertEqual(self.calls["fetch"], [VID])
+
+    def test_a_long_video_is_published_only_after_the_owner_signs_its_coverage_sample(self):
+        # Story 3.18, R4 and R12: the same pipeline, but the transcript runs past 2 hours.
+        self.assertEqual(self.sync(self.deps())[0], 0)
+        d = self.vdir(VID)
+        self.assertEqual(self.review()["done"], [VID])
+        self.assertTrue(queue_state.publishable(d))  # 25 minutes: a plain pass is enough
+        transcript = (d / "transcript.md").read_text(encoding="utf-8")
+        (d / "transcript.md").write_text(transcript + "".join(tog.caption_at(s) for s in [*range(1800, 7200, 60), 7201]),
+                                         encoding="utf-8")
+        self.assertTrue(owner_gate.is_long_video((d / "transcript.md").read_bytes()))
+        self.assertIsNotNone(queue_state.current_review(d))  # the plain pass itself is untouched
+        self.assertFalse(queue_state.publishable(d))
+        sh(self.repo, "add", "-A")
+        sh(self.repo, "commit", "-q", "-m", "a long transcript")
+        self.channel = [VID, KNOWN]
+        rc, state = self.sync(self.deps())
+        self.assertEqual(rc, 0, state)
+        self.assertEqual(state["report"]["published"], [self.known_rel])  # the long video is held back
+        self.assertNotIn(d.name, (self.repo / "README.md").read_text(encoding="utf-8"))
+
+        summary = (d / "summary.md").read_text(encoding="utf-8")
+        transcript = (d / "transcript.md").read_text(encoding="utf-8")
+        (d / owner_gate.SAMPLE_NAME).write_text(json.dumps(tog.sample_review_for(summary, transcript)), encoding="utf-8")
+        self.assertTrue(queue_state.publishable(d))
+        sh(self.repo, "add", "-A")
+        sh(self.repo, "commit", "-q", "-m", "the owner's sample review")
+        rc, state = self.sync(self.deps())
+        self.assertEqual(rc, 0, state)
+        self.assertEqual(state["report"]["published"], sorted([self.known_rel, f"videos/{d.name}"]))
 
     def test_invalid_summary_stays_queued_and_unpublished(self):
         self.channel = [BAD, KNOWN]

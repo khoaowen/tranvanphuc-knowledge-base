@@ -4,6 +4,7 @@
 Usage: draft_omissions.py <video-dir>
        draft_omissions.py --model-omissions <video-dir> [--earlier <review.md> ...]
        draft_omissions.py --reviewed <video-dir>
+       draft_omissions.py --sample <video-dir>
 
 Reads the owner_gate block of <video-dir>/review.md and writes a DRAFT <video-dir>/omissions-decided.json with one
 entry per uncovered (pending) range: its caption IDs, their content hashes and their text. The entry's source,
@@ -21,6 +22,11 @@ information only and never become an entry.
 With --reviewed it writes no file either. It prints a JSON list of blank entries over every caption of transcript.md
 that no caption-gap entry in omissions-decided.json covers yet, whether or not a run quotes it, for the owner to read
 against summary.md and record as `reviewed`. It needs no review.md.
+
+With --sample it writes no file either. For a video over 2 hours it prints the coverage sample of story 3.18 as a blank
+`sample-review.json`: the 60 computed 60-second windows of the current summary.md and transcript.md, each with its
+captions, and the owner's name, date and every window's result left EMPTY for the owner to fill in. It needs no
+review.md. For a video of 2 hours or less it prints nothing and exits 1: no sample review is needed.
 
 Every drafted entry carries `summary_sha256`, the SHA-256 of the current summary.md: a `reviewed` entry applies only to
 that summary, and a `to-add` is bound to it.
@@ -309,9 +315,28 @@ def draft_reviewed(video_dir):
     return 0, entries, messages
 
 
+def draft_sample(video_dir):
+    """Return (exit code, blank sample review or None, messages). Writes nothing. Every owner field is empty: no tool
+    records the owner's name, date or a window's result."""
+    video_dir = Path(video_dir)
+    try:
+        summary_bytes = (video_dir / "summary.md").read_bytes()
+        transcript_bytes = (video_dir / "transcript.md").read_bytes()
+        long_video = owner_gate.is_long_video(transcript_bytes)
+    except (OSError, ValueError) as exc:
+        return 1, None, [f"cannot read summary.md or transcript.md: {exc}"]
+    if not long_video:
+        return 1, None, [f"the video is {owner_gate.LONG_VIDEO_SECONDS // 3600} hours or less; no sample review is needed"]
+    windows = [{"window": w["window"], "range": w["range"], "result": "", "captions": w["captions"]}
+               for w in owner_gate.sample_windows(summary_bytes, transcript_bytes)]
+    return 0, {"summary_sha256": owner_gate.sha256_bytes(summary_bytes),
+               "transcript_sha256": owner_gate.sha256_bytes(transcript_bytes),
+               "recorded_by": "", "recorded_at": "", "windows": windows}, []
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    modes = {"--model-omissions": draft_model, "--reviewed": draft_reviewed}
+    modes = {"--model-omissions": draft_model, "--reviewed": draft_reviewed, "--sample": draft_sample}
     earlier = []
     if argv[:1] == ["--model-omissions"] and argv[2:3] == ["--earlier"]:
         earlier = [arg for arg in argv[3:] if arg != "--earlier"]

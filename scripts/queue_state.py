@@ -23,6 +23,10 @@ TRANSCRIBED = "transcribed"
 SUMMARIZED = "summarized"
 REVIEW_PASS = "pass"
 RELEASE_NAME = "owner-release.json"
+PROVISIONAL_ROUTE = "long-video-provisional"  # the `route` of an owner release of a long video on a provisional pass
+BASIS_PASS = "pass"
+BASIS_CONFIRMED_RELEASE = "released by owner on a confirmed pair"
+BASIS_PROVISIONAL_RELEASE = "released by owner on a provisional pass"
 QUALIFIED = __import__("re").compile(r"pass with (\d+ owner-asserted claims( and \d+ accepted omissions?)?|\d+ accepted omissions?)")
 
 
@@ -142,6 +146,7 @@ def release_publishable(video_dir):
     be left out only when there are none. The same holds for its `dismissed_quotes`: the quotes whose own verdict said
     they do not contradict the claim (claim, ledger ref, quote, time and reason), none missing, extra, repeated or
     reworded (story 3.20).
+    A video over 2 hours also needs the owner's signed sample review (owner_gate.sample_satisfied, story 3.18).
     The gate must carry the current owner_gate.RULES_VERSION, and its confirmation the same rules hash as its record.
     The plain-pass rule (current_review) is not touched by this function."""
     video_dir = Path(video_dir)
@@ -151,6 +156,8 @@ def release_publishable(video_dir):
         summary, transcript_bytes = (video_dir / "summary.md").read_bytes(), (video_dir / "transcript.md").read_bytes()
         if not isinstance(release, dict) or not isinstance(review, dict):
             return False
+        if not owner_gate.sample_satisfied(video_dir, summary, transcript_bytes):
+            return False  # a video over 2 hours also needs the owner's signed coverage sample (story 3.18)
         gate = review.get("owner_gate")
         if not isinstance(gate, dict) or not owner_gate.engaged(video_dir):
             return False
@@ -227,18 +234,152 @@ def release_publishable(video_dir):
         return False
 
 
-def publishable(video_dir):
-    """Publication requires a passing review of the exact current summary bytes, or an owner release of a confirmed
-    qualified result (release_publishable)."""
+def _listed_exactly(listed, expected, key):
+    """True when the rows the owner's record lists match the rows the stored result carries, by `key`: none missing,
+    none extra, none repeated. `listed` must be a list; a row that lacks a field raises KeyError or TypeError."""
+    if not isinstance(listed, list):
+        return False
+    named, wanted = [key(r) for r in listed], [key(r) for r in expected]
+    return len(set(named)) == len(named) and set(named) == set(wanted)
+
+
+def _empty_list(container, name):
+    """True when `container[name]` is present and is an empty list (an absent key never stands for none)."""
+    return isinstance(container, dict) and isinstance(container.get(name), list) and not container[name]
+
+
+def provisional_release_publishable(video_dir):
+    """The owner's release of a video over 2 hours on a provisional pass (story 3.21), with no confirmed final pair.
+    It is a route of `owner-release.json`: `route` is PROVISIONAL_ROUTE, and the record is dated and by the owner
+    (`recorded_by: "owner"`, `recorded_at`), names the result's exact verdict ("provisional pass ...") and binds the
+    summary, transcript, ledger and decisions SHA-256 (`decisions_sha256` written, null when there is none). The stored
+    result must be provisional and bound to those same hashes, produced under the current owner_gate.RULES_VERSION,
+    with no failing or unreviewed claim, no concern, no open or undecided omission and no pending caption. The video
+    must be over 2 hours and have a valid sample review (owner_gate.sample_review_problems): the route never
+    replaces it. The record must list every open item of the result (owner_gate.open_items), none missing, extra,
+    repeated or reworded: `owner_asserted` (claim and ledger ref, plus `"partial_seen": true` for a partial claim),
+    `overridden_findings`, `dismissed_quotes` and `accepted_omissions`. Each may be left out only when the result has
+    none, except `owner_asserted`, which must be a list. An owner-asserted claim counts on the owner's word; every
+    other claim needs verbatim transcript evidence. No model is called. A plain `pass`, a confirmed pair and an
+    existing release are not touched by this function."""
+    video_dir = Path(video_dir)
+    try:
+        release = json.loads((video_dir / RELEASE_NAME).read_text(encoding="utf-8"))
+        review = json.loads((video_dir / "review.md").read_text(encoding="utf-8"))
+        summary, transcript_bytes = (video_dir / "summary.md").read_bytes(), (video_dir / "transcript.md").read_bytes()
+        if not isinstance(release, dict) or not isinstance(review, dict) or release.get("route") != PROVISIONAL_ROUTE:
+            return False
+        if not owner_gate.is_long_video(transcript_bytes) or owner_gate.sample_review_problems(
+                video_dir, summary, transcript_bytes):
+            return False
+        gate = review.get("owner_gate")
+        if not isinstance(gate, dict) or not owner_gate.engaged(video_dir):
+            return False
+        verdict = gate.get("verdict")
+        if (not isinstance(verdict, str) or verdict != review.get("verdict") or release.get("verdict") != verdict
+                or not verdict.startswith(owner_gate.PROVISIONAL + REVIEW_PASS)
+                or not (owner_gate.plain_verdict(verdict) == REVIEW_PASS
+                        or QUALIFIED.fullmatch(owner_gate.plain_verdict(verdict)))):
+            return False
+        if gate.get("provisional") is not True or gate.get("final") is True:
+            return False
+        if release.get("recorded_by") != "owner" or not owner_gate.is_calendar_date(release.get("recorded_at")):
+            return False
+        if "decisions_sha256" not in release:
+            return False  # an omitted hash is not the same as "no decisions file" (null)
+        current = owner_gate.input_hashes(video_dir, summary, transcript_bytes)
+        binding = gate.get("binding") or {}
+        for key, value in current.items():
+            if release.get(key) != value or binding.get(key) != value:
+                return False
+        if review.get("summary_sha256") != current["summary_sha256"]:
+            return False
+        rules = (gate.get("record") or {}).get("rules_hash")
+        if gate.get("rules_version") != owner_gate.RULES_VERSION or not isinstance(rules, str):
+            return False
+        concerns = [review.get("concerns"), gate.get("concerns")]
+        if (any(not isinstance(c, list) or c for c in concerns) or gate.get("coverage_complete") is not True
+                or review.get("coverage_complete") is not True or gate.get("unresolved")
+                or not _empty_list(gate, "owner_decisions_needed") or not _empty_list(gate, "model_omissions_needed")
+                or not _empty_list(gate, "model_omissions_open") or not _empty_list(gate, "contradictions")
+                or not all(_empty_list(gate.get("gaps"), k) for k in ("pending", "changed_evidence", "conflicts", "to_add"))
+                or not all(_empty_list(gate.get("model_decisions"), k) for k in ("to_add", "changed_evidence"))):
+            return False  # a failing claim, a concern or an undecided omission is never released on this route
+        expected = fidelity.extract_claims(summary.decode("utf-8"))
+        claims = review.get("claims")
+        if (not isinstance(claims, list) or len(claims) != len(expected)
+                or [(c.get("id"), c.get("claim")) for c in claims] != [(c["id"], c["claim"]) for c in expected]
+                or [(c.get("id"), c.get("status")) for c in gate.get("claims") or []]
+                != [(c["id"], c.get("status")) for c in claims]):
+            return False
+        asserted = sorted((c["id"], c.get("ledger_ref")) for c in claims if c.get("status") == "owner_asserted")
+        stored = sorted((r.get("claim_id"), r.get("ledger_ref")) for r in gate.get("owner_asserted") or [])
+        listed = release.get("owner_asserted")
+        if (not isinstance(listed, list) or asserted != stored
+                or asserted != sorted((r.get("claim_id"), r.get("ledger_ref")) for r in listed if isinstance(r, dict))
+                or len(listed) != len(asserted)):
+            return False
+        items = owner_gate.open_items(gate, claims)
+        if (not _listed_exactly(release.get("overridden_findings", []), items["overridden_findings"],
+                                owner_gate.finding_key)
+                or not _listed_exactly(release.get("dismissed_quotes", []), items["dismissed_quotes"],
+                                       owner_gate.dismissed_key)
+                or not _listed_exactly(release.get("accepted_omissions", []), items["accepted_omissions"],
+                                       owner_gate.accepted_omission_key)):
+            return False
+        if asserted:  # partial claims are read from the hash-bound ledger, as in release_publishable
+            ledger = json.loads((video_dir / owner_gate.LEDGER_NAME).read_text(encoding="utf-8"))
+            anchors = {e["id"]: e["anchor"] for e in ledger["entries"]}
+            seen = {r.get("claim_id") for r in listed if r.get("partial_seen") is True}
+            if any(c["id"] not in seen and owner_gate.is_partial(anchors[c.get("ledger_ref")], c["claim"])
+                   for c in claims if c.get("status") == "owner_asserted"):
+                return False
+        text = transcript_bytes.decode("utf-8")
+        for claim in claims:
+            if claim.get("status") == "owner_asserted":
+                continue  # rests on the owner's word; the contradiction check already ran in the gate
+            if (claim.get("status") != "pass" or claim.get("issues") or not claim.get("evidence")
+                    or any(claim.get(k) is not True for k in ("supported", "attributed", "qualifications_preserved"))):
+                return False
+            for ev in claim["evidence"]:
+                if not fidelity.evidence_timestamp_matches(ev.get("quote"), ev.get("timestamp"), text):
+                    return False
+        return True
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        return False
+
+
+def publication_basis(video_dir):
+    """Why a video is publishable, or None: BASIS_PASS (a plain pass), BASIS_CONFIRMED_RELEASE (an owner release of a
+    confirmed pair) or BASIS_PROVISIONAL_RELEASE ("released by owner on a provisional pass", never "confirmed" or
+    "pass"). A video over 2 hours also needs the owner's signed coverage sample on every basis (story 3.18); the
+    provisional route needs it too and is checked by `provisional_release_publishable`."""
     video_dir = Path(video_dir)
     try:
         summary_hash = sha256_file(video_dir / "summary.md")
     except OSError:
-        return False
+        return None
     review = current_review(video_dir)
     if review and review.get("summary_sha256") == summary_hash and review.get("verdict") == REVIEW_PASS:
-        return True
-    return release_publishable(video_dir)
+        try:
+            if owner_gate.sample_satisfied(video_dir, (video_dir / "summary.md").read_bytes(),
+                                           (video_dir / "transcript.md").read_bytes()):
+                return BASIS_PASS
+        except (OSError, ValueError):
+            pass
+    if release_publishable(video_dir):
+        return BASIS_CONFIRMED_RELEASE
+    if provisional_release_publishable(video_dir):
+        return BASIS_PROVISIONAL_RELEASE
+    return None
+
+
+def publishable(video_dir):
+    """Publication requires a passing review of the exact current summary bytes, an owner release of a confirmed
+    qualified result (release_publishable), or, for a video over 2 hours, an owner release on a provisional pass
+    (provisional_release_publishable). A video over 2 hours also needs the owner's signed coverage sample bound to the
+    current summary and transcript, on every route (story 3.18)."""
+    return publication_basis(video_dir) is not None
 
 
 def video_state(video_dir):

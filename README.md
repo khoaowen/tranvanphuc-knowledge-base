@@ -15,22 +15,7 @@ Start with the index below: videos by date and by topic, each linking to its sum
 
 > **Health disclaimer.** This content is a transcription and summary of Dr. Trần Văn Phúc's public videos (channel "Bác sĩ Trần Văn Phúc Official"). It is provided for informational and educational purposes only, does not constitute personalized medical advice, and is not a substitute for consultation, diagnosis, or treatment by a healthcare professional. If you have a health concern, consult a doctor.
 
-### Videos by date
-
-| Date | Video | Topics |
-| --- | --- | --- |
-| 2025-12-06 | [Những Mẹo Chọn Thực Phẩm Bổ Sung Omega 3 Hiệu Quả](videos/2025-12-06-nhung-meo-chon-thuc-pham-bo-sung-omega-3-hieu-qua/summary.md) ([transcript](videos/2025-12-06-nhung-meo-chon-thuc-pham-bo-sung-omega-3-hieu-qua/transcript.md)) | [y học](topics/y-hoc.md), [dinh dưỡng](topics/dinh-duong.md), [omega-3](topics/omega-3.md), [dha](topics/dha.md), [epa](topics/epa.md), [vitamin d3](topics/vitamin-d3.md), [màng tế bào](topics/mang-te-bao.md), [sức khỏe](topics/suc-khoe.md) |
-
-### Videos by topic
-
-- [dha](topics/dha.md) (1)
-- [dinh dưỡng](topics/dinh-duong.md) (1)
-- [epa](topics/epa.md) (1)
-- [màng tế bào](topics/mang-te-bao.md) (1)
-- [omega-3](topics/omega-3.md) (1)
-- [sức khỏe](topics/suc-khoe.md) (1)
-- [vitamin d3](topics/vitamin-d3.md) (1)
-- [y học](topics/y-hoc.md) (1)
+No videos have been published yet.
 
 <!-- index:end -->
 
