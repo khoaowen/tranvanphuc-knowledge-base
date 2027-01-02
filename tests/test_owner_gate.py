@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import json
 import os
 import re
@@ -2328,6 +2329,178 @@ class BareQuestionLinesAreReviewed(Case):
         self.assertIn(f"[c001] Q: {ASSERTED}", review_summaries.prompt_for_review(claims, "[00:00:10] x", "claim review", 1, 1))
         bold = fidelity.extract_claims(f"## [00:00:00] Một\n**Q: {ASSERTED}**\n- Câu A có chứng cứ.\n")
         self.assertEqual([c["claim"] for c in bold], ["Câu A có chứng cứ."])
+
+
+# ------------------------------------------------------------------ story 3.18: the coverage sample of a long video
+
+LONG_SUMMARY = "## [00:00:00] Một\n- Câu đầu.\n"
+
+
+def caption_at(second):
+    return f"[{second // 3600:02d}:{second % 3600 // 60:02d}:{second % 60:02d}] lời số {second}\n"
+
+
+def long_transcript(last=7201):
+    """One caption a minute, then a last caption at second `last`: 7200 is exactly 2 hours, 7201 is just over."""
+    return "".join(caption_at(s) for s in [*range(0, 7200, 60), *([last] if last > 7199 else [])])
+
+
+def sample_review_for(summary, transcript, **over):
+    """A complete, signed sample review of the computed windows (the owner's fields are filled in by the test)."""
+    windows = og.sample_windows(summary.encode(), transcript.encode())
+    review = {"summary_sha256": sha(summary), "transcript_sha256": sha(transcript),
+              "recorded_by": "owner", "recorded_at": "2027-01-05",
+              "windows": [{"window": w["window"], "range": w["range"], "result": og.SAMPLE_NONE_MISSING}
+                          for w in windows]}
+    review.update(over)
+    return review
+
+
+class CoverageSample(Case):
+    """Story 3.18, R1-R3 and R5-R10: the computed sample and the owner's signed review of it."""
+
+    LONG = long_transcript()
+
+    def write(self, review, summary=LONG_SUMMARY, transcript=None):
+        (self.dir / "summary.md").write_text(summary, encoding="utf-8")
+        (self.dir / "transcript.md").write_text(transcript or self.LONG, encoding="utf-8")
+        (self.dir / og.SAMPLE_NAME).write_text(json.dumps(review), encoding="utf-8")
+
+    def problems(self, summary=LONG_SUMMARY, transcript=None):
+        return og.sample_review_problems(self.dir, summary.encode(), (transcript or self.LONG).encode())
+
+    def valid(self, **over):
+        self.write(sample_review_for(LONG_SUMMARY, self.LONG, **over))
+        return not self.problems()
+
+    def test_the_windows_match_a_recomputation_by_hand_from_the_documented_hash(self):
+        # R1, R2. Independent of og: the key is sha256("<transcript sha>:<summary sha>:<window number>") as hex.
+        t, s = hashlib.sha256(self.LONG.encode()).hexdigest(), hashlib.sha256(LONG_SUMMARY.encode()).hexdigest()
+        self.assertEqual((t, s), ("ca2484d0dcd7c2fcf692d9ca471aab61321dffc285a72d2e7d95ce3d4fe078bb",
+                                  "871159f83745eb2e12d915578603fde64988cc779c9b04c826215d14ae8adecd"))
+        key = lambda n: hashlib.sha256(f"{t}:{s}:{n}".encode()).hexdigest()  # noqa: E731
+        self.assertEqual(key(83), "01732a20d3d509aa5bdcd2eec0b59a8b46649fce604a37bc47feae64c36994ba")  # by sha256sum
+        self.assertLess(key(83), key(50))
+        by_hand = sorted(range(121), key=key)[:60]  # a caption a minute: windows 0 to 120 all hold one
+        windows = og.sample_windows(LONG_SUMMARY.encode(), self.LONG.encode())
+        self.assertEqual([w["window"] for w in windows], by_hand)
+        self.assertEqual(by_hand[:5], [83, 50, 45, 107, 113])
+        self.assertEqual(windows[0]["range"], "01:23:00-01:24:00")
+        self.assertEqual(windows[0]["captions"], ["[01:23:00] lời số 4980"])
+
+    def test_the_same_inputs_give_the_same_sixty_windows_and_another_summary_another_order(self):
+        first = og.sample_windows(LONG_SUMMARY.encode(), self.LONG.encode())
+        self.assertEqual(first, og.sample_windows(LONG_SUMMARY.encode(), self.LONG.encode()))
+        self.assertEqual(len(first), 60)
+        self.assertEqual(len({w["window"] for w in first}), 60)
+        other = og.sample_windows((LONG_SUMMARY + "- Câu hai.\n").encode(), self.LONG.encode())
+        self.assertNotEqual([w["window"] for w in first], [w["window"] for w in other])
+        other_transcript = og.sample_windows(LONG_SUMMARY.encode(), long_transcript(7202).encode())
+        self.assertNotEqual([w["window"] for w in first], [w["window"] for w in other_transcript])
+
+    def test_only_windows_with_a_caption_count_and_a_short_list_is_taken_whole(self):
+        sparse = caption_at(10) + caption_at(3700) + "[01:01:45] \n" + caption_at(7201)
+        windows = og.sample_windows(LONG_SUMMARY.encode(), sparse.encode())
+        self.assertEqual(sorted(w["window"] for w in windows), [0, 61, 120])  # the blank caption adds no window
+        self.assertTrue(og.is_long_video(sparse.encode()))
+
+    def test_exactly_two_hours_needs_no_sample_and_just_over_does(self):
+        self.assertFalse(og.is_long_video(long_transcript(7200).encode()))
+        self.assertTrue(og.is_long_video(long_transcript(7201).encode()))
+        self.assertTrue(og.sample_satisfied(self.dir, LONG_SUMMARY.encode(), long_transcript(7200).encode()))
+        self.assertFalse(og.sample_satisfied(self.dir, LONG_SUMMARY.encode(), long_transcript(7201).encode()))
+        self.assertEqual(og.video_length(long_transcript(7200)), 7200)
+        self.assertEqual(og.video_length(""), 0)
+
+    def test_length_is_the_start_of_the_last_caption_not_of_a_caption_without_words(self):
+        self.assertFalse(og.is_long_video((long_transcript(7200) + "[02:00:05] \n").encode()))
+
+    def test_a_valid_signed_review_counts_whatever_else_it_carries(self):
+        self.assertTrue(self.valid())
+        review = sample_review_for(LONG_SUMMARY, self.LONG, note="read on the train")
+        for w in review["windows"]:
+            w.update(captions=["not compared"], note="fine")
+        self.write(review)
+        self.assertEqual(self.problems(), [])
+        self.assertTrue(og.sample_satisfied(self.dir, LONG_SUMMARY.encode(), self.LONG.encode()))
+
+    def test_no_review_does_not_count(self):
+        (self.dir / "summary.md").write_text(LONG_SUMMARY, encoding="utf-8")
+        self.assertEqual(self.problems(), [f"no readable {og.SAMPLE_NAME}"])
+        for text in ("not json", "[]", "null"):
+            (self.dir / og.SAMPLE_NAME).write_text(text, encoding="utf-8")
+            with self.subTest(text):
+                self.assertTrue(self.problems())
+
+    def test_a_review_bound_to_another_summary_or_transcript_does_not_count(self):
+        for key in ("summary_sha256", "transcript_sha256"):
+            for bad in ("0" * 64, None, 7):
+                with self.subTest(f"{key} {bad}"):
+                    self.assertFalse(self.valid(**{key: bad}))
+        self.write(sample_review_for(LONG_SUMMARY, self.LONG))  # signed for these, then the summary changes
+        self.assertTrue(self.problems(summary=LONG_SUMMARY + "- Câu hai.\n"))
+        self.assertTrue(self.problems(transcript=long_transcript(7202)))
+
+    def test_a_review_without_the_owners_name_or_date_does_not_count(self):
+        for over in ({"recorded_by": ""}, {"recorded_by": None}, {"recorded_by": "builder"}, {"recorded_at": ""},
+                     {"recorded_at": "2027-13-40"}, {"recorded_at": None}, {"recorded_at": "05/01/2027"}):
+            with self.subTest(over):
+                self.assertFalse(self.valid(**over))
+        review = sample_review_for(LONG_SUMMARY, self.LONG)
+        del review["recorded_by"]
+        self.write(review)
+        self.assertTrue(self.problems())
+
+    def test_a_window_without_a_result_does_not_count(self):
+        for bad in ("", None, "done", True, ["no-important-omission"]):
+            with self.subTest(bad):
+                review = sample_review_for(LONG_SUMMARY, self.LONG)
+                review["windows"][17]["result"] = bad
+                self.write(review)
+                self.assertTrue(self.problems())
+        review = sample_review_for(LONG_SUMMARY, self.LONG)
+        del review["windows"][59]["result"]
+        self.write(review)
+        self.assertTrue(self.problems())
+
+    def test_one_important_omission_blocks_and_a_new_summary_needs_its_own_sample(self):
+        review = sample_review_for(LONG_SUMMARY, self.LONG)
+        review["windows"][30]["result"] = og.SAMPLE_MISSED
+        self.write(review)
+        self.assertEqual(len(self.problems()), 1)
+        self.assertIn("important omission", self.problems()[0])
+        # A new candidate: the old review, even with the miss corrected, is bound to the old summary and order.
+        fixed = sample_review_for(LONG_SUMMARY, self.LONG)
+        new_summary = LONG_SUMMARY + "- Câu bổ sung.\n"
+        self.write(fixed)
+        self.assertTrue(self.problems(summary=new_summary))
+        self.write(sample_review_for(new_summary, self.LONG), summary=new_summary)
+        self.assertEqual(self.problems(summary=new_summary), [])
+
+    def test_an_edited_window_list_does_not_count(self):
+        def edit(change):
+            review = sample_review_for(LONG_SUMMARY, self.LONG)
+            change(review["windows"])
+            self.write(review)
+            return self.problems()
+        swapped = lambda w: w.insert(0, w.pop(1))  # noqa: E731
+        renumbered = lambda w: w[0].update(window=w[0]["window"] + 1)  # noqa: E731
+        rerange = lambda w: w[0].update(range="00:00:00-00:01:00")  # noqa: E731
+        boolean = lambda w: w.__setitem__(0, {**w[0], "window": w[0]["window"] == 1})  # noqa: E731
+        cases = {"swapped": swapped, "removed": lambda w: w.pop(12), "removed last": lambda w: w.pop(),
+                 "repeated": lambda w: w.append(dict(w[3])), "replaced by a repeat": lambda w: w.__setitem__(5, dict(w[4])),
+                 "added": lambda w: w.append({"window": 999, "range": "16:39:00-16:40:00", "result": og.SAMPLE_NONE_MISSING}),
+                 "renumbered": renumbered, "other range": rerange, "emptied": lambda w: w.clear(),
+                 "not dicts": lambda w: w.__setitem__(slice(None), ["x"] * 60), "boolean number": boolean}
+        for name, change in cases.items():
+            with self.subTest(name):
+                self.assertTrue(edit(change))
+        review = sample_review_for(LONG_SUMMARY, self.LONG, windows="all of them")
+        self.write(review)
+        self.assertTrue(self.problems())
+        review.pop("windows")
+        self.write(review)
+        self.assertTrue(self.problems())
 
 
 if __name__ == "__main__":

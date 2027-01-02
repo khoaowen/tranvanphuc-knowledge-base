@@ -2531,3 +2531,143 @@ def _decide_pair(video_dir, review_rules, checker, ordinary_verdict_fn):
     result["decided_after_pair"] = {"decisions_sha256_before": before, "decisions_sha256_after": now["decisions_sha256"],
                                     "added": added, "final_review_sha256": review_sha}
     return {**review, "verdict": result["verdict"], "coverage_complete": result["coverage_complete"], "owner_gate": result}
+
+
+# ---------------------------------------------------------------- 8. coverage sample of a long video (story 3.18)
+
+SAMPLE_NAME = "sample-review.json"
+LONG_VIDEO_SECONDS = 2 * 3600  # a video is long when its last caption starts after this second
+SAMPLE_WINDOW_SECONDS = 60
+SAMPLE_SIZE = 60
+SAMPLE_NONE_MISSING = "no-important-omission"
+SAMPLE_MISSED = "important-omission"
+SAMPLE_RESULTS = (SAMPLE_NONE_MISSING, SAMPLE_MISSED)
+
+
+def video_length(transcript):
+    """Seconds from the start of the transcript to the start of its last caption that holds words (story 3.18,
+    assumption accepted in D-312). The transcript hash binds it."""
+    return max((at for at, _ in caption_lines(transcript)), default=0)
+
+
+def is_long_video(transcript_bytes):
+    """True for a video over 2 hours: exactly 2 hours is not long."""
+    return video_length(transcript_bytes.decode("utf-8")) > LONG_VIDEO_SECONDS
+
+
+def _window_order_key(transcript_sha, summary_sha, number):
+    """The hash that orders the windows: SHA-256 of the text `<transcript sha256>:<summary sha256>:<window number>`
+    (lower-case hex digests, decimal number, UTF-8), read as lower-case hex. Anyone can recompute it."""
+    return sha256_bytes(f"{transcript_sha}:{summary_sha}:{number}".encode("utf-8"))
+
+
+def sample_windows(summary_bytes, transcript_bytes):
+    """The owner's coverage sample: the first SAMPLE_SIZE 60-second windows that hold at least one caption, ordered by
+    `_window_order_key`. Window n spans second 60n (inclusive) to 60n+60 (exclusive) of the transcript. The same inputs
+    always give the same list; another summary or transcript gives another order. Each window is {window, range,
+    captions}; a transcript with fewer captioned windows gives all of them."""
+    transcript = transcript_bytes.decode("utf-8")
+    transcript_sha, summary_sha = sha256_bytes(transcript_bytes), sha256_bytes(summary_bytes)
+    numbers = {at // SAMPLE_WINDOW_SECONDS for at, _ in caption_lines(transcript)}
+    ordered = sorted(numbers, key=lambda n: _window_order_key(transcript_sha, summary_sha, n))[:SAMPLE_SIZE]
+    return [{"window": n, "range": fmt([(n * SAMPLE_WINDOW_SECONDS, (n + 1) * SAMPLE_WINDOW_SECONDS)])[0],
+             "captions": captions_in(transcript, n * SAMPLE_WINDOW_SECONDS, (n + 1) * SAMPLE_WINDOW_SECONDS)}
+            for n in ordered]
+
+
+def sample_review_problems(video_dir, summary_bytes, transcript_bytes):
+    """Why the owner's signed sample review of a long video does not count; an empty list means it does. The review is
+    `sample-review.json`: {summary_sha256, transcript_sha256, recorded_by: "owner", recorded_at: YYYY-MM-DD, windows:
+    [{window, range, result}, ...]} where each result is SAMPLE_NONE_MISSING or SAMPLE_MISSED. It counts only when it is
+    bound to the current summary and transcript hashes, lists exactly the computed windows in the computed order, is
+    signed and dated by the owner, gives every window a result, and records no important omission. Fields other than
+    these (captions, notes) are not compared."""
+    try:
+        review = json.loads((Path(video_dir) / SAMPLE_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [f"no readable {SAMPLE_NAME}"]
+    if not isinstance(review, dict):
+        return [f"{SAMPLE_NAME} must be a JSON object"]
+    problems = []
+    if (review.get("summary_sha256") != sha256_bytes(summary_bytes)
+            or review.get("transcript_sha256") != sha256_bytes(transcript_bytes)):
+        problems.append("the sample review is bound to another summary or transcript")
+    if review.get("recorded_by") != "owner" or not is_calendar_date(review.get("recorded_at")):
+        problems.append("the sample review is not signed and dated by the owner")
+    listed = review.get("windows")
+    expected = [(w["window"], w["range"]) for w in sample_windows(summary_bytes, transcript_bytes)]
+    rows = listed if isinstance(listed, list) else []
+    if (not isinstance(listed, list) or any(not isinstance(w, dict) for w in rows)
+            or [(w.get("window"), w.get("range")) for w in rows] != expected
+            or any(type(w.get("window")) is not int for w in rows)):
+        problems.append("the window list differs from the computed sample")
+    else:
+        if any(w.get("result") not in SAMPLE_RESULTS for w in rows):
+            problems.append("a window has no result")
+        if any(w.get("result") == SAMPLE_MISSED for w in rows):
+            problems.append("the owner recorded an important omission; a new candidate needs its own sample review")
+    return problems
+
+
+def sample_satisfied(video_dir, summary_bytes, transcript_bytes):
+    """True when the video is 2 hours or less (no sample review is needed), or its sample review counts. Raises
+    ValueError when the transcript is not UTF-8."""
+    return not is_long_video(transcript_bytes) or not sample_review_problems(video_dir, summary_bytes, transcript_bytes)
+
+
+# ---------------------------------------------------------------- 9. open items of a provisional result (story 3.21)
+
+def accepted_omission_key(row):
+    """Identity of one accepted omission in `open_items` and in the owner's release record. The whole row is compared as
+    the owner copies it, so a missing, extra, repeated or reworded row tells them apart."""
+    keys = {"captions": ("decision", "disposition", "range", "rationale"),
+            "model-decision": ("decision", "disposition", "range", "rationale"),
+            "reported-omission": ("topic", "quote", "timestamp")}[row["kind"]]
+    return json.dumps([row["kind"], *(row[k] for k in keys)], ensure_ascii=False)
+
+
+def open_items(gate, review_claims=()):
+    """Every item the owner must name to release a long video on a provisional result (story 3.21), computed from the
+    stored result `gate` alone and never filled into a record by a tool: {"owner_asserted", "overridden_findings",
+    "dismissed_quotes", "accepted_omissions"}. `review_claims` are the claims of the stored review.md.
+
+    - owner_asserted: {claim_id, ledger_ref} of each owner-asserted claim.
+    - overridden_findings: every distinct finding the owner's contradiction reviews overrode (`finding_key`), with its
+      claim, ledger entry, quote, time and the finding or reason as stored, wherever the result carries it.
+    - dismissed_quotes: every quote the contradiction check dismissed (`dismissed_key`).
+    - accepted_omissions: each accepted caption decision {kind: "captions", decision, disposition, range (as stored, a
+      list), rationale}; each accepted model-omission decision {kind: "model-decision", decision, disposition, range,
+      rationale}; and each omission the audit reported that a decision accepted {kind: "reported-omission", topic,
+      quote, timestamp}. Raises KeyError or TypeError on a malformed result."""
+    finding_row = lambda r: {k: r[k] for k in (*FINDING_KEYS, "finding", "reason") if k in r}  # noqa: E731
+    found = [finding_row(r) for r in overridden_findings(("provisional", gate))]
+    present = {finding_key(r) for r in found}
+    carried = [(r["claim_id"], r["ledger_ref"], r["overridden_contradictions"]) for r in gate["owner_asserted"]
+               if "overridden_contradictions" in r]
+    carried += [(c["id"], c["ledger_ref"], c["overridden_contradictions"]) for c in [*review_claims, *gate["claims"]]
+                if "overridden_contradictions" in c]
+    carried += [(c["claim_id"], c["ledger_ref"], c["evidence"]) for c in gate["caveats"]
+                if c["kind"] == "overridden-contradiction"]
+    for claim, ref, evidence in carried:
+        for e in evidence:
+            row = {"claim_id": claim, "ledger_ref": ref, "quote": e.get("quote"), "timestamp": e.get("timestamp"),
+                   **{k: e[k] for k in ("finding", "reason") if e.get(k)}}
+            if finding_key(row) not in present:
+                present.add(finding_key(row))
+                found.append(row)
+    dismissed = [{k: r[k] for k in DISMISSED_KEYS} for r in dismissed_quotes(("provisional", gate))]
+    shown = {dismissed_key(r) for r in dismissed}
+    for c in gate["caveats"]:
+        if c["kind"] == "dismissed-quote" and dismissed_key(c) not in shown:
+            shown.add(dismissed_key(c))
+            dismissed.append({k: c[k] for k in DISMISSED_KEYS})
+    accepted = [{"kind": "captions", "decision": d["decision"], "disposition": d["disposition"], "range": d["range"],
+                 "rationale": d["rationale"]} for d in gate["gaps"]["decided"]]
+    accepted += [{"kind": "model-decision", "decision": d["decision"], "disposition": d["disposition"],
+                  "range": d["range"], "rationale": d["reason"]}
+                 for d in gate["model_decisions"]["decisions"] if d["state"] == "accepted"]
+    accepted += [{"kind": "reported-omission", "topic": o.get("topic"), "quote": o.get("quote"),
+                  "timestamp": o.get("timestamp")} for o in gate["model_decisions"]["accepted_omissions"]]
+    return {"owner_asserted": [{"claim_id": r["claim_id"], "ledger_ref": r["ledger_ref"]}
+                               for r in gate["owner_asserted"]],
+            "overridden_findings": found, "dismissed_quotes": dismissed, "accepted_omissions": accepted}

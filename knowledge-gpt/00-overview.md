@@ -6,8 +6,4 @@
 
 These files are generated from validated summaries of the doctor's public videos. Each volume holds complete video summaries, oldest first; every section links to the video at the matching timestamp. Answer from these summaries only and cite the video.
 
-1 video(s) in 1 volume(s).
-
-| Date | Video | Topics | Volume |
-| --- | --- | --- | --- |
-| 2025-12-06 | [Những Mẹo Chọn Thực Phẩm Bổ Sung Omega 3 Hiệu Quả](https://www.youtube.com/watch?v=q7uDJG8YQ5c) (q7uDJG8YQ5c) | y học, dinh dưỡng, omega-3, dha, epa, vitamin d3, màng tế bào, sức khỏe | 01-summaries.md |
+No videos have been published yet.

@@ -12,7 +12,7 @@ Per-claim aggregation (`aggregate_claim`):
 
 Each chunk may also report localized `concerns` (minor → flag, material → fail) and `omitted_topics` (substantive source topics in that slice the summary does not cover). Instead of a per-chunk coverage flag there is one final whole-summary coverage audit call: it receives all candidate omissions plus the full claim list, dismisses topics the summary covers elsewhere (or small talk), and returns `coverage_complete` with the confirmed `omissions`. Any confirmed omission fails the review. Limitation: the audit only sees candidates the chunk reviewers proposed.
 
-`review.md` stores JSON: `video_id`, `summary_sha256`, `verdict`, `chunks`, `claims` (each with `id`, `claim`, `section`, `status`, `supported`, `attributed`, `qualifications_preserved`, `timestamp`, `quote`, `evidence[]` of clean `{chunk,timestamp,quote}`, `issues[]`), `concerns`, `coverage_complete`, `omissions`. Verdict is `fail` for any failed claim, material concern, incomplete coverage or no claims; `flag` for any flagged claim or minor concern; else `pass`. Flag, fail, absent and stale reviews block publication; only a current-hash pass is publishable. `queue_state.completed_review()` separates structurally valid reviews bound to the exact current summary hash from `queue_state.current_review()`, which is strict publication eligibility. Completed fail/flag and incomplete-coverage reviews are retained and skipped on rerun, but malformed or stale records remain queued. Publication re-derives claims and requires a pass, complete coverage, no concerns/issues, verbatim timestamp-matching evidence, and evidence inside each claim's derived section window. Section ends use the nearest strictly later timestamp chronologically; repeated quotes are resolved at the occurrence overlapping the cited timestamp. A standalone validated `Đã gộp vào mục…` editorial cross-reference is omitted from claims; nearby medical assertions remain claims. The downstream validator/consolidation gate must call `queue_state.publishable(video_dir)` before publishing; no publishing path is implemented in this ticket. The review never edits `summary.md`.
+`review.md` stores JSON: `video_id`, `summary_sha256`, `verdict`, `chunks`, `claims` (each with `id`, `claim`, `section`, `status`, `supported`, `attributed`, `qualifications_preserved`, `timestamp`, `quote`, `evidence[]` of clean `{chunk,timestamp,quote}`, `issues[]`), `concerns`, `coverage_complete`, `omissions`. Verdict is `fail` for any failed claim, material concern, incomplete coverage or no claims; `flag` for any flagged claim or minor concern; else `pass`. Flag, fail, absent and stale reviews block publication; only a current-hash pass is publishable, and for a video over 2 hours only with the owner's signed coverage sample (see "Coverage sample of a long video"). `queue_state.completed_review()` separates structurally valid reviews bound to the exact current summary hash from `queue_state.current_review()`, which is strict publication eligibility. Completed fail/flag and incomplete-coverage reviews are retained and skipped on rerun, but malformed or stale records remain queued. Publication re-derives claims and requires a pass, complete coverage, no concerns/issues, verbatim timestamp-matching evidence, and evidence inside each claim's derived section window. Section ends use the nearest strictly later timestamp chronologically; repeated quotes are resolved at the occurrence overlapping the cited timestamp. A standalone validated `Đã gộp vào mục…` editorial cross-reference is omitted from claims; nearby medical assertions remain claims. The downstream validator/consolidation gate must call `queue_state.publishable(video_dir)` before publishing; no publishing path is implemented in this ticket. The review never edits `summary.md`.
 
 ## Owner decisions on model-coverage omissions
 
@@ -209,4 +209,70 @@ It must also have a `dismissed_quotes` list with every dismissed quote of the co
   {"claim_id": "c002", "ledger_ref": "a1", "quote": "<as stored>", "timestamp": "00:02:00", "reason": "<as stored>"}]
 ```
 
+## Coverage sample of a long video
+
+The model's audit is weak evidence that a long summary covers its video. A video **over 2 hours** is therefore published only with the owner's signed reading of 60 computed caption windows, whether it is released by the owner (`owner-release.json`) or has a plain `pass`. This is an added condition on those two ways to publish, not a third one: `queue_state.publishable` and `queue_state.release_publishable` both require it, and every other condition stays as it was.
+
+- **Long:** the transcript's last caption that holds words starts after 02:00:00 (second 7200). A video of exactly 2 hours or less needs no sample review.
+- **The sample:** window *n* is seconds 60*n* to 60*n*+60 of the transcript. Only windows that hold at least one caption with words exist. Each window's order key is the SHA-256 of the text `<transcript sha256>:<summary sha256>:<n>` (the two lower-case hex digests of the exact `transcript.md` and `summary.md` bytes, and *n* in decimal), read as hex. The sample is the 60 windows with the smallest keys, in that order (all of them if fewer than 60 have captions). Nobody chooses the windows, the same files always give the same list, and another summary gives another order. You can recompute a key with `printf '%s' "<transcript sha>:<summary sha>:<n>" | sha256sum`.
+- **Reading it:** `python3 scripts/draft_omissions.py --sample videos/<dir>` prints a blank `sample-review.json` with each window's captions. It writes no file, and for a video of 2 hours or less it prints nothing and exits 1. Read each window against `summary.md`.
+- **Signing it:** only the owner records the result of a window, the signature and the date. No tool fills them in. Paste the draft into `videos/<dir>/sample-review.json`, then fill in:
+
+```json
+{"summary_sha256": "<as drafted>", "transcript_sha256": "<as drafted>",
+ "recorded_by": "owner", "recorded_at": "2027-01-05",
+ "windows": [{"window": 83, "range": "01:23:00-01:24:00", "result": "no-important-omission", "captions": ["..."]}]}
+```
+
+  `result` is `no-important-omission` or `important-omission`. `recorded_by` must be `owner` and `recorded_at` a real date, as in `owner-release.json`; this is an owner-recorded, dated file, not a cryptographic signature. `captions` and any other extra field are for reading and are not compared.
+
+**The video is not publishable when** the file is missing or unreadable; it is bound to another summary or transcript hash (any edit to either file after signing); it lacks `recorded_by: "owner"` or a real `recorded_at`; a window has no result or any result other than the two above; its window list differs from the computed one in any way (a window swapped, removed, repeated, added or reordered, or another number or range); or it records one `important-omission`.
+
+**A miss forces a new candidate.** The sample review belongs to one summary. After an `important-omission`, fix the summary in a new candidate: its hash gives another window order, so it needs its own sample review.
+
+The sample bounds the chance of an unseen important omission only if you notice one when you read its window. With 60 of 324 windows (the 5.4-hour video) and no miss found, at most about 14 windows (4.3%) could still hold one, at 95% confidence (`docs/proposals/long-video-gate-release.md`).
+
+**Effect on a published summary:** a video over 2 hours that is already published on a plain `pass` (the omega-3 video, about 3.5 hours) stops being publishable until its sample review is signed. The generated index, topic pages and `knowledge-gpt/` are regenerated from `queue_state.publishable`; do not edit them by hand (`python3 scripts/generate_index.py && python3 scripts/consolidate.py`).
+
+## Releasing a long video on a provisional pass
+
+A video with a confirmed final pair is released as before. Some long videos never reach one, because a full run reports other omissions than the provisional run did. For a video **over 2 hours** the owner can instead release a single **provisional pass**: the stored `review.md` of a provisional run (`owner_gate.provisional` true, verdict `provisional pass ...`). The gate never calls that result confirmed. It is shown as **"released by owner on a provisional pass"** (`queue_state.publication_basis`), never as `confirmed` or `pass`. Short videos, a plain `pass` and a confirmed pair keep their rules; this is a route of `owner-release.json`, not a separate file.
+
+Only the owner writes or approves the record. No tool fills it in.
+
+**The video is publishable on this route only when all of these hold:**
+
+- it is over 2 hours, and its sample review is valid and signed (see "Coverage sample of a long video"). The route never replaces the sample;
+- `videos/<dir>/review.md` holds a provisional result under the current rules version with no failing or flagged claim, no concern of any severity, no undecided or open omission, no pending caption, no conflicting, changed or `to-add` decision, and `coverage_complete` true; every claim that is not owner-asserted still has verbatim transcript evidence;
+- `owner-release.json` has `"route": "long-video-provisional"`, `recorded_by: "owner"`, a real `recorded_at`, the result's exact `verdict` and the current `summary_sha256`, `transcript_sha256`, `ledger_sha256` and `decisions_sha256` (`null` when there is no such file). The result's own binding must hold the same four hashes, so a change to the summary, transcript, ledger or decisions file after the run makes the result stale: run the provisional run again;
+- the record names **every** open item of the result, none missing, extra, repeated or reworded. Copy each row as it is stored in `review.md` (under `owner_gate`), and leave a list out only when the result has none (`owner_asserted` is always a list):
+
+| Record list | Copy from `owner_gate` | Row fields |
+| --- | --- | --- |
+| `owner_asserted` | `owner_asserted` | `claim_id`, `ledger_ref`; add `"partial_seen": true` to a claim whose anchor covers only part of it |
+| `overridden_findings` | each `evidence` item of `overrides` | `claim_id`, `ledger_ref`, `quote`, `timestamp`, and `finding` or `reason` exactly as stored (leave out the one the item has none of) |
+| `dismissed_quotes` | `dismissed_quotes` | `claim_id`, `ledger_ref`, `quote`, `timestamp`, `reason` |
+| `accepted_omissions` | `gaps.decided`, `model_decisions.decisions` (state `accepted`) and `model_decisions.accepted_omissions` | see below |
+
+An accepted omission is one of three rows: `{"kind": "captions", "decision", "disposition", "range", "rationale"}` for each entry of `gaps.decided` (`range` is the stored list); `{"kind": "model-decision", "decision", "disposition", "range", "rationale"}` for each `model_decisions.decisions` entry in state `accepted` (its `reason` is the row's `rationale`; `range` is the stored text); and `{"kind": "reported-omission", "topic", "quote", "timestamp"}` for each omission the audit reported that a decision accepted. Other fields may be copied along and are not compared.
+
+```json
+{"route": "long-video-provisional", "recorded_by": "owner", "recorded_at": "2027-01-06",
+ "verdict": "provisional pass with 2 owner-asserted claims and 2 accepted omissions",
+ "summary_sha256": "<sha256>", "transcript_sha256": "<sha256>", "ledger_sha256": "<sha256>", "decisions_sha256": "<sha256>",
+ "owner_asserted": [{"claim_id": "c002", "ledger_ref": "a1"}],
+ "overridden_findings": [{"claim_id": "c002", "ledger_ref": "a1", "quote": "<as stored>", "timestamp": "00:01:20", "reason": "<as stored>"}],
+ "dismissed_quotes": [{"claim_id": "c003", "ledger_ref": "a2", "quote": "<as stored>", "timestamp": "00:02:00", "reason": "<as stored>"}],
+ "accepted_omissions": [
+   {"kind": "captions", "decision": "d1", "disposition": "accepted-omitted", "range": ["00:01:00-00:05:01"], "rationale": "<as decided>"},
+   {"kind": "model-decision", "decision": "m1", "disposition": "accepted-omitted", "range": "00:02:00-00:02:01", "rationale": "<as decided>"},
+   {"kind": "reported-omission", "topic": "<as stored>", "quote": "<as stored>", "timestamp": "00:02:00"}]}
+```
+
+A record that is unsigned or undated, lacks the route, or whose result is final, stale, failing or carries a concern or an undecided omission does not release the video. A record that lists the same items but belongs to a confirmed final pair is judged by the confirmed-pair rules above and is labelled as such. Checking a release calls no model and needs no network.
+
+**What it is worth:** the release rests on one provisional run, the owner's own reading of each named item and the signed sample. It does not rest on a second run agreeing with the first, so an omission that neither a run nor the sample shows stays unseen. The known limit of a reviewed contradiction (the tool cannot compare meanings) holds here too: read each overridden finding and dismissed quote in the transcript before you sign.
+
 Model-based fidelity judgments are not a substitute for human medical or editorial review. The software verifies record structure, evidence quote presence and hash freshness, not semantic entailment; Claude may miss issues. Usage-limit messages stop the batch and report the reset hint while preserving already committed reviews.
+
+**Stale results.** The route trusts the `rules_version` stored in the result, not the code that produced it. After any change to `scripts/owner_gate.py`, run a fresh provisional run before you sign a record for this route; a result made by older code under the same version is not detected.

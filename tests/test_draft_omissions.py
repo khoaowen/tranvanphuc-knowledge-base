@@ -9,8 +9,10 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
 import draft_omissions  # noqa: E402
 import owner_gate as og  # noqa: E402
+import test_owner_gate as tog  # noqa: E402
 
 TRANSCRIPT = ("[00:00:10] dùng được cho người lớn\n[00:00:40] nhưng không dùng cho trẻ em\n"
               "[00:00:41] hãy hỏi bác sĩ trước\n")
@@ -299,6 +301,64 @@ class EarlierOmissions(unittest.TestCase):
                 code, out, err = self.draft(*argv)
                 self.assertEqual((code, out), (2, ""))
                 self.assertIn("Usage", err)
+
+
+class DraftSample(unittest.TestCase):
+    """Story 3.18, R3: `--sample` prints the computed windows of a long video with every owner field blank."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.long = tog.long_transcript()
+        (self.dir / "transcript.md").write_text(self.long, encoding="utf-8")
+        (self.dir / "summary.md").write_text(tog.LONG_SUMMARY, encoding="utf-8")
+
+    def run_main(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = draft_omissions.main(["--sample", str(self.dir)])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_a_long_video_gets_sixty_windows_with_their_captions_and_every_owner_field_blank(self):
+        before = sorted(p.name for p in self.dir.iterdir())
+        code, out, err = self.run_main()
+        self.assertEqual((code, err), (0, ""))
+        draft = json.loads(out)
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), before)  # nothing is written
+        self.assertEqual(len(draft["windows"]), 60)
+        computed = og.sample_windows(tog.LONG_SUMMARY.encode(), self.long.encode())
+        self.assertEqual([(w["window"], w["range"], w["captions"]) for w in draft["windows"]],
+                         [(w["window"], w["range"], w["captions"]) for w in computed])
+        self.assertTrue(all(w["captions"] for w in draft["windows"]))
+        self.assertEqual((draft["recorded_by"], draft["recorded_at"]), ("", ""))
+        self.assertEqual({w["result"] for w in draft["windows"]}, {""})
+        self.assertEqual(draft["summary_sha256"], tog.sha(tog.LONG_SUMMARY))
+        self.assertEqual(draft["transcript_sha256"], tog.sha(self.long))
+
+    def test_the_blank_draft_does_not_count_until_the_owner_fills_it_in(self):
+        draft = json.loads(self.run_main()[1])
+        (self.dir / og.SAMPLE_NAME).write_text(json.dumps(draft), encoding="utf-8")
+        summary, transcript = tog.LONG_SUMMARY.encode(), self.long.encode()
+        problems = og.sample_review_problems(self.dir, summary, transcript)
+        self.assertEqual(len(problems), 2)  # unsigned; and a window has no result
+        draft.update(recorded_by="owner", recorded_at="2027-01-05")
+        for w in draft["windows"]:
+            w["result"] = og.SAMPLE_NONE_MISSING
+        (self.dir / og.SAMPLE_NAME).write_text(json.dumps(draft), encoding="utf-8")
+        self.assertEqual(og.sample_review_problems(self.dir, summary, transcript), [])
+
+    def test_a_video_of_two_hours_or_less_needs_no_sample_and_nothing_is_printed(self):
+        (self.dir / "transcript.md").write_text(tog.long_transcript(7200), encoding="utf-8")
+        code, out, err = self.run_main()
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("no sample review is needed", err)
+
+    def test_a_missing_file_is_named_and_nothing_is_printed(self):
+        (self.dir / "summary.md").unlink()
+        code, out, err = self.run_main()
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("cannot read summary.md or transcript.md", err)
 
 
 if __name__ == "__main__":

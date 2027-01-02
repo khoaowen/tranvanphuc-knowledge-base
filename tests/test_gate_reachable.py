@@ -42,6 +42,10 @@ def rows(claims, spec):
 
 
 class Base(tog.Case):
+    def padding_decisions(self, segs):
+        """Decisions for captions of the release fixture beyond those of `T`: none (`LongVideoRelease` adds them)."""
+        return []
+
     def run_gate(self, spec, summary=S, transcript=T, final=True, **kw):
         claims = fidelity.extract_claims(summary)
         (self.dir / "summary.md").write_text(summary, encoding="utf-8")
@@ -480,7 +484,8 @@ class OwnerRelease(Base):
     SUM = ("## [00:00:00] Một\n- Câu đầu.\n- Câu hai chủ sở hữu.\n## [00:05:00] Hai\n- Câu ba.\n")
     TR = T
 
-    def build(self, basis="audio-confirmed", decisions=True, anchor="Câu hai chủ sở hữu.", more_anchors=()):
+    def build(self, basis="audio-confirmed", decisions=True, anchor="Câu hai chủ sở hữu.", more_anchors=(),
+              checker=None, audit=None, extra_decisions=()):
         """A real provisional + final pair through the gate, stored the way review_video stores it."""
         d = self.dir
         (d / "summary.md").write_text(self.SUM, encoding="utf-8")
@@ -497,7 +502,8 @@ class OwnerRelease(Base):
         dec = {"id": "d1", "range": "00:02:00-00:03:01", "disposition": "accepted-omitted", "source": "owner",
                "rationale": "off topic", "date": "2026-12-09",
                "evidence": {"segments": {k: segs[k] for k in ("cap-000120", "cap-000180")}}}
-        (d / "omissions-decided.json").write_text(json.dumps({"decisions": [dec]}), encoding="utf-8")
+        (d / "omissions-decided.json").write_text(json.dumps({"decisions": [dec, *self.padding_decisions(segs),
+                                                                            *extra_decisions]}), encoding="utf-8")
         claims = fidelity.extract_claims(self.SUM)
         spec = {"c001": ("pass", [("00:00:10-00:00:40", "một hai ba")]),
                 "c003": ("pass", [("00:00:30", "bảy tám chín")])}
@@ -505,8 +511,8 @@ class OwnerRelease(Base):
         agg[1].update(status="fail", evidence=[], issues=[{"finding": "not in transcript"}])
 
         def run(final, baseline=None):
-            return og.evaluate(d, self.SUM.encode(), self.TR, claims, agg, [], tog.AUDIT, tog.verdict, tog.Checker(),
-                               baseline, "rules-1", ROOT, None, final, self.TR.encode())
+            return og.evaluate(d, self.SUM.encode(), self.TR, claims, agg, [], audit or tog.AUDIT, tog.verdict,
+                               checker or tog.Checker(), baseline, "rules-1", ROOT, None, final, self.TR.encode())
         full = run(True)
         provisional = run(False, baseline=full["record"])
         final = og.finalize(full, provisional)
@@ -1241,6 +1247,137 @@ class ReleaseForgery(Base):
 
     def test_a_missing_confirmation_rules_hash_alone_is_rejected(self):
         self.assertFalse(self.forged(lambda r: r["owner_gate"]["confirmation"].pop("rules_hash")))
+
+
+# ------------------------------------------------------------------ story 3.18: a long video needs the signed sample
+
+class ContradictingChecker(tog.Checker):
+    """Reports a contradiction of every owner-asserted claim that no review in the ledger covers."""
+
+    def check(self, claim_text, transcript_text, entry):
+        outcome = super().check(claim_text, transcript_text, entry)
+        return {**outcome, "contradicts": True, "evidence": [
+            {"quote": "bốn năm sáu", "timestamp": "00:00:20", "reason": "nói ngược lại", "contradicts_claim": True}]}
+
+
+class LongVideoRelease(Base):
+    """Story 3.18: the owner release of a video over 2 hours also needs the owner's signed coverage sample (R4-R8,
+    R10, R11). The fixture is `OwnerRelease`'s with 70 more captions, each decided, the last one at 02:00:01."""
+
+    SUM = OwnerRelease.SUM
+    PAD = [*range(400, 7200, 100), 7201]
+    TR = T + "".join(tog.caption_at(s) for s in PAD)
+    build, store, release = OwnerRelease.build, OwnerRelease.store, OwnerRelease.release
+
+    def padding_decisions(self, segs):
+        return [{"id": f"pad-{s}", "range": og.fmt([(s, s + 1)])[0], "disposition": "accepted-omitted",
+                 "source": "owner", "rationale": "off topic", "date": "2026-12-09",
+                 "evidence": {"segments": {f"cap-{s:06d}": segs[f"cap-{s:06d}"]}}} for s in self.PAD]
+
+    def sign(self, **over):
+        (self.dir / og.SAMPLE_NAME).write_text(json.dumps(tog.sample_review_for(self.SUM, self.TR, **over)),
+                                               encoding="utf-8")
+
+    def released(self, **kw):
+        final = self.build(**kw)
+        self.release(final)
+        return final
+
+    def test_a_long_video_is_released_only_with_the_signed_sample(self):
+        self.released()
+        self.assertTrue(og.is_long_video(self.TR.encode()))
+        self.assertFalse(queue_state.release_publishable(self.dir))  # R4
+        self.assertFalse(queue_state.publishable(self.dir))
+        self.sign()
+        self.assertTrue(queue_state.release_publishable(self.dir))
+        self.assertTrue(queue_state.publishable(self.dir))
+
+    def test_a_sample_that_is_stale_unsigned_partial_or_missed_blocks_the_release(self):
+        self.released()
+        partial = tog.sample_review_for(self.SUM, self.TR)
+        partial["windows"][3]["result"] = ""
+        missed = tog.sample_review_for(self.SUM, self.TR)
+        missed["windows"][0]["result"] = og.SAMPLE_MISSED
+        cases = {"another summary": {"summary_sha256": "0" * 64}, "another transcript": {"transcript_sha256": "0" * 64},
+                 "no name": {"recorded_by": ""}, "no date": {"recorded_at": None}, "partial": partial, "missed": missed}
+        for name, review in cases.items():
+            with self.subTest(name):
+                (self.dir / og.SAMPLE_NAME).write_text(json.dumps(review if "windows" in review else
+                                                                  tog.sample_review_for(self.SUM, self.TR, **review)),
+                                                       encoding="utf-8")
+                self.assertFalse(queue_state.release_publishable(self.dir))
+                self.assertFalse(queue_state.publishable(self.dir))
+        self.sign()
+        self.assertTrue(queue_state.release_publishable(self.dir))
+
+    def test_an_edited_sample_blocks_the_release(self):
+        self.released()
+        review = tog.sample_review_for(self.SUM, self.TR)
+        windows = review["windows"]
+        cases = {"swapped": lambda: windows.insert(0, windows.pop(1)), "removed": lambda: windows.pop(7),
+                 "repeated": lambda: windows.append(dict(windows[2])),
+                 "replaced by one outside the sample": lambda: windows.__setitem__(
+                     0, {"window": 1, "range": "00:01:00-00:02:00", "result": og.SAMPLE_NONE_MISSING})}
+        for name, edit in cases.items():
+            with self.subTest(name):
+                review = tog.sample_review_for(self.SUM, self.TR)
+                windows = review["windows"]
+                edit()
+                (self.dir / og.SAMPLE_NAME).write_text(json.dumps(review), encoding="utf-8")  # R6
+                self.assertFalse(queue_state.release_publishable(self.dir))
+        self.sign()
+        self.assertTrue(queue_state.release_publishable(self.dir))
+
+    def test_changed_input_after_signing_blocks_the_release(self):
+        self.released()
+        self.sign()
+        self.assertTrue(queue_state.release_publishable(self.dir))
+        (self.dir / "transcript.md").write_text(self.TR + tog.caption_at(7202), encoding="utf-8")
+        self.assertFalse(queue_state.release_publishable(self.dir))
+        (self.dir / "transcript.md").write_text(self.TR, encoding="utf-8")
+        self.assertTrue(queue_state.release_publishable(self.dir))
+        (self.dir / "summary.md").write_text(self.SUM + "- Câu bốn.\n", encoding="utf-8")
+        self.assertFalse(queue_state.release_publishable(self.dir))
+
+    def test_a_valid_sample_loosens_nothing_else(self):
+        # R11: the same valid sample beside each failure of an existing release condition.
+        omission = {"topic": "chuyện bên lề", "quote": "mười một", "timestamp": "00:02:00"}
+        audit = {"coverage_complete": False, "omissions": [omission], "candidates_seen": 1}
+        segs = {k: v["sha256"] for k, v in og.segment_inventory(self.TR).items() if k in ("cap-000120", "cap-000180")}
+        to_add = {"id": "m-add", "kind": og.MODEL_KIND, "range": "00:02:00-00:02:06", "disposition": "to-add",
+                  "source": "owner", "rationale": "add it", "date": "2026-12-09", "summary_sha256": sha(self.SUM),
+                  "evidence": {"segments": {"cap-000120": segs["cap-000120"]}}}
+        cases = {"a new, unreviewed contradiction": dict(checker=ContradictingChecker()),
+                 "an undecided omission": dict(audit=audit),
+                 "a to-add": dict(audit=audit, extra_decisions=[to_add])}
+        for name, kw in cases.items():
+            with self.subTest(name):
+                final = self.build(**kw)
+                self.release(final)
+                self.sign()
+                self.assertFalse(queue_state.release_publishable(self.dir))
+                self.assertFalse(queue_state.publishable(self.dir))
+                self.assertEqual(og.sample_review_problems(self.dir, self.SUM.encode(), self.TR.encode()), [])
+        self.build()  # the same fixture without the failure is released
+        self.release(json.loads((self.dir / "review.md").read_text(encoding="utf-8"))["owner_gate"])
+        self.sign()
+        self.assertTrue(queue_state.release_publishable(self.dir))
+
+    def test_a_release_record_cannot_stand_in_for_the_sample_file(self):
+        final = self.build()
+        review = tog.sample_review_for(self.SUM, self.TR)
+        self.release(final, sample_review=review, sample_reviewed=True, **review)
+        self.assertFalse(queue_state.release_publishable(self.dir))
+        self.sign()
+        self.assertTrue(queue_state.release_publishable(self.dir))
+
+    def test_a_video_of_exactly_two_hours_needs_no_sample(self):
+        self.PAD = [*self.PAD[:-1], 7200]
+        self.TR = T + "".join(tog.caption_at(s) for s in self.PAD)
+        self.released()
+        self.assertFalse(og.is_long_video(self.TR.encode()))
+        self.assertTrue(queue_state.release_publishable(self.dir))  # R10: no sample-review.json at all
+        self.assertTrue(queue_state.publishable(self.dir))
 
 
 if __name__ == "__main__":
