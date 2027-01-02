@@ -17905,6 +17905,47 @@
      "cap-012896": "fca1f56f93ade6cd05a17faf6db9317aa08c2b274b8fa375f3d968145cdfe721"
     }
    }
+  },
+  {
+   "id": "model-011",
+   "kind": "model-omission",
+   "range": "01:15:55-01:16:09",
+   "disposition": "accepted-omitted",
+   "source": "owner reply 2027-01-01 in chat: \"Accept omissions\", on the gate run 15 model omissions, transcribed by the agent",
+   "rationale": "Owner's 2027-01-01 reply: accepted-omitted. The omission is Thu Trang's account of a nasal spray and painkillers prescribed in Japan, and normal blood tests.",
+   "date": "2027-01-01",
+   "evidence": {
+    "segments": {
+     "cap-004555": "20d0c135c8e4ef487cff20bce3bbf8924aa311e31ed4e106e58f2a060fc31371",
+     "cap-004558": "d1193af983011e06dd4bd672542521f67b912de1fd71f78a5c2923abd841a631",
+     "cap-004561": "760779290144f745c5342054ffe390708a50512737812f052f06c99c1d614028",
+     "cap-004564": "b010e18b05630da35b5154dc47d6d9f947f400b3ae20743b3c2e2bd78e07e389",
+     "cap-004566": "f4fe8b41a63ce2a475532c57a491660b5b41e248fcd4acb79714e83fb429ab2a",
+     "cap-004568": "183ebfe9dee18b70b405441830a5cb0c39572602a06bb4f5688d39755445af15"
+    }
+   }
+  },
+  {
+   "id": "model-012",
+   "kind": "model-omission",
+   "range": "04:12:21-04:12:40",
+   "disposition": "accepted-omitted",
+   "source": "owner reply 2027-01-01 in chat: \"Accept omissions\", on the gate run 15 model omissions, transcribed by the agent",
+   "rationale": "Owner's 2027-01-01 reply: accepted-omitted. The omission is the doctor's remark on air trapping in COPD from bronchiectasis and emphysema.",
+   "date": "2027-01-01",
+   "evidence": {
+    "segments": {
+     "cap-015141": "c33f43a8de06ce9cb99b67d5343f9e7da0c9611508df69fef408b5d4986154d0",
+     "cap-015144": "51ee0a5b292dcc025c8055401a8c347ea95bf7196de834f48c366e39a80132b1",
+     "cap-015146": "aebee4352bdfe8b8a47c3713a77258ad4d550b338b4155e078c3b8d029e48fa1",
+     "cap-015149": "0028700bbcdeb907f99b101d99d3b119360be6f5bad482cc029f3d2779723f03",
+     "cap-015151": "3bbbb1aaecc6fad8780c8d86594f549b86d76498371ea076b3a4af18e0027527",
+     "cap-015153": "26105bd41f5b505da2b875bff7e9e82af0ab9d913657b510b8d3d14d03ecb9cf",
+     "cap-015155": "a1151aeb42d7f091af94b59f85da90dbb86d1f092b1afd9a497522b46a97988f",
+     "cap-015157": "3195981cf923c65453c8fcf3bfecc7335f84ef3bc31c1df653b3133aa40f3df8",
+     "cap-015159": "aeaa79d04af7183d9740c46058d32597d14b9fd135fb1a8c32e5b4bfb4850e76"
+    }
+   }
   }
  ]
 }

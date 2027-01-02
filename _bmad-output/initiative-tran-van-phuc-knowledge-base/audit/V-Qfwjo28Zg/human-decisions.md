@@ -174,3 +174,9 @@ Ledger now holds 11 entries, SHA-256 `1806561f404208c3507709d352bc702802eaea5d50
 - Applied: `videos/…/summary.md` now equals `regenerated-2.9l/summary.md` (was `8c910a25…0979`). The owner had not read the diff when the agent applied it; revert with git.
 - Unblocked for publication by the owner's decision. Not published by the agent.
 - The gate work (fresh pair with c499 and the two omissions settled) continues separately; this override does not close ticket 2.9.
+
+## 2.9 — owner replies on gate run 15 findings, 2027-01-01
+
+- Omissions (owner, chat: "Accept omissions"): the two undecided model omissions of run 15 on `regenerated-2.9l/summary.md` are `accepted-omitted`: 01:15:55–01:16:09 (Thu Trang's nasal spray, painkillers and normal blood tests in Japan) and 04:12:21–04:12:40 (air trapping in COPD). Recorded as `model-011` and `model-012` in `regenerated-2.9l/omissions-decided.json`. Only that file changed; the summary, ledger, runs and `videos/` are untouched. Changing the decisions file changes its hash, so run 14 and run 15 no longer match it.
+- c499 (owner, chat: captions are not always correct and the owner already confirmed the correct word): the owner states that the captions' "GSGS" is a caption error and the claim's GSSG is right, as already recorded for ann-006. This is a statement, not a change to `annotations.json`: the owner's contradiction review on ann-006 still lists only its three spans, so the gate does not treat the run 15 quote (04:31:01–04:31:52) as reviewed. Unchanged, so the ledger hash stays.
+- Not a pass and not confirmed. `--decide-pair` cannot use the stored run 14/15 pair: it was stored before that step existed ("run a fresh pair"). A release needs a fresh pair or the story 3.21 route.
